@@ -1,0 +1,17 @@
+{
+  "dependencies": {
+    "astro": "^5.0.0"
+  },
+  "name": "portal-a-hora-do-direito",
+  "private": true,
+  "scripts": {
+    "build": "astro build && pagefind --site dist",
+    "dev": "astro dev",
+    "preview": "astro preview"
+  },
+  "type": "module",
+  "version": "0.1.0",
+  "devDependencies": {
+    "pagefind": "^1.6.0"
+  }
+}
