@@ -1,0 +1,100 @@
+# Deploy do Portal — A Hora da Lei (Cloudflare Pages)
+#
+# Rota de publicação SEM cartões de aprovação, autorizada pelo Edu em
+# 2026-12-14. Substitui o deploy via conector Cloudflare (deploy-unico-v3.py),
+# em que cada chamada gerava um cartão de aprovação (o deploy do cabeçalho
+# custou 32 cartões). Aqui quem publica é o GitHub Actions, com um token de
+# API do Cloudflare guardado como secret do repositório.
+#
+# O que esta rota publica é EXATAMENTE o mesmo pacote do deploy atual:
+#   - o build do Astro (`npm run build` = astro build + pagefind) gera dist/;
+#   - o worker/_worker.js é copiado para a raiz do dist/ — é assim que o
+#     Cloudflare Pages ativa o modo avançado (a rota /api/ao-vivo/live),
+#     o mesmo _worker.js que o deploy atual anexa ao deployment;
+#   - `wrangler pages deploy` sobe os arquivos que faltam (por hash de
+#     conteúdo, igual à API de assets que o deploy atual usa) e cria o
+#     deployment no MESMO projeto Pages: "ahoradodireito".
+#
+# Conteúdo novo continua exigindo a aprovação do Edu, post a post — esta
+# rota muda só o canal técnico de publicação, nunca o que é publicado.
+#
+# Secrets necessários (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN   token de API com Account → Cloudflare Pages → Edit
+#   CLOUDFLARE_ACCOUNT_ID  ID da conta Cloudflare dona do projeto Pages
+# Passo a passo completo: ~/workspace/portal/github-actions-rota/LEIA-ME.md
+
+name: Deploy do Portal (Cloudflare Pages)
+
+# Versão 1 (15/12/2026): disparo SOMENTE manual (workflow_dispatch).
+# O gatilho automático por push foi retirado de propósito nesta estreia:
+# assim, enviar código ao repositório nunca publica sozinho — o deploy
+# acontece quando alguém roda o workflow escolhendo o alvo. O gatilho de
+# push pode ser reativado editando este arquivo pela web depois que a
+# rota estiver provada e as imagens (public/assets) estiverem no repo.
+
+on:
+  workflow_dispatch:
+    inputs:
+      alvo:
+        description: "Destino do deploy manual"
+        type: choice
+        options:
+          - homologacao
+          - producao
+        default: homologacao
+
+# Um deploy por vez: nunca dois deployments concorrentes do mesmo pacote.
+concurrency:
+  group: deploy-portal
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Build e deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@v4
+
+      - name: Instalar o Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Instalar as dependências
+        run: npm ci
+
+      - name: Gerar o build (Astro + Pagefind)
+        run: npm run build
+
+      - name: Incluir o _worker.js no pacote
+        # Espelha o deploy atual: o _worker.js vai na raiz do pacote
+        # publicado. Sem ele, a rota /api/ao-vivo/live some do ar.
+        run: bash scripts/preparar-pacote.sh
+
+      - name: Publicar em PRODUÇÃO
+        if: inputs.alvo == 'producao'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "3"
+          # --branch=main: a branch de produção do projeto Pages é a main;
+          # é ela que serve ahoradalei.com.br e ahoradodireito.com.br.
+          command: pages deploy dist --project-name=ahoradodireito --branch=main --commit-dirty=true
+
+      - name: Publicar em HOMOLOGAÇÃO (preview, não vai ao ar)
+        if: inputs.alvo == 'homologacao'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "3"
+          # Branch de preview: gera o endereço homologacao.ahoradodireito.pages.dev
+          # sem tocar em produção. É o primeiro teste da rota (ver LEIA-ME).
+          command: pages deploy dist --project-name=ahoradodireito --branch=homologacao --commit-dirty=true
