@@ -1,0 +1,13 @@
+---
+// Índice da seção de colunas (item 8 do backlog).
+import PaginaSecao from '../../components/PaginaSecao.astro';
+import { conteudosDaColecao } from '../../lib/portal';
+
+const itens = await conteudosDaColecao('colunas', 'coluna', '/colunas/');
+---
+<PaginaSecao
+  titulo="Colunas"
+  descricao="Colunas de opinião e análise sobre Direito, trabalho e sociedade, assinadas pelos colunistas do programa."
+  itens={itens}
+  textoVazio="Ainda não há colunas publicadas. O portal está em construção e as colunas estreiam com o lançamento."
+/>

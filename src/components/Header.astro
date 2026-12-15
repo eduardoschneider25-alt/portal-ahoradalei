@@ -1,0 +1,147 @@
+---
+// Header fixo do portal (item 6 do backlog): logo, editorias, busca,
+// ícones de todas as redes e CTA de newsletter.
+// Menu fixo do portal (item 7 da fila): Trabalhista, Previdenciário,
+// Consumidor, Tribunais e Ao Vivo à frente; Serviços, Vídeos, Podcast
+// e as demais editorias seguem alcançáveis pelo rodapé e pelas seções.
+const editorias = [
+  { rotulo: 'Trabalhista', href: '/trabalhista/' },
+  { rotulo: 'Previdenciário', href: '/previdenciario/' },
+  { rotulo: 'Consumidor', href: '/consumidor/' },
+  { rotulo: 'Tribunais', href: '/tribunais/' },
+  { rotulo: 'Ao vivo', href: '/ao-vivo/' },
+  { rotulo: 'Serviços', href: '/servicos/' },
+  { rotulo: 'Vídeos', href: '/videos/' },
+  { rotulo: 'Podcast', href: '/podcast/' },
+];
+const redes = [
+  { rotulo: 'Instagram', href: 'https://www.instagram.com/eduschneidersp' },
+  { rotulo: 'YouTube', href: 'https://www.youtube.com/@ahoradodireito' },
+  { rotulo: 'TikTok', href: 'https://www.tiktok.com/@ahoradodireito' },
+  { rotulo: 'Facebook', href: 'https://www.facebook.com/ahoradodireito' },
+  { rotulo: 'Kwai', href: 'https://www.kwai.com/@ahoradodireito' },
+  { rotulo: 'X', href: 'https://x.com/ahoradodireito' },
+  { rotulo: 'WhatsApp', href: 'https://whatsapp.com/channel/0029VbELMfxEVccOQR6AEU3C' },
+];
+---
+<style>
+  .moldura-topo{
+    position:sticky;top:0;z-index:50;
+    background:linear-gradient(135deg,var(--marinho) 0%,var(--marinho-2) 100%);
+    color:#fff;border-bottom:4px solid var(--dourado);
+    font-family:Arial,Helvetica,sans-serif;
+    transition:transform .35s ease,visibility 0s linear 0s;
+    will-change:transform;
+  }
+  /* Cabeçalho que se recolhe (decisão do Edu, 2026-12-14): esconde ao
+     rolar para baixo e reaparece ao rolar para cima, para não ocupar a
+     tela durante a leitura. visibility:hidden (com atraso igual ao da
+     transição) tira o cabeçalho oculto da ordem de tabulação. */
+  .moldura-topo.oculto{
+    transform:translateY(-100%);
+    visibility:hidden;
+    transition:transform .35s ease,visibility 0s linear .35s;
+  }
+  @media (prefers-reduced-motion: reduce){
+    .moldura-topo,.moldura-topo.oculto{transition:none}
+  }
+  .moldura-topo .linha{
+    max-width:1180px;margin:0 auto;padding:.7rem 1rem;
+    display:flex;align-items:center;gap:1rem;flex-wrap:wrap;
+  }
+  .marca{display:flex;align-items:center;text-decoration:none}
+  .marca img{height:58px;width:auto;display:block;border-radius:4px}
+  nav.editorias{display:flex;gap:.4rem;flex-wrap:wrap;flex:1}
+  nav.editorias a{color:#dbe4f0;text-decoration:none;font-size:.95rem;padding:.55rem .5rem;min-height:44px;display:inline-flex;align-items:center}
+  nav.editorias a:hover{color:#fff;text-decoration:underline}
+  .busca{display:flex;gap:.35rem}
+  .busca input{padding:.55rem .6rem;border-radius:6px;border:1px solid #33507e;
+    background:#fff;color:var(--texto);font-size:.95rem;width:150px;min-height:44px}
+  .busca button{padding:.55rem .75rem;border-radius:6px;border:0;cursor:pointer;
+    background:var(--dourado);color:var(--marinho);font-weight:700;font-size:.95rem;min-height:44px}
+  .redes-topo{display:flex;gap:.5rem;flex-wrap:wrap}
+  .redes-topo a{color:#dbe4f0;text-decoration:none;font-size:.82rem;
+    border:1px solid #33507e;border-radius:999px;padding:.5rem .65rem;display:inline-flex;align-items:center;min-height:36px}
+  .redes-topo a:hover{color:#fff;border-color:var(--dourado-claro)}
+  .cta-news{background:var(--dourado);color:var(--marinho);font-weight:700;
+    text-decoration:none;border-radius:999px;padding:.45rem .9rem;font-size:.9rem;white-space:nowrap}
+  @media (max-width:720px){ .busca input{width:110px} .marca img{height:46px} .cta-news{min-height:44px;display:inline-flex;align-items:center} }
+</style>
+<header class="moldura-topo">
+  <div class="linha">
+    <a class="marca" href="/" aria-label="A Hora da Lei — página inicial">
+      <img src="/assets/cabecalho-letreiro.jpg" alt="A Hora da Lei, com Edu Schneider">
+    </a>
+    <nav class="editorias" aria-label="Editorias do portal">
+      {editorias.map((e) => <a href={e.href}>{e.rotulo}</a>)}
+    </nav>
+    <form class="busca" action="/busca/" method="get" role="search">
+      <input type="search" name="q" placeholder="Buscar no portal" aria-label="Buscar no portal">
+      <button type="submit">Buscar</button>
+    </form>
+    <div class="redes-topo" aria-label="Redes sociais do programa">
+      {redes.map((r) => <a href={r.href} target="_blank" rel="noopener">{r.rotulo}</a>)}
+    </div>
+    <a class="cta-news" href="/#newsletter">Newsletter</a>
+  </div>
+</header>
+<script is:inline>
+  // Cabeçalho recolhível (decisão do Edu, 2026-12-14): esconde ao rolar
+  // para baixo (depois de 120px) e reaparece em qualquer rolagem para
+  // cima; no topo da página, sempre visível. Ao ocultar, aplica inert
+  // (ou tabindex -1, onde inert não existe) para o foco de teclado não
+  // ficar preso num elemento invisível.
+  (function () {
+    var h = document.querySelector('.moldura-topo');
+    if (!h) return;
+    var ultimoY = window.scrollY || window.pageYOffset || 0;
+    var TOLERANCIA = 8;
+    var LIMITE = 120;
+    var agendado = false;
+    function focaveis() {
+      return h.querySelectorAll('a[href], button, input, select, textarea, [tabindex]');
+    }
+    function aplicar(oculto) {
+      if (oculto === h.classList.contains('oculto')) return;
+      h.classList.toggle('oculto', oculto);
+      if ('inert' in h) {
+        h.inert = oculto;
+      } else {
+        var els = focaveis();
+        for (var i = 0; i < els.length; i++) {
+          var el = els[i];
+          if (oculto) {
+            if (el.getAttribute('tabindex') !== '-1') {
+              el.setAttribute('data-tab-cabecalho', el.getAttribute('tabindex') || '');
+              el.setAttribute('tabindex', '-1');
+            }
+          } else if (el.hasAttribute('data-tab-cabecalho')) {
+            var anterior = el.getAttribute('data-tab-cabecalho');
+            if (anterior) { el.setAttribute('tabindex', anterior); }
+            else { el.removeAttribute('tabindex'); }
+            el.removeAttribute('data-tab-cabecalho');
+          }
+        }
+      }
+      if (oculto && document.activeElement && h.contains(document.activeElement)) {
+        document.activeElement.blur();
+      }
+    }
+    function aoRolar() {
+      agendado = false;
+      var y = window.scrollY || window.pageYOffset || 0;
+      if (y <= LIMITE) { aplicar(false); }
+      else if (y > ultimoY + TOLERANCIA) { aplicar(true); }
+      else if (y < ultimoY - TOLERANCIA) { aplicar(false); }
+      ultimoY = y;
+    }
+    window.addEventListener('scroll', function () {
+      if (!agendado) {
+        agendado = true;
+        if (window.requestAnimationFrame) { window.requestAnimationFrame(aoRolar); }
+        else { aoRolar(); }
+      }
+    }, { passive: true });
+    h.addEventListener('focusin', function () { aplicar(false); });
+  })();
+</script>

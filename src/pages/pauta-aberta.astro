@@ -1,0 +1,36 @@
+---
+import Base from '../layouts/Base.astro';
+import NewsletterBox from '../components/NewsletterBox.astro';
+---
+<Base titulo="Pauta aberta — A Hora da Lei" descricao="Sugira os próximos temas do programa e do portal A Hora da Lei: a pauta aberta recebe as sugestões dos leitores e ouvintes.">
+  <style>
+    .cab h1{font-size:2.1rem;color:var(--marinho);margin-bottom:.5rem}
+    .cab p{font-family:Arial,Helvetica,sans-serif;font-size:1.02rem;line-height:1.6;color:var(--texto-suave);max-width:760px}
+    .form{background:#fff;border:1px solid #e3ddcb;border-radius:10px;padding:1.3rem;max-width:640px;margin-top:1.3rem}
+    .form label{font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:.9rem;color:var(--marinho);display:block;margin:.9rem 0 .3rem}
+    .form input,.form textarea{width:100%;padding:.65rem .7rem;border:1px solid #cfc8ab;border-radius:8px;font-size:1rem;font-family:Arial,Helvetica,sans-serif;min-height:44px}
+    .form button{margin-top:1.1rem;background:var(--dourado);color:var(--marinho);border:0;border-radius:999px;padding:.75rem 1.3rem;font-weight:700;font-size:1rem;cursor:pointer;min-height:44px;font-family:Arial,Helvetica,sans-serif}
+  </style>
+  <div class="cab">
+    <h1>Pauta aberta</h1>
+    <p>Que tema o programa devia explicar? A pauta do A Hora da Lei é aberta: as sugestões dos leitores entram na fila da redação e as mais pedidas viram vídeo, guia e <a href="/semana-do-tema/">semana do tema</a>.</p>
+  </div>
+  <form class="form" id="form-pauta">
+    <label for="s-tema">Tema sugerido</label>
+    <input id="s-tema" type="text" required placeholder="Ex.: banco de horas, aviso prévio, trabalho aos domingos…">
+    <label for="s-porque">Por que esse tema importa para você? (opcional)</label>
+    <textarea id="s-porque" rows="4" placeholder="Uma situação, uma dúvida comum da sua categoria, uma data que se aproxima…"></textarea>
+    <button type="submit">Enviar a sugestão</button>
+  </form>
+  <p style="font-family:Arial,Helvetica,sans-serif;font-size:.9rem;line-height:1.6;color:var(--texto-suave);max-width:640px;margin-top:1rem">O envio abre o seu programa de e-mail com a sugestão pronta para <strong>contato@ahoradalei.com.br</strong>. As sugestões são lidas pela redação e contadas, de forma agregada, no <a href="/termometro/">Termômetro do trabalhador</a>.</p>
+  <NewsletterBox />
+  <script is:inline>
+    document.getElementById('form-pauta').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var tema = document.getElementById('s-tema').value.trim();
+      var porque = document.getElementById('s-porque').value.trim();
+      var corpo = 'Tema sugerido: ' + tema + (porque ? '\n\nPor quê: ' + porque : '');
+      window.location.href = 'mailto:contato@ahoradalei.com.br?subject=' + encodeURIComponent('Pauta aberta — ' + tema) + '&body=' + encodeURIComponent(corpo);
+    });
+  </script>
+</Base>

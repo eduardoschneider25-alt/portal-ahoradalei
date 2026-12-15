@@ -1,0 +1,93 @@
+---
+// Página completa de autor/colunista (item 10 do backlog; perfis que
+// ranqueiam, lição do Jusbrasil — R-A7): perfil com apresentação,
+// credencial, especialidades e redes, temas do autor com link para as
+// páginas de tag, todo o conteúdo publicado e dados estruturados
+// (JSON-LD Person/ProfilePage) para busca. Sem conteúdo jurídico novo:
+// a bio usa só dados profissionais públicos e confirmados (lib/portal.ts).
+import Base from '../../layouts/Base.astro';
+import CardConteudo from '../../components/CardConteudo.astro';
+import NewsletterBox from '../../components/NewsletterBox.astro';
+import { perfilAutor, slugificar, todasTags, todosAutores, todosConteudos } from '../../lib/portal';
+
+export async function getStaticPaths() {
+  const itens = await todosConteudos();
+  const autores = todosAutores(itens);
+  const edu = { nome: 'Edu Schneider', slug: 'edu-schneider', total: 0 };
+  const todos = autores.some((a) => a.slug === edu.slug) ? autores : [edu, ...autores];
+  return todos.map((a) => ({ params: { nome: a.slug }, props: { autorNome: a.nome } }));
+}
+
+const { autorNome } = Astro.props;
+const perfil = perfilAutor(autorNome);
+const itens = (await todosConteudos()).filter(
+  (i) => i.autor && slugificar(i.autor) === Astro.params.nome,
+);
+const temas = todasTags(itens);
+const editorias = [...new Set(itens.map((i) => i.editoria).filter(Boolean))];
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  mainEntity: {
+    '@type': 'Person',
+    name: perfil.nome,
+    jobTitle: perfil.cargo,
+    ...(perfil.credencial ? { identifier: perfil.credencial } : {}),
+    url: `https://www.ahoradodireito.com.br/autores/${perfil.slug}/`,
+    ...(perfil.redes ? { sameAs: perfil.redes.map((r) => r.href) } : {}),
+  },
+};
+---
+<Base titulo={`${perfil.nome} — Autores — A Hora da Lei`} descricao={perfil.bio[0]}>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  <style>
+    .perfil{background:#fff;border:1px solid #e3ddcb;border-top:5px solid var(--dourado);border-radius:8px;padding:1.6rem;margin-bottom:1.6rem}
+    .perfil h1{font-size:2.1rem;color:var(--marinho);margin-bottom:.3rem}
+    .perfil .cargo{font-family:Arial,Helvetica,sans-serif;font-size:1rem;color:var(--texto-suave);margin-bottom:.4rem}
+    .perfil .credencial{display:inline-block;font-family:Arial,Helvetica,sans-serif;font-size:.78rem;font-weight:700;letter-spacing:.08em;color:var(--marinho);background:var(--dourado-claro);border-radius:999px;padding:.25rem .65rem;margin-bottom:1rem}
+    .perfil p.bio{font-family:Arial,Helvetica,sans-serif;font-size:.98rem;line-height:1.7;color:var(--texto);margin-bottom:.8rem;max-width:760px}
+    .perfil h2,.secao h2{font-size:1.25rem;color:var(--marinho);margin:1.2rem 0 .6rem}
+    .chips{display:flex;flex-wrap:wrap;gap:.5rem;list-style:none}
+    .chips a,.chips span{font-family:Arial,Helvetica,sans-serif;font-size:.85rem;color:var(--marinho);background:#eef1f6;border:1px solid #d6dde8;border-radius:999px;padding:.3rem .7rem;text-decoration:none}
+    .chips a:hover{text-decoration:underline}
+    .redes{list-style:none;font-family:Arial,Helvetica,sans-serif;font-size:.92rem}
+    .redes li{margin-bottom:.35rem}
+    .grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1.1rem}
+    .vazio{background:#fff;border:1px solid #e3ddcb;border-radius:8px;padding:1.4rem 1.3rem;font-family:Arial,Helvetica,sans-serif;color:var(--texto-suave);line-height:1.65}
+    .stats{font-family:Arial,Helvetica,sans-serif;font-size:.9rem;color:var(--texto-suave);margin-top:1rem}
+  </style>
+  <article class="perfil">
+    <h1>{perfil.nome}</h1>
+    <p class="cargo">{perfil.cargo}</p>
+    {perfil.credencial && <span class="credencial">{perfil.credencial}</span>}
+    {perfil.bio.map((par) => <p class="bio">{par}</p>)}
+    {perfil.especialidades.length > 0 && (
+      <>
+        <h2>Especialidades</h2>
+        <ul class="chips">{perfil.especialidades.map((e) => <li><span>{e}</span></li>)}</ul>
+      </>
+    )}
+    {perfil.redes && (
+      <>
+        <h2>Redes do autor</h2>
+        <ul class="redes">{perfil.redes.map((r) => <li><a href={r.href} target="_blank" rel="noopener">{r.rotulo}</a></li>)}</ul>
+      </>
+    )}
+    <p class="stats">{itens.length} {itens.length === 1 ? 'conteúdo publicado' : 'conteúdos publicados'}{editorias.length > 0 ? ` · Editorias: ${editorias.join(', ')}` : ''}</p>
+  </article>
+  {temas.length > 0 && (
+    <section class="secao">
+      <h2>Temas de {perfil.nome}</h2>
+      <ul class="chips">{temas.map((t) => <li><a href={`/tags/${t.slug}/`}>{t.tag} ({t.total})</a></li>)}</ul>
+    </section>
+  )}
+  <section class="secao">
+    <h2>Conteúdos de {perfil.nome}</h2>
+    {itens.length > 0 ? (
+      <div class="grade">{itens.map((item) => <CardConteudo item={item} />)}</div>
+    ) : (
+      <p class="vazio">Ainda não há conteúdo publicado de {perfil.nome} no portal.</p>
+    )}
+  </section>
+  <NewsletterBox />
+</Base>

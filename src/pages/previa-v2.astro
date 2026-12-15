@@ -1,0 +1,824 @@
+---
+// PRÉVIA v2 da home (item 4 do backlog; especificação §6 do estudo
+// milimétrico de 2026-12-08, ~/workspace/portal/estudos/
+// estudo-milimetrico-portais-grandes-2026-12-08.md).
+//
+// Página de APROVAÇÃO: nasce pela especificação do estudo, SEM deploy —
+// a home atual segue no ar como está até o Edu aprovar a prévia.
+// Regras aplicadas (observações do Edu de 08/12 18:10–18:27):
+//  1. Letreiro SEMPRE o da arte oficial: imagem extraída da arte
+//     (/assets/letreiro-arte.jpg, recorte do lettering espelhado/3D com
+//     "com Edu Schneider" em branco, SEM o filete dourado — o filete é
+//     do relógio, não do nome). Nenhum "A Hora da Lei" em fonte
+//     comum no cabeçalho desta página.
+//  2. Cabeçalho em duas camadas (~100–110 px no desktop): faixa de
+//     marca (onde a identidade mora) + barra de seções FORTE, com
+//     desdobramento nas editorias principais e selo AO VIVO pulsante.
+//  3. Bloco que corre na proporção medida no MSN: à esquerda, início a
+//     ~9,4% da largura, largura ~32% da tela, altura ~31% da viewport,
+//     cartões vizinhos à direita; no celular, empilha em largura total.
+//  4. O carrossel de destaques leva ATUALIDADES DO DIREITO (correção
+//     do Edu, 2026-12-10): 24 itens como os do MSN, matérias reais de
+//     tribunais e da imprensa com link verificado para a fonte. Vídeo
+//     ao vivo dos tribunais fica na seção própria (/ao-vivo e a janela
+//     ao lado do carrossel) — nunca no carrossel.
+//  5. UM player rodando na abertura, à direita do bloco, com a
+//     transmissão da agenda ordinária (mesma lógica de /ao-vivo: só
+//     embed oficial live_stream, testado em 2026-12-08); fora de
+//     janela, o player fica pausado com play e a próxima transmissão.
+//  6. Fórmula Jornal Nacional: miolo claro (#f7f5ef/branco, cartões
+//     brancos); marinho/dourado só em moldura, filetes, selos, títulos
+//     de seção e rodapé.
+//  7. Cartão é a única unidade clicável: "Últimas" e "Mais lidas" são
+//     cartões (miniatura+manchete+hora; mais lidas com número dourado).
+//  8. Tipografia na escala dos grandes (Codex): manchete 36–40 px,
+//     cartão 18–20 px, corpo 16 px, metadados 11–12 px.
+// Sem conteúdo publicado nas coleções, os cartões desta prévia levam às
+// seções e serviços reais do portal, com textos factuais — nenhuma
+// manchete ou notícia é inventada para a prévia.
+import '../styles/global.css';
+import { AGENDA_AO_VIVO } from '../lib/aoVivo';
+import { SERVICOS } from '../lib/servicos';
+import indicadores from '../data/indicadores.json';
+import WebAnalytics from '../components/WebAnalytics.astro';
+
+const agendaJson = JSON.stringify(AGENDA_AO_VIVO);
+
+// Carrossel de destaques (regra do Edu, 2026-12-10): 24 itens com foto real, como o
+// carrossel do MSN Brasil (contagem medida ao vivo em 2026-12-10), girando
+// sozinhos a cada 3 s (intervalo medido do MSN). Conteúdo = atualidades do
+// DIREITO: matérias reais das fontes oficiais e da imprensa, com título
+// exato e link para a fonte. Vídeo ao vivo dos tribunais NÃO entra aqui —
+// fica na seção própria (/ao-vivo e a janela ao lado). Todos os links
+// foram verificados no ar em 2026-12-10 e reverificados na retomada de
+// 2026-12-12 (4 itens trocados: 3 URLs de STF/STJ inexistentes e 1 com
+// título errado; ver reconciliacao-2026-12-12.md). Regra do Edu: link
+// morto ou "vídeo não disponível" nunca fica publicado; caiu, troca na hora.
+const slidesCarrossel = [
+  { fonte: 'STF', data: '11 de dezembro', titulo: 'Entenda: STF vai decidir regras de transição para implementação da jornada 5×2', url: 'https://noticias.stf.jus.br/postsnoticias/entenda-stf-vai-decidir-regras-de-transicao-para-implementacao-da-jornada-5x2/', img: '/assets/carrossel/stf1.jpg' },
+  { fonte: 'TST', data: '9 de dezembro', titulo: 'Trabalho temporário não pode suprir demanda permanente da empresa', url: 'https://www.tst.jus.br/-/contratacao-temporaria-para-atender-demanda-permanente-e-considerada-irregular', img: 'https://www.tst.jus.br/documents/25367803/37695956/vendedora1.png/e1e0c01a-04d4-cd72-4bf3-4d6ba9c89baf?t=1796823416088' },
+  { fonte: 'ConJur', data: '11 de dezembro', titulo: 'Adaptação ao fim da escala 6×1 exigirá negociação coletiva, diz advogada', url: 'https://conjur.com.br/2026-dez-11/adaptacao-ao-fim-da-escala-6x1-exigira-negociacao-coletiva-diz-advogada/', img: '' },
+  { fonte: 'STF', data: '11 de dezembro', titulo: 'STF proíbe reforma automática de militar com HIV que não apresenta sintomas', url: 'https://noticias.stf.jus.br/postsnoticias/stf-proibe-reforma-automatica-de-militar-com-hiv-que-nao-apresenta-sintomas/', img: '/assets/carrossel/stf2.jpg' },
+  { fonte: 'MPT', data: '9 de dezembro', titulo: 'MPT defende ratificação da Convenção 190 da OIT sobre eliminação da violência e assédio no mundo do trabalho', url: 'https://mpt.mp.br/pgt/noticias/mpt-defende-ratificacao-da-convencao-190-da-oit-sobre-eliminacao-da-violencia-e-assedio-no-mundo-do-trabalho', img: '/assets/carrossel/mpt1.jpg' },
+  { fonte: 'CNJ', data: '11 de dezembro', titulo: 'Políticas judiciárias entram na pauta da 20ª Sessão Ordinária do CNJ', url: 'https://www.cnj.jus.br/politicas-judiciarias-entram-na-pauta-da-20a-sessao-ordinaria-do-cnj/', img: '/assets/carrossel/cnj1.jpg' },
+  { fonte: 'TST', data: '8 de dezembro', titulo: 'Supervisora com fibromialgia deverá ser reintegrada em plano de saúde', url: 'https://www.tst.jus.br/-/supervisora-com-fibromialgia-devera-ser-reintegrada-em-plano-de-saude', img: 'https://www.tst.jus.br/documents/10157/2374827/gettyimages1198252584.jpg/5b81da7b-4bf7-0c61-a875-b6d0a4dbc24b?t=1796782999544' },
+  { fonte: 'Juristas', data: '9 de dezembro', titulo: 'Condenação de Danilo Gentili por ofensas é mantida pelo STJ', url: 'https://juristas.com.br/noticias/condenacao-de-danilo-gentili/', img: '/assets/carrossel/stj1.jpg' },
+  { fonte: 'ConJur', data: '9 de dezembro', titulo: 'STF valida consulta prévia a indígenas antes de obras que afetem suas comunidades', url: 'https://conjur.com.br/2026-dez-09/stf-valida-consulta-previa-a-indigenas-antes-de-obras-que-afetem-suas-comunidades/', img: '/assets/carrossel/stf3.jpg' },
+  { fonte: 'ConJur', data: '11 de dezembro', titulo: 'TRF-3 confirma especialidade do trabalho de coletor de lixo', url: 'https://conjur.com.br/2026-dez-11/trf-3-confirma-especialidade-do-trabalho-de-coletor-de-lixo/', img: '' },
+  { fonte: 'MPT', data: '9 de dezembro', titulo: 'IA pode aumentar adoecimento mental de trabalhadores, alerta MPT', url: 'https://mpt.mp.br/pgt/noticias/ia-pode-aumentar-adoecimento-mental-de-trabalhadores-alerta-mpt', img: '/assets/carrossel/mpt2.jpg' },
+  { fonte: 'CNJ', data: '10 de dezembro', titulo: 'Ouvidoria Nacional da Mulher lança novo formulário e amplia canais de atendimento', url: 'https://www.cnj.jus.br/ouvidoria-nacional-da-mulher-lanca-novo-formulario-e-amplia-canais-de-atendimento/', img: '/assets/carrossel/cnj2.jpg' },
+  { fonte: 'TST', data: '8 de dezembro', titulo: 'Cooperativa é condenada por homofobia contra operador de caixa', url: 'https://www.tst.jus.br/-/cooperativa-e-condenada-por-homofobia-contra-operador-de-caixa', img: 'https://www.tst.jus.br/documents/10157/2374827/gettyimages1291982445.jpg/71456c89-5456-e6e0-5914-da3cd322c36a?t=1796388428718' },
+  { fonte: 'STF', data: '9 de dezembro', titulo: 'STF arquiva inquérito contra Bolsonaro por divulgação de dados sigilosos de inquérito da PF', url: 'https://noticias.stf.jus.br/postsnoticias/stf-arquiva-inquerito-contra-bolsonaro-por-divulgacao-de-dados-sigilosos-de-inquerito-da-pf/', img: '/assets/carrossel/stf4.jpg' },
+  { fonte: 'ConJur', data: '9 de dezembro', titulo: 'STF começa a julgar limite do sigilo entre presos e advogados', url: 'https://conjur.com.br/2026-dez-09/stf-comeca-a-julgar-monitoramento-de-conversas-entre-presos-e-advogados/', img: '' },
+  { fonte: 'STJ', data: '9 de dezembro', titulo: 'STJ sedia encontro internacional pela proteção de crianças e adolescentes no ambiente digital', url: 'https://www.stj.jus.br/sites/portalp/Paginas/Comunicacao/Noticias/2026/09122026-STJ-sedia-encontro-internacional-pela-protecao-de-criancas-e-adolescentes-no-ambiente-digital.aspx', img: '/assets/carrossel/stj2.jpg' },
+  { fonte: 'MPT', data: '9 de dezembro', titulo: 'MPT contribui com estudo que discute consequências da pejotização', url: 'https://mpt.mp.br/pgt/noticias/mpt-contribui-com-estudo-que-discute-consequencias-da-pejotizacao', img: '/assets/carrossel/mpt3.jpg' },
+  { fonte: 'CNJ', data: '9 de dezembro', titulo: 'Webinário apresenta ferramenta de IA que identifica litigância abusiva', url: 'https://www.cnj.jus.br/webinario-apresenta-ferramenta-de-ia-que-identifica-litigancia-abusiva/', img: '/assets/carrossel/cnj3.jpg' },
+  { fonte: 'TST', data: '9 de dezembro', titulo: 'PSB é absolvido de indenizar família de piloto vítima do acidente que matou Eduardo Campos', url: 'https://www.tst.jus.br/-/psb-e-absolvido-de-indenizar-familia-de-piloto-vitima-do-acidente-que-matou-eduardo-campos', img: 'https://www.tst.jus.br/documents/10157/2374827/926719santosdestrocos8.png/dbe90cca-cb93-dea2-e249-9c5523fd7f2b?t=1796782201849' },
+  { fonte: 'STF', data: '9 de dezembro', titulo: 'STF sedia lançamento de obra sobre perspectivas negras no direito', url: 'https://noticias.stf.jus.br/postsnoticias/stf-sedia-lancamento-de-obra-sobre-perspectivas-negras-no-direito/', img: '/assets/carrossel/stf5.jpg' },
+  { fonte: 'ConJur', data: '9 de dezembro', titulo: 'Decisões distintas do júri para cada vítima não autorizam nova votação', url: 'https://conjur.com.br/2026-dez-09/decisoes-distintas-do-juri-para-cada-vitima-nao-autorizam-nova-votacao/', img: '' },
+  { fonte: 'MPT', data: '9 de dezembro', titulo: 'Controle de jornada de motoristas profissionais pode reduzir mortes nas estradas', url: 'https://mpt.mp.br/pgt/noticias/controle-de-jornada-de-motoristas-profissionais-pode-reduzir-mortes-nas-estradas-1', img: '/assets/carrossel/mpt4.jpg' },
+  { fonte: 'CNJ', data: '9 de dezembro', titulo: 'Observatório amplia monitoramento de causas de grande repercussão', url: 'https://www.cnj.jus.br/observatorio-amplia-monitoramento-de-causas-de-grande-repercussao/', img: '/assets/carrossel/cnj4.jpg' },
+  { fonte: 'TST', data: '9 de dezembro', titulo: 'Operador tem estabilidade mesmo sendo o único culpado pelo acidente de trabalho', url: 'https://www.tst.jus.br/-/operador-tem-estabilidade-mesmo-sendo-o-unico-culpado-pelo-acidente-de-trabalho', img: 'https://www.tst.jus.br/documents/10157/2374827/gettyimages2248438525.jpg/5f1408ce-db84-9177-0fa4-8fd828f0de81?t=1796388920611' },
+];
+
+const editorias = [
+  { rotulo: 'Tribunais', href: '/tribunais/' },
+  { rotulo: 'Trabalhista', href: '/trabalhista/' },
+  { rotulo: 'Previdenciário', href: '/previdenciario/' },
+  { rotulo: 'Consumidor', href: '/consumidor/' },
+  { rotulo: 'Empresas', href: '/empresas/' },
+  { rotulo: 'Carreira', href: '/carreira/' },
+];
+
+const cartoesVizinhos = [
+  {
+    selo: 'Ao vivo',
+    titulo: 'Sessões e julgamentos dos tribunais, com a agenda da semana',
+    href: '/ao-vivo/',
+    meta: 'STF · STJ · TST · TSE',
+  },
+  {
+    selo: 'Notícias',
+    titulo: 'Notícias dos tribunais a partir das fontes oficiais acompanhadas',
+    href: '/noticias/',
+    meta: 'Fontes oficiais',
+  },
+  {
+    selo: 'Vídeos',
+    titulo: 'Vídeos e mini-dramas do programa, com selo de formato e duração',
+    href: '/videos/',
+    meta: 'Programa',
+  },
+];
+
+const cartoesUltimas = [
+  {
+    selo: 'Serviços',
+    titulo: 'Calculadora de rescisão: quanto você recebe no desligamento?',
+    href: '/servicos/calculadora-de-rescisao/',
+    meta: 'Serviço em preparação',
+  },
+  {
+    selo: 'Podcast',
+    titulo: 'Episódios do podcast do programa, com duração de cada um',
+    href: '/podcast/',
+    meta: 'Programa',
+  },
+  {
+    selo: 'Áudio do dia',
+    titulo: 'O áudio do dia do canal, direto para ouvir no portal',
+    href: '/audio-do-dia/',
+    meta: 'Programa',
+  },
+  {
+    selo: 'Artigos',
+    titulo: 'Artigos e colunas do portal, com página própria de cada texto',
+    href: '/artigos/',
+    meta: 'Editorias',
+  },
+];
+
+const maisLidas = [
+  { titulo: 'Ao vivo: sessões e julgamentos dos tribunais', href: '/ao-vivo/' },
+  { titulo: 'Calculadora de rescisão do contrato de trabalho', href: '/servicos/calculadora-de-rescisao/' },
+  { titulo: 'Notícias dos tribunais e do mundo do Direito', href: '/noticias/' },
+  { titulo: 'Vídeos do programa', href: '/videos/' },
+  { titulo: 'Sobre o portal e o programa', href: '/sobre/' },
+];
+
+const servicosDestaque = [...SERVICOS].sort((a, b) => a.ordem - b.ordem).slice(0, 4);
+---
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Prévia v2 — A Hora da Lei (página de aprovação)</title>
+<link rel="icon" href="/assets/arte-oficial.jpg">
+<meta name="description" content="Portal de notícias, vídeos e serviços sobre Direito do programa A Hora da Lei, com Edu Schneider: tribunais, direitos trabalhistas, ferramentas gratuitas e sessões ao vivo.">
+<meta property="og:title" content="A Hora da Lei — Portal de notícias, vídeos e serviços sobre Direito">
+<meta property="og:description" content="Direito explicado em linguagem clara: notícias dos tribunais, vídeos do programa, calculadoras e serviços gratuitos.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.ahoradodireito.com.br/">
+<meta property="og:image" content="https://www.ahoradodireito.com.br/assets/og-1200x630.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A Hora da Lei, com Edu Schneider — arte oficial do programa">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="A Hora da Lei — Portal de notícias, vídeos e serviços sobre Direito">
+<meta name="twitter:description" content="Direito explicado em linguagem clara: notícias dos tribunais, vídeos do programa, calculadoras e serviços gratuitos.">
+<meta name="twitter:image" content="https://www.ahoradodireito.com.br/assets/og-1200x630.jpg">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0a1f3d">
+<link rel="apple-touch-icon" href="/assets/icone-192.jpg">
+<style>
+  :root{ --filete:4px; }
+  body{font-size:16px}
+  .faixa-previa{
+    background:var(--dourado);color:var(--marinho);
+    font-family:Arial,Helvetica,sans-serif;font-size:.8rem;font-weight:700;
+    text-align:center;padding:.4rem 1rem;letter-spacing:.04em;
+  }
+  /* ===== Moldura: faixa da marca (§6.2, ajuste do Edu 2026-12-10) =====
+     A arte oficial ocupa TODA a faixa (fundo de ponta a ponta) e o
+     letreiro vai GRANDE e no CENTRO, como placa sobre a arte — nada de
+     logotipo pequeno escondido no canto. A barra de seções é que gruda
+     no topo ao rolar; a faixa da marca rola junto com a página. */
+  .moldura{position:relative;box-shadow:0 2px 14px rgba(10,31,61,.25)}
+  .faixa-marca{
+    position:relative;overflow:hidden;background:var(--marinho);
+    border-bottom:var(--filete) solid var(--dourado);
+  }
+  .faixa-marca .arte-fundo{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:cover;object-position:center 30%;
+  }
+  .faixa-marca .veu{
+    position:absolute;inset:0;
+    background:linear-gradient(90deg,rgba(6,17,34,.55),rgba(6,17,34,.08) 30%,rgba(6,17,34,.08) 70%,rgba(6,17,34,.55));
+  }
+  .faixa-marca .linha{
+    position:relative;max-width:1240px;margin:0 auto;padding:.9rem 1rem;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .letreiro{
+    display:block;height:150px;width:auto;border-radius:8px;
+    border:2px solid var(--dourado);
+    box-shadow:0 10px 34px rgba(0,0,0,.5);
+  }
+  .barra-secoes .busca{display:flex;gap:.35rem;margin-left:auto;align-self:center}
+  .barra-secoes .busca input{width:150px;padding:.38rem .6rem;font-size:.88rem}
+  .barra-secoes .busca button{padding:.38rem .7rem;font-size:.88rem}
+  .busca{display:flex;gap:.35rem}
+  .busca input{
+    padding:.5rem .7rem;border-radius:6px;border:1px solid #33507e;
+    background:#fff;color:var(--texto);font-size:.95rem;width:190px;
+  }
+  .busca button{
+    padding:.5rem .8rem;border-radius:6px;border:0;cursor:pointer;
+    background:var(--dourado);color:var(--marinho);font-weight:700;font-size:.95rem;
+  }
+  .cta-news{
+    background:var(--dourado);color:var(--marinho);font-weight:700;
+    text-decoration:none;border-radius:999px;padding:.55rem 1rem;
+    font-family:Arial,Helvetica,sans-serif;font-size:.92rem;white-space:nowrap;
+  }
+  .barra-secoes{background:#fff;border-bottom:1px solid #e0e0e0;position:sticky;top:0;z-index:60;transition:transform .35s ease,visibility 0s linear 0s;will-change:transform}
+  /* Barra recolhível (decisão do Edu, 2026-12-14 — mesmo comportamento
+     da home e do cabeçalho das páginas internas). */
+  .barra-secoes.oculto{transform:translateY(-100%);visibility:hidden;transition:transform .35s ease,visibility 0s linear .35s}
+  @media (prefers-reduced-motion: reduce){ .barra-secoes,.barra-secoes.oculto{transition:none} }
+  .barra-secoes .linha{
+    max-width:1240px;margin:0 auto;padding:0 1rem;
+    display:flex;align-items:stretch;gap:.2rem;flex-wrap:wrap;
+  }
+  .barra-secoes a,.barra-secoes summary{
+    font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:.98rem;
+    color:var(--marinho);text-decoration:none;text-transform:uppercase;
+    letter-spacing:.03em;padding:.62rem .7rem;cursor:pointer;list-style:none;
+    display:flex;align-items:center;gap:.35rem;
+  }
+  .barra-secoes summary::-webkit-details-marker{display:none}
+  .barra-secoes a:hover,.barra-secoes summary:hover{color:#7a5c00;background:#faf6e9}
+  .barra-secoes details{position:relative}
+  .barra-secoes .desdobra{
+    position:absolute;top:100%;left:0;background:#fff;min-width:230px;
+    border:1px solid #e0e0e0;border-top:var(--filete) solid var(--dourado);
+    box-shadow:0 12px 28px rgba(10,31,61,.18);z-index:70;padding:.4rem 0;
+  }
+  .barra-secoes .desdobra a{
+    text-transform:none;letter-spacing:0;font-weight:600;font-size:.95rem;
+    padding:.55rem 1rem;display:block;
+  }
+  .selo-vivo{
+    margin-left:.6rem;align-self:center;background:#b3001b;color:#fff !important;
+    border-radius:999px;padding:.4rem .9rem !important;font-size:.85rem !important;
+  }
+  .selo-vivo .ponto{
+    width:9px;height:9px;border-radius:50%;background:#fff;display:inline-block;
+    animation:pulso 1.4s ease-in-out infinite;
+  }
+  @keyframes pulso{0%,100%{opacity:1}50%{opacity:.25}}
+  @media (prefers-reduced-motion: reduce){ .selo-vivo .ponto{animation:none} }
+  @media (max-width:860px){
+    .letreiro{height:96px}
+    .busca{display:none}
+  }
+  /* ===== Hero na proporção do MSN (§6.3–§6.5) ===== */
+  .hero{
+    max-width:1600px;margin:0 auto;padding:1.4rem 1rem 0;
+  }
+  @media (min-width:1200px){
+    .hero{padding-left:9.4%;padding-right:2%}
+    .hero-grade{
+      display:grid;gap:1.2rem;align-items:start;
+      grid-template-columns:32vw minmax(0,1fr) 300px;
+    }
+  }
+  @media (max-width:1199px){
+    .hero-grade{display:flex;flex-direction:column;gap:1.2rem}
+  }
+  .bloco-corre{
+    position:relative;background:var(--marinho);border-radius:10px;overflow:hidden;
+    aspect-ratio:627/335;width:100%;
+    border-bottom:6px solid var(--dourado);
+  }
+  .slide{
+    position:absolute;inset:0;display:none;flex-direction:column;
+    justify-content:flex-end;padding:0;color:#fff;text-decoration:none;
+  }
+  .slide.ativa{display:flex}
+  .slide .capa{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at 50% 32%,#1d3a63 0%,var(--marinho) 62%,#060f22 100%);
+  }
+  .slide .capa-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .slide .capa-fonte{
+    font-family:Georgia,'Times New Roman',serif;font-size:2.6rem;font-weight:700;
+    letter-spacing:.06em;color:var(--dourado-claro);opacity:.28;text-transform:uppercase;
+  }
+  .slide .legenda{
+    position:relative;background:linear-gradient(180deg,transparent 0%,rgba(0,0,0,.42) 45%,rgba(0,0,0,.78) 100%);
+    padding:3.4rem 22px 36px;
+  }
+  .slide .selo,.cartao .selo,.mini .selo{
+    display:inline-block;font-family:Arial,Helvetica,sans-serif;font-size:.68rem;font-weight:700;
+    letter-spacing:.13em;text-transform:uppercase;color:var(--marinho);
+    background:var(--dourado-claro);border-radius:999px;padding:.22rem .6rem;
+  }
+  .slide .selo{display:inline;background:none;color:#fff;font-family:'Segoe UI','Segoe UI Variable',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;padding:0;border-radius:0}
+  .slide h2{font-family:'Segoe UI','Segoe UI Variable',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;font-size:24px;font-weight:700;line-height:32px;margin:9px 0 0;max-width:36ch}
+  .slide p{display:none}
+  .slide .ler{display:none}
+  .slide p{font-family:Arial,Helvetica,sans-serif;font-size:.9rem;color:#dbe4f0;line-height:1.45}
+  .slide .ler{color:var(--dourado-claro);font-weight:700;font-size:.85rem}
+  .corre-wrap{position:relative}
+  .pontos{position:absolute;left:50%;transform:translateX(-50%);bottom:13px;height:14px;padding:0 8px;background:rgba(10,10,10,.55);border-radius:999px;display:flex;gap:3px;align-items:center;justify-content:center;flex-wrap:nowrap;z-index:5;margin:0}
+  @media (max-width:600px){ .pontos{gap:3px} }
+  .pontos button{
+    width:6px;height:6px;border-radius:999px;border:0;
+    background:rgba(255,255,255,.45);cursor:pointer;padding:0;flex:0 0 auto;
+  }
+  .pontos button[aria-current="true"]{background:#fff;width:16px}
+  .janela-video{
+    background:#fff;border:1px solid #e3ddcb;border-radius:10px;padding:1rem 1.1rem;
+    border-top:5px solid var(--dourado);
+  }
+  .janela-video h2{font-size:1.25rem;color:var(--marinho);margin:.5rem 0 .35rem}
+  .janela-video p{font-family:Arial,Helvetica,sans-serif;font-size:.93rem;color:var(--texto-suave);line-height:1.55}
+  .player{position:relative;padding-top:56.25%;margin-top:.8rem;background:#0a1f3d;border-radius:8px;overflow:hidden}
+  .player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .player .play-grande{
+    position:absolute;inset:0;width:100%;background:rgba(10,31,61,.88);color:#fff;border:0;
+    cursor:pointer;font-family:Arial,Helvetica,sans-serif;font-size:1.05rem;font-weight:700;
+    display:flex;flex-direction:column;gap:.5rem;align-items:center;justify-content:center;
+  }
+  .player .play-grande .circulo{
+    width:64px;height:64px;border-radius:50%;background:var(--dourado);color:var(--marinho);
+    display:flex;align-items:center;justify-content:center;font-size:1.5rem;
+  }
+  .vizinhos{display:flex;flex-direction:column;gap:1rem}
+  /* ===== Cartões (§6.7) e seções (§6.8) ===== */
+  .conteudo{max-width:1240px;margin:0 auto;padding:0 1rem 3rem;width:100%}
+  h2.secao{
+    font-family:Arial,Helvetica,sans-serif;font-size:1.2rem;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--marinho);margin:2rem 0 1rem;
+    border-bottom:var(--filete) solid var(--dourado);padding-bottom:.45rem;
+  }
+  .cartao{
+    display:block;background:#fff;border:1px solid #e3ddcb;border-radius:10px;
+    padding:1rem 1.1rem;text-decoration:none;color:var(--texto);height:100%;
+  }
+  .cartao:hover{border-color:var(--dourado);box-shadow:0 6px 18px rgba(10,31,61,.12)}
+  .cartao h3{font-size:1.2rem;line-height:1.32;color:var(--marinho);margin:.5rem 0 .35rem}
+  .cartao p{font-family:Arial,Helvetica,sans-serif;font-size:.92rem;line-height:1.5;color:var(--texto-suave)}
+  .cartao .meta{font-family:Arial,Helvetica,sans-serif;font-size:.72rem;color:var(--texto-suave);margin-top:.55rem;text-transform:uppercase;letter-spacing:.08em}
+  .grade-cartoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.1rem}
+  .duas-colunas{display:grid;grid-template-columns:2fr 1fr;gap:1.6rem;align-items:start}
+  @media (max-width:860px){ .duas-colunas{grid-template-columns:1fr} }
+  .mini{
+    display:flex;gap:.9rem;background:#fff;border:1px solid #e3ddcb;border-radius:10px;
+    padding:.8rem .9rem;text-decoration:none;color:var(--texto);margin-bottom:.8rem;align-items:flex-start;
+  }
+  .mini:hover{border-color:var(--dourado)}
+  .mini .numero{
+    font-family:Arial,Helvetica,sans-serif;font-size:2rem;font-weight:800;color:var(--dourado);
+    line-height:1;min-width:2.2rem;text-align:center;
+  }
+  .mini h3{font-size:1.05rem;line-height:1.35;color:var(--marinho)}
+  .mini .hora{font-family:Arial,Helvetica,sans-serif;font-size:.72rem;color:var(--texto-suave);text-transform:uppercase;letter-spacing:.08em}
+  .slot{
+    border:1px dashed #cbbd8a;border-radius:10px;background:#fffdf4;color:var(--texto-suave);
+    font-family:Arial,Helvetica,sans-serif;font-size:.8rem;text-align:center;padding:1rem;margin-top:1.6rem;
+  }
+  .rodape-previa{
+    background:var(--marinho);color:#dbe4f0;border-top:var(--filete) solid var(--dourado);
+    padding:1.6rem 1rem;font-family:Arial,Helvetica,sans-serif;font-size:.9rem;
+  }
+  .rodape-previa .linha{max-width:1240px;margin:0 auto;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+  .rodape-previa img{height:44px;width:auto;border-radius:4px}
+  .rodape-previa a{color:var(--dourado-claro)}
+  
+  /* ===== Manchete do programa, ticker, credibilidade, 1 minuto, enquete
+     (fases 1-8 da fila do portal, 2026-12-11) ===== */
+  .manchete{max-width:1240px;margin:0 auto;padding:1.6rem 1rem 0}
+  .manchete .caixa{background:var(--marinho);color:#fff;border-radius:12px;padding:1.5rem 1.6rem;border-bottom:6px solid var(--dourado)}
+  .manchete .kicker{font-family:Arial,Helvetica,sans-serif;font-size:.75rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--dourado-claro)}
+  .manchete h1{font-size:2.1rem;line-height:1.22;margin:.6rem 0 .5rem;color:#fff}
+  .manchete p{font-family:Arial,Helvetica,sans-serif;font-size:1rem;line-height:1.6;color:#dbe4f0;max-width:62ch}
+  .manchete .acoes{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:1rem}
+  .manchete .acoes a{font-family:Arial,Helvetica,sans-serif;font-weight:700;text-decoration:none;border-radius:999px;padding:.75rem 1.2rem;min-height:44px;display:inline-flex;align-items:center}
+  .manchete .acoes .principal{background:var(--dourado);color:var(--marinho)}
+  .manchete .acoes .secundario{background:transparent;color:#fff;border:1px solid #33507e}
+  .cred{display:flex;gap:1.4rem;flex-wrap:wrap;margin-top:1.1rem;padding-top:1rem;border-top:1px solid #33507e;font-family:Arial,Helvetica,sans-serif}
+  .cred div strong{display:block;font-size:1.3rem;color:var(--dourado-claro)}
+  .cred div span{font-size:.82rem;color:#dbe4f0}
+  .ticker{background:#fff;border-bottom:1px solid #e0e0e0;overflow:hidden;font-family:Arial,Helvetica,sans-serif}
+  .ticker .linha-t{max-width:1240px;margin:0 auto;display:flex;align-items:stretch;gap:0}
+  .ticker .rotulo{background:#b3001b;color:#fff;font-weight:700;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;padding:.55rem .8rem;display:flex;align-items:center;white-space:nowrap}
+  .ticker .janela{overflow:hidden;flex:1;display:flex;align-items:center}
+  .ticker .trilha{display:inline-flex;gap:2.6rem;white-space:nowrap;padding-left:1.2rem;animation:rolar 55s linear infinite}
+  .ticker:hover .trilha{animation-play-state:paused}
+  .ticker a{color:var(--marinho);text-decoration:none;font-size:.9rem}
+  .ticker a b{color:#7a5c00}
+  @keyframes rolar{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  @media (prefers-reduced-motion: reduce){ .ticker .trilha{animation:none;flex-wrap:wrap;white-space:normal} }
+  .minuto-grade{display:grid;grid-template-columns:300px 1fr;gap:1.4rem;align-items:start}
+  @media (max-width:760px){ .minuto-grade{grid-template-columns:1fr} }
+  .minuto-video{position:relative;padding-top:177.78%;background:#0a1f3d;border-radius:12px;overflow:hidden;max-width:300px}
+  .minuto-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .enquete{background:#fff;border:1px solid #e3ddcb;border-radius:10px;padding:1.1rem 1.2rem;border-top:5px solid var(--dourado)}
+  .enquete h3{color:var(--marinho);font-size:1.15rem;margin-bottom:.6rem}
+  .enquete .opcoes{display:flex;flex-direction:column;gap:.5rem}
+  .enquete .opcoes button{font-family:Arial,Helvetica,sans-serif;font-size:.98rem;text-align:left;background:#fffdf4;border:1px solid #d8d0b4;border-radius:8px;padding:.75rem .9rem;cursor:pointer;min-height:44px;color:var(--texto)}
+  .enquete .opcoes button:hover{border-color:var(--dourado)}
+  .enquete .nota{font-family:Arial,Helvetica,sans-serif;font-size:.85rem;color:var(--texto-suave);margin-top:.7rem;line-height:1.55}
+  .flutuantes{position:fixed;right:14px;bottom:14px;z-index:90;display:flex;flex-direction:column;gap:.5rem;align-items:flex-end;font-family:Arial,Helvetica,sans-serif}
+  .flutuantes a,.flutuantes button{border-radius:50%;width:48px;height:48px;padding:0;text-decoration:none;box-shadow:0 6px 18px rgba(10,31,61,.28);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  .flut-wa{background:#1faa55;color:#fff;border:0}
+  .flut-a11y{background:#fff;color:var(--marinho);border:2px solid var(--marinho)}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+
+
+<header class="moldura">
+  <div class="faixa-marca">
+    <img class="arte-fundo" src="/assets/arte-oficial.jpg" alt="" aria-hidden="true">
+    <div class="veu" aria-hidden="true"></div>
+    <div class="linha">
+      <a href="/" aria-label="A Hora da Lei — página inicial">
+        <img class="letreiro" src="/assets/letreiro-arte.jpg" alt="A Hora da Lei, com Edu Schneider">
+      </a>
+    </div>
+  </div>
+  <nav class="barra-secoes" aria-label="Seções do portal">
+    <div class="linha">
+      <details>
+        <summary>Tribunais ▾</summary>
+        <div class="desdobra">
+          <a href="/tribunais/">Editoria Tribunais</a>
+          <a href="/ao-vivo/">Ao vivo — sessões e julgamentos</a>
+          <a href="/noticias/">Notícias dos tribunais</a>
+        </div>
+      </details>
+      {editorias.slice(1).map((e) => <a href={e.href}>{e.rotulo}</a>)}
+      <details>
+        <summary>Serviços ▾</summary>
+        <div class="desdobra">
+          <a href="/servicos/">Todos os serviços</a>
+          <a href="/servicos/calculadora-de-rescisao/">Calculadora de rescisão</a>
+          <a href="/servicos/consulta-de-prazos/">Consulta de prazos</a>
+        </div>
+      </details>
+      <a href="/videos/">Vídeos</a>
+      <a href="/podcast/">Podcast</a>
+      <a href="/#newsletter">Newsletter</a>
+      <form class="busca" action="/busca/" method="get" role="search">
+        <input type="search" name="q" placeholder="Buscar no portal" aria-label="Buscar no portal">
+        <button type="submit">Buscar</button>
+      </form>
+      <a class="selo-vivo" href="/ao-vivo/"><span class="ponto"></span> Ao vivo</a>
+    </div>
+  </nav>
+</header>
+
+<div class="ticker" aria-label="Últimas dos tribunais">
+  <div class="linha-t">
+    <span class="rotulo">Últimas dos tribunais</span>
+    <div class="janela"><div class="trilha"><a href="https://www.tst.jus.br/-/contratacao-temporaria-para-atender-demanda-permanente-e-considerada-irregular" target="_blank" rel="noopener"><b>TST</b> · Trabalho temporário não pode suprir demanda permanente da empresa</a><a href="https://www.cnj.jus.br/ouvidoria-nacional-da-mulher-lanca-novo-formulario-e-amplia-canais-de-atendimento/" target="_blank" rel="noopener"><b>CNJ</b> · Ouvidoria Nacional da Mulher lança novo formulário e amplia canais de atendimento</a><a href="https://mpt.mp.br/pgt/noticias/mpt-defende-ratificacao-da-convencao-190-da-oit-sobre-eliminacao-da-violencia-e-assedio-no-mundo-do-trabalho" target="_blank" rel="noopener"><b>MPT</b> · MPT defende ratificação da Convenção 190 da OIT sobre violência e assédio no trabalho</a><a href="https://conjur.com.br/2026-dez-11/adaptacao-ao-fim-da-escala-6x1-exigira-negociacao-coletiva-diz-advogada/" target="_blank" rel="noopener"><b>ConJur</b> · Adaptação ao fim da escala 6×1 exigirá negociação coletiva, diz advogada</a><a href="https://www.cnj.jus.br/politicas-judiciarias-entram-na-pauta-da-20a-sessao-ordinaria-do-cnj/" target="_blank" rel="noopener"><b>CNJ</b> · Políticas judiciárias entram na pauta da 20ª Sessão Ordinária do CNJ</a><a href="https://www.tst.jus.br/-/supervisora-com-fibromialgia-devera-ser-reintegrada-em-plano-de-saude" target="_blank" rel="noopener"><b>TST</b> · Supervisora com fibromialgia deverá ser reintegrada em plano de saúde</a><a href="https://mpt.mp.br/pgt/noticias/ia-pode-aumentar-adoecimento-mental-de-trabalhadores-alerta-mpt" target="_blank" rel="noopener"><b>MPT</b> · IA pode aumentar adoecimento mental de trabalhadores, alerta MPT</a><a href="https://conjur.com.br/2026-dez-11/trf-3-confirma-especialidade-do-trabalho-de-coletor-de-lixo/" target="_blank" rel="noopener"><b>ConJur</b> · TRF-3 confirma especialidade do trabalho de coletor de lixo</a><a href="https://www.tst.jus.br/-/contratacao-temporaria-para-atender-demanda-permanente-e-considerada-irregular" target="_blank" rel="noopener"><b>TST</b> · Trabalho temporário não pode suprir demanda permanente da empresa</a><a href="https://www.cnj.jus.br/ouvidoria-nacional-da-mulher-lanca-novo-formulario-e-amplia-canais-de-atendimento/" target="_blank" rel="noopener"><b>CNJ</b> · Ouvidoria Nacional da Mulher lança novo formulário e amplia canais de atendimento</a><a href="https://mpt.mp.br/pgt/noticias/mpt-defende-ratificacao-da-convencao-190-da-oit-sobre-eliminacao-da-violencia-e-assedio-no-mundo-do-trabalho" target="_blank" rel="noopener"><b>MPT</b> · MPT defende ratificação da Convenção 190 da OIT sobre violência e assédio no trabalho</a><a href="https://conjur.com.br/2026-dez-11/adaptacao-ao-fim-da-escala-6x1-exigira-negociacao-coletiva-diz-advogada/" target="_blank" rel="noopener"><b>ConJur</b> · Adaptação ao fim da escala 6×1 exigirá negociação coletiva, diz advogada</a><a href="https://www.cnj.jus.br/politicas-judiciarias-entram-na-pauta-da-20a-sessao-ordinaria-do-cnj/" target="_blank" rel="noopener"><b>CNJ</b> · Políticas judiciárias entram na pauta da 20ª Sessão Ordinária do CNJ</a><a href="https://www.tst.jus.br/-/supervisora-com-fibromialgia-devera-ser-reintegrada-em-plano-de-saude" target="_blank" rel="noopener"><b>TST</b> · Supervisora com fibromialgia deverá ser reintegrada em plano de saúde</a><a href="https://mpt.mp.br/pgt/noticias/ia-pode-aumentar-adoecimento-mental-de-trabalhadores-alerta-mpt" target="_blank" rel="noopener"><b>MPT</b> · IA pode aumentar adoecimento mental de trabalhadores, alerta MPT</a><a href="https://conjur.com.br/2026-dez-11/trf-3-confirma-especialidade-do-trabalho-de-coletor-de-lixo/" target="_blank" rel="noopener"><b>ConJur</b> · TRF-3 confirma especialidade do trabalho de coletor de lixo</a></div></div>
+  </div>
+</div>
+
+<section class="manchete" aria-label="Manchete do programa">
+  <div class="caixa">
+    <span class="kicker">Estreia do programa · Vídeo 1</span>
+    <h1>Seu chefe pode gritar com você? O Vídeo 1 explica assédio moral e rescisão indireta</h1>
+    <p>O mini-drama de estreia do A Hora da Lei mostra, em pouco mais de um minuto, a diferença entre cobrar resultado e humilhar — e o que a lei permite fazer quando a humilhação se repete. Publicado nas redes oficiais do programa em 11 de dezembro de 2026.</p>
+    <div class="acoes">
+      <a class="principal" href="https://youtube.com/shorts/cZCdoHF9jRA" target="_blank" rel="noopener">▶ Assistir ao Vídeo 1</a>
+      <a class="secundario" href="/entenda-seu-direito/">Entenda seu direito: assédio moral</a>
+    </div>
+    <div class="cred" aria-label="Números da estreia">
+      <div><strong>{indicadores.kwai.valor}</strong><span>{indicadores.kwai.rotulo} ({indicadores.kwai.dataLeitura})</span></div>
+      <div><strong>{indicadores.tiktok.valor}</strong><span>{indicadores.tiktok.rotulo} ({indicadores.tiktok.dataLeitura})</span></div>
+      <div><strong>7 redes</strong><span>publicação simultânea da estreia</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="hero" aria-label="Abertura do portal">
+  <div class="hero-grade">
+    <div class="corre-wrap">
+      <div class="bloco-corre" data-bloco aria-label="Carrossel de destaques — atualidades do direito">
+        {slidesCarrossel.map((s, i) => (
+          <a class={`slide${i === 0 ? ' ativa' : ''}`} data-slide href={s.url} target="_blank" rel="noopener">
+            <div class="capa">{s.img && <img class="capa-img" src={s.img} alt="" loading="lazy" onerror="this.remove()" />}<span class="capa-fonte">{s.fonte}</span></div>
+            <div class="legenda">
+              <span class="selo">{s.fonte}{s.data ? ` · ${s.data}` : ''}</span>
+              <h2>{s.titulo}</h2>
+              <p class="ler">Ler a matéria na fonte →</p>
+            </div>
+          </a>
+        ))}
+      </div>
+      <div class="pontos" data-pontos>
+        {slidesCarrossel.map((_, i) => (
+          <button type="button" data-ir={i} aria-label={`Destaque ${i + 1}`} aria-current={i === 0 ? 'true' : 'false'}></button>
+        ))}
+      </div>
+    </div>
+
+    <section class="janela-video" aria-label="Transmissão em destaque">
+      <span class="selo" style="display:inline-block;font-family:Arial,Helvetica,sans-serif;font-size:.68rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--marinho);background:var(--dourado-claro);border-radius:999px;padding:.22rem .6rem">Transmissões oficiais</span>
+      <h2 id="janela-titulo">Julgamentos ao vivo dos tribunais</h2>
+      <p id="janela-texto">Consultando a agenda da semana…</p>
+      <div class="player">
+        <iframe
+          id="janela-iframe"
+          title="Transmissão oficial ao vivo"
+          allow="accelerometer; autoplay; encrypted-media; picture-in-picture"
+          allowfullscreen
+          referrerpolicy="strict-origin-when-cross-origin"
+          hidden
+        ></iframe>
+        <button class="play-grande" id="janela-play" type="button" hidden>
+          <span class="circulo">▶</span>
+          Assistir à transmissão oficial
+        </button>
+      </div>
+      <p style="margin-top:.7rem"><a href="/ao-vivo/">Agenda completa das sessões e dos canais oficiais →</a></p>
+    </section>
+
+    <aside class="vizinhos" aria-label="Destaques ao lado">
+      {cartoesVizinhos.map((c) => (
+        <a class="cartao" href={c.href}>
+          <span class="selo">{c.selo}</span>
+          <h3>{c.titulo}</h3>
+          <p class="meta">{c.meta}</p>
+        </a>
+      ))}
+    </aside>
+  </div>
+</section>
+
+<main class="conteudo">
+  <div class="slot">Espaço publicitário — Billboard 970×250 (slot vazio exibe conteúdo próprio até a ativação)</div>
+
+  <div class="duas-colunas">
+    <section aria-label="Últimas">
+      <h2 class="secao">Últimas</h2>
+      {cartoesUltimas.map((c, i) => (
+        <a class="mini" href={c.href}>
+          <span class="numero">{String(i + 1).padStart(2, '0')}</span>
+          <span>
+            <span class="selo">{c.selo}</span>
+            <h3>{c.titulo}</h3>
+            <span class="hora">{c.meta}</span>
+          </span>
+        </a>
+      ))}
+    </section>
+    <aside aria-label="Mais lidas">
+      <h2 class="secao">Mais lidas</h2>
+      {maisLidas.map((m, i) => (
+        <a class="mini" href={m.href}>
+          <span class="numero">{i + 1}</span>
+          <span><h3>{m.titulo}</h3></span>
+        </a>
+      ))}
+    </aside>
+  </div>
+
+  
+  <section aria-label="Direito em 1 minuto">
+    <h2 class="secao">Direito em 1 minuto</h2>
+    <div class="minuto-grade">
+      <div class="minuto-video">
+        <iframe src="https://www.youtube-nocookie.com/embed/cZCdoHF9jRA" title="Vídeo 1 — Seu chefe pode gritar com você? (A Hora da Lei)" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" loading="lazy"></iframe>
+      </div>
+      <div>
+        <a class="cartao" href="/videos/">
+          <span class="selo">Vídeo 1 · Estreia</span>
+          <h3>Seu chefe pode gritar com você?</h3>
+          <p>Grito, humilhação e xingamento não são jeito de cobrar. O vídeo explica o assédio moral e a rescisão indireta, a “justa causa do patrão”.</p>
+          <p class="meta">Programa · Arquivo de episódios em /videos</p>
+        </a>
+        <div class="enquete" style="margin-top:1.1rem" id="enquete-escala">
+          <h3>Enquete do leitor: a nova escala de trabalho muda a sua rotina?</h3>
+          <div class="opcoes">
+            <button type="button" data-voto="6x1">Sim — trabalho na escala 6×1</button>
+            <button type="button" data-voto="outra">Não — já trabalho em outra escala</button>
+            <button type="button" data-voto="conta">Trabalho por conta própria</button>
+          </div>
+          <p class="nota" id="enquete-nota">Votação rápida, sem cadastro e sem coleta de dados pessoais: a sua resposta fica registrada só neste aparelho. A apuração consolidada dos leitores será publicada na página do <a href="/termometro/">Termômetro do trabalhador</a>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="Serviços do portal">
+    <h2 class="secao">Serviços</h2>
+    <div class="grade-cartoes">
+      {servicosDestaque.map((s) => (
+        <a class="cartao" href={`/servicos/${s.slug}/`}>
+          <span class="selo">Serviço</span>
+          <h3>{s.pergunta}</h3>
+          <p>{s.descricao}</p>
+          <p class="meta">{s.nome}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section aria-label="Editorias">
+    <h2 class="secao">Editorias</h2>
+    <div class="grade-cartoes">
+      {editorias.map((e) => (
+        <a class="cartao" href={e.href}>
+          <span class="selo">Editoria</span>
+          <h3>{e.rotulo}</h3>
+          <p>Notícias, artigos e vídeos da editoria {e.rotulo}, com página própria de cada conteúdo.</p>
+        </a>
+      ))}
+    </div>
+  </section>
+</main>
+
+<footer class="rodape-previa">
+  <div class="linha">
+    <img src="/assets/letreiro-arte.jpg" alt="A Hora da Lei, com Edu Schneider">
+    <span>Portal de notícias, vídeos e serviços sobre Direito.</span>
+    <span style="flex:1"></span>
+    <a href="/sobre/">Sobre</a>
+    <a href="/contato/">Contato</a>
+    <a href="/privacidade/">Privacidade</a>
+    <a href="/anuncie/">Anuncie</a>
+  </div>
+</footer>
+
+<script type="application/json" id="agenda-previa" set:html={agendaJson}></script>
+<script is:inline>
+  (function () {
+    // Carrossel de destaques: gira as atualidades do direito sozinho a
+    // cada 3 s — intervalo MEDIDO no carrossel do MSN Brasil em
+    // 2026-12-10 (trocas cronometradas em 3,07–3,09 s; padrão do MSN =
+    // 3.000 ms), exigência do Edu: gira sozinho, sem depender do dedo,
+    // em qualquer tela; respeita prefers-reduced-motion e reinicia o
+    // ciclo pelo toque/clique numa bolinha. Cada slide é um cartão que
+    // leva à matéria na fonte (link verificado — ver slidesCarrossel).
+    const slides = Array.from(document.querySelectorAll('[data-slide]'));
+    const botoes = Array.from(document.querySelectorAll('[data-ir]'));
+    let atual = 0, timer = null;
+    function mostrar(n) {
+      atual = (n + slides.length) % slides.length;
+      slides.forEach((s, i) => s.classList.toggle('ativa', i === atual));
+      botoes.forEach((b, i) => b.setAttribute('aria-current', i === atual ? 'true' : 'false'));
+    }
+    botoes.forEach((b) => b.addEventListener('click', () => { mostrar(Number(b.dataset.ir)); reiniciar(); }));
+    function reiniciar() {
+      if (timer) clearInterval(timer);
+      const reduz = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reduz && slides.length > 1) timer = setInterval(() => mostrar(atual + 1), 3000);
+    }
+    if (slides.length) { reiniciar(); }
+
+    // Janela de vídeo da abertura: mesma lógica de /ao-vivo — durante a
+    // janela de uma sessão, o player roda (mudo, por regra do navegador);
+    // fora dela, fica pausado com play e mostra a próxima transmissão.
+    const agenda = JSON.parse(document.getElementById('agenda-previa').textContent);
+    const titulo = document.getElementById('janela-titulo');
+    const texto = document.getElementById('janela-texto');
+    const iframe = document.getElementById('janela-iframe');
+    const botaoPlay = document.getElementById('janela-play');
+    const partes = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Sao_Paulo', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false,
+    }).formatToParts(new Date());
+    const mapaDia = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+    const agoraMin = (mapaDia[partes.find((p) => p.type === 'weekday').value] * 24 + Number(partes.find((p) => p.type === 'hour').value)) * 60
+      + Number(partes.find((p) => p.type === 'minute').value);
+    const semanaMin = 7 * 24 * 60;
+    let noAr = null, proxima = null, faltaProxima = Infinity;
+    agenda.forEach((t) => {
+      t.dias.forEach((d) => {
+        const inicio = (d * 24 + t.hora) * 60 + t.minuto;
+        const fim = inicio + t.duracaoMin;
+        if (agoraMin >= inicio && agoraMin < fim) noAr = t;
+        let falta = inicio - agoraMin;
+        if (falta <= 0) falta += semanaMin;
+        if (falta < faltaProxima) { faltaProxima = falta; proxima = t; }
+      });
+    });
+    function ligarPlayer(t, automatico) {
+      if (!t || !t.youtubeChannelId) return;
+      iframe.src = 'https://www.youtube.com/embed/live_stream?channel=' + t.youtubeChannelId + (automatico ? '&autoplay=1&mute=1' : '&autoplay=1');
+      iframe.hidden = false;
+      botaoPlay.hidden = true;
+    }
+    if (noAr) {
+      titulo.textContent = noAr.orgao + ' — ' + noAr.sessao;
+      texto.textContent = 'Transmissão oficial em andamento. O vídeo roda aqui mesmo, no portal, pelo canal oficial do órgão.';
+      ligarPlayer(noAr, true);
+    } else if (proxima) {
+      titulo.textContent = 'Próxima transmissão: ' + proxima.orgao;
+      texto.textContent = proxima.orgao + ' — ' + proxima.sessao + '. Fora do horário da sessão, o player fica pausado: toque no play para abrir o canal oficial.';
+      botaoPlay.hidden = false;
+      botaoPlay.addEventListener('click', () => ligarPlayer(proxima, false));
+    } else {
+      texto.textContent = 'A agenda de transmissões está na página Ao vivo.';
+    }
+  })();
+</script>
+
+<div class="flutuantes">
+  <button type="button" class="flut-a11y" id="btn-a11y" aria-pressed="false" aria-label="Acessibilidade — fonte maior e alto contraste" title="Acessibilidade — fonte maior e alto contraste"><svg viewBox="0 0 512 512" width="25" height="25" aria-hidden="true" focusable="false"><path fill="currentColor" d="M0 256a256 256 0 1 1 512 0A256 256 0 1 1 0 256zm161.5-86.1c-12.2-5.2-26.3 .4-31.5 12.6s.4 26.3 12.6 31.5l11.9 5.1c17.3 7.4 35.2 12.9 53.6 16.3l0 50.1c0 4.3-.7 8.6-2.1 12.6l-28.7 86.1c-4.2 12.6 2.6 26.2 15.2 30.4s26.2-2.6 30.4-15.2l24.4-73.2c1.3-3.8 4.8-6.4 8.8-6.4s7.6 2.6 8.8 6.4l24.4 73.2c4.2 12.6 17.8 19.4 30.4 15.2s19.4-17.8 15.2-30.4l-28.7-86.1c-1.4-4.1-2.1-8.3-2.1-12.6l0-50.1c18.4-3.5 36.3-8.9 53.6-16.3l11.9-5.1c12.2-5.2 17.8-19.3 12.6-31.5s-19.3-17.8-31.5-12.6L338.7 175c-26.1 11.2-54.2 17-82.7 17s-56.5-5.8-82.7-17l-11.9-5.1zM256 160a40 40 0 1 0 0-80 40 40 0 1 0 0 80z"/></svg></button>
+  <a class="flut-wa" href="https://whatsapp.com/channel/0029VbELMfxEVccOQR6AEU3C" target="_blank" rel="noopener" aria-label="Receba no WhatsApp — canal do programa" title="Receba no WhatsApp — canal do programa"><svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a>
+</div>
+<script is:inline>
+  (function () {
+    var raiz = document.documentElement;
+    try { if (localStorage.getItem('a11y') === '1') raiz.classList.add('acessivel'); } catch (e) {}
+    var b = document.getElementById('btn-a11y');
+    if (b) {
+      b.setAttribute('aria-pressed', raiz.classList.contains('acessivel') ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        var ativo = raiz.classList.toggle('acessivel');
+        b.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+        try { localStorage.setItem('a11y', ativo ? '1' : '0'); } catch (e) {}
+      });
+    }
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+    }
+    // Enquete do leitor (item 54): voto local, sem coleta de dados.
+    var caixa = document.getElementById('enquete-escala');
+    if (caixa) {
+      var nota = document.getElementById('enquete-nota');
+      var rotulos = { '6x1': 'Sim — trabalho na escala 6×1', 'outra': 'Não — já trabalho em outra escala', 'conta': 'Trabalho por conta própria' };
+      function marcar(v) {
+        caixa.querySelectorAll('button[data-voto]').forEach(function (bt) {
+          bt.disabled = true;
+          bt.style.opacity = bt.getAttribute('data-voto') === v ? '1' : '.55';
+          if (bt.getAttribute('data-voto') === v) bt.style.borderColor = 'var(--dourado)';
+        });
+        nota.innerHTML = 'Você votou: <strong>' + rotulos[v] + '</strong>. Obrigado por participar! A apuração consolidada dos leitores será publicada no <a href="/termometro/">Termômetro do trabalhador</a>.';
+      }
+      var salvo = null;
+      try { salvo = localStorage.getItem('enquete-escala'); } catch (e) {}
+      if (salvo && rotulos[salvo]) marcar(salvo);
+      caixa.querySelectorAll('button[data-voto]').forEach(function (bt) {
+        bt.addEventListener('click', function () {
+          var v = bt.getAttribute('data-voto');
+          try { localStorage.setItem('enquete-escala', v); } catch (e) {}
+          marcar(v);
+        });
+      });
+    }
+  })();
+</script>
+<script is:inline>
+  // Barra de seções recolhível (decisão do Edu, 2026-12-14): esconde ao
+  // rolar para baixo (depois de 120px) e reaparece ao rolar para cima;
+  // no topo, sempre visível. Ao ocultar, aplica inert (ou tabindex -1)
+  // para o foco de teclado não ficar preso num elemento invisível.
+  (function () {
+    var barra = document.querySelector('.barra-secoes');
+    if (!barra) return;
+    var ultimoY = window.scrollY || window.pageYOffset || 0;
+    var TOLERANCIA = 8;
+    var LIMITE = 120;
+    var agendado = false;
+    function focaveis() {
+      return barra.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]');
+    }
+    function aplicar(oculto) {
+      if (oculto === barra.classList.contains('oculto')) return;
+      barra.classList.toggle('oculto', oculto);
+      if ('inert' in barra) {
+        barra.inert = oculto;
+      } else {
+        var els = focaveis();
+        for (var i = 0; i < els.length; i++) {
+          var el = els[i];
+          if (oculto) {
+            if (el.getAttribute('tabindex') !== '-1') {
+              el.setAttribute('data-tab-barra', el.getAttribute('tabindex') || '');
+              el.setAttribute('tabindex', '-1');
+            }
+          } else if (el.hasAttribute('data-tab-barra')) {
+            var anterior = el.getAttribute('data-tab-barra');
+            if (anterior) { el.setAttribute('tabindex', anterior); }
+            else { el.removeAttribute('tabindex'); }
+            el.removeAttribute('data-tab-barra');
+          }
+        }
+      }
+      if (oculto && document.activeElement && barra.contains(document.activeElement)) {
+        document.activeElement.blur();
+      }
+    }
+    function aoRolar() {
+      agendado = false;
+      var y = window.scrollY || window.pageYOffset || 0;
+      var topoBarra = barra.offsetTop || LIMITE;
+      if (y <= Math.max(LIMITE, topoBarra)) { aplicar(false); }
+      else if (y > ultimoY + TOLERANCIA) { aplicar(true); }
+      else if (y < ultimoY - TOLERANCIA) { aplicar(false); }
+      ultimoY = y;
+    }
+    window.addEventListener('scroll', function () {
+      if (!agendado) {
+        agendado = true;
+        if (window.requestAnimationFrame) { window.requestAnimationFrame(aoRolar); }
+        else { aoRolar(); }
+      }
+    }, { passive: true });
+    barra.addEventListener('focusin', function () { aplicar(false); });
+  })();
+</script>
+<WebAnalytics />
+</body>
+</html>

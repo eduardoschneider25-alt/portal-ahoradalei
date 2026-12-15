@@ -1,0 +1,42 @@
+---
+// Chamada contextual de serviço (item 19 do backlog, sugestão do Dot
+// R-EQ2): dentro dos conteúdos relacionados, uma caixa convida o
+// leitor para o serviço do portal que resolve a dúvida dele — nunca
+// uma "seção Ferramentas". Sem serviço relacionado, nada é exibido.
+import type { Servico } from '../lib/servicos';
+
+interface Props {
+  servicos: Servico[];
+}
+const { servicos } = Astro.props;
+---
+<style>
+  .chamada-servico{
+    background:#fdfaf0;border:1px solid #e3ddcb;border-left:6px solid var(--marinho);
+    border-radius:8px;padding:1.1rem 1.2rem;margin-top:1.8rem;
+    font-family:Arial,Helvetica,sans-serif;
+  }
+  .chamada-servico h2{
+    font-size:.8rem;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--marinho);margin-bottom:.7rem;
+  }
+  .chamada-servico ul{list-style:none}
+  .chamada-servico li{margin-bottom:.7rem}
+  .chamada-servico li:last-child{margin-bottom:0}
+  .chamada-servico a{color:var(--marinho);font-weight:700;text-decoration:none;font-size:1.02rem}
+  .chamada-servico a:hover{text-decoration:underline}
+  .chamada-servico p{font-size:.92rem;line-height:1.5;color:var(--texto-suave);margin-top:.2rem}
+</style>
+{servicos.length > 0 && (
+  <aside class="chamada-servico" aria-label="Serviços do portal relacionados">
+    <h2>Serviços do portal para você</h2>
+    <ul>
+      {servicos.map((s) => (
+        <li>
+          <a href={`/servicos/${s.slug}/`}>{s.pergunta}</a>
+          <p>{s.descricao}</p>
+        </li>
+      ))}
+    </ul>
+  </aside>
+)}

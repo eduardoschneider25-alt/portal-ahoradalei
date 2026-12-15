@@ -1,0 +1,84 @@
+---
+import Base from '../layouts/Base.astro';
+import NewsletterBox from '../components/NewsletterBox.astro';
+---
+<Base titulo="Quiz: Descubra se você tem um direito — A Hora da Lei" descricao="Cinco perguntas rápidas e o portal indica a ferramenta, o guia ou o vídeo certo para a sua situação. Sem cadastro e sem coleta de dados.">
+  <style>
+    .cab h1{font-size:2.1rem;color:var(--marinho);margin-bottom:.5rem}
+    .cab p{font-family:Arial,Helvetica,sans-serif;font-size:1.02rem;line-height:1.6;color:var(--texto-suave);max-width:760px}
+    .quiz{background:#fff;border:1px solid #e3ddcb;border-top:5px solid var(--dourado);border-radius:12px;padding:1.3rem;max-width:680px;margin-top:1.3rem}
+    .quiz h2{color:var(--marinho);font-size:1.25rem;margin-bottom:.8rem}
+    .quiz .ops{display:flex;flex-direction:column;gap:.55rem}
+    .quiz .ops button{font-family:Arial,Helvetica,sans-serif;font-size:1rem;text-align:left;background:#fffdf4;border:1px solid #d8d0b4;border-radius:8px;padding:.8rem .95rem;cursor:pointer;min-height:44px;color:var(--texto)}
+    .quiz .ops button:hover{border-color:var(--dourado)}
+    .quiz .prog{font-family:Arial,Helvetica,sans-serif;font-size:.85rem;color:var(--texto-suave);margin-bottom:.6rem}
+    .quiz .destino{background:#eef7f0;border:1px solid #bfe3cc;border-radius:10px;padding:1rem 1.1rem;font-family:Arial,Helvetica,sans-serif;line-height:1.65}
+    .quiz .destino a{font-weight:700}
+    .quiz .reiniciar{margin-top:1rem;background:#fff;color:var(--marinho);border:2px solid var(--marinho);border-radius:999px;padding:.6rem 1.05rem;font-weight:700;cursor:pointer;min-height:44px;font-family:Arial,Helvetica,sans-serif}
+    .nota{font-family:Arial,Helvetica,sans-serif;font-size:.88rem;color:var(--texto-suave);line-height:1.6;max-width:680px;margin-top:1rem}
+  </style>
+  <div class="cab">
+    <h1>Descubra se você tem um direito</h1>
+    <p>Cinco perguntas sobre a sua situação — e o portal aponta a ferramenta, o guia ou o vídeo certo. É um roteiro de leitura, não um diagnóstico do seu caso.</p>
+  </div>
+  <div class="quiz" id="quiz">
+    <p class="prog" id="q-prog">Pergunta 1 de 5</p>
+    <h2 id="q-texto"></h2>
+    <div class="ops" id="q-ops"></div>
+    <div class="destino" id="q-destino" hidden></div>
+    <button type="button" class="reiniciar" id="q-reiniciar" hidden>Recomeçar o quiz</button>
+  </div>
+  <p class="nota">As respostas ficam só no seu aparelho: o quiz não coleta, não envia e não guarda nenhum dado. O resultado indica por onde começar a se informar — a orientação para o seu caso concreto é de um advogado ou da Defensoria (<a href="/mapa-ajuda-gratuita-sp/">ajuda gratuita em SP</a>).</p>
+  <NewsletterBox />
+  <script is:inline>
+    (function () {
+      var DESTINOS = {
+        rescisao: { t: 'Comece pelo Raio-X da demissão', d: 'A sua situação passa pelas verbas da saída. O Raio-X organiza o que conferir, e a calculadora de rescisão reúne os dados do desligamento.', links: [['/servicos/raio-x-da-demissao/', 'Raio-X da demissão'], ['/servicos/calculadora-de-rescisao/', 'Calculadora de rescisão'], ['/fui-demitido/', 'Checklist: Fui demitido, e agora?']] },
+        prazos: { t: 'Comece pela consulta de prazos', d: 'Quando o tempo já passou — ou está passando —, o primeiro passo é saber até quando você pode agir.', links: [['/servicos/consulta-de-prazos/', 'Consulta de prazos'], ['/pergunta-do-leitor/', 'Pergunta do leitor']] },
+        assedio: { t: 'Comece pelo guia do Vídeo 1', d: 'Humilhação repetida no trabalho tem nome e caminho: o guia explica o assédio moral e a rescisão indireta, e o vídeo mostra a história.', links: [['/entenda-seu-direito/', 'Guia: assédio moral'], ['/videos/', 'Vídeos do programa'], ['/como-denunciar/', 'Como denunciar']] },
+        inss: { t: 'Comece pela editoria Previdenciário', d: 'Benefícios, perícia e aposentadoria têm página própria no portal, com os caminhos oficiais do INSS.', links: [['/previdenciario/', 'Editoria Previdenciário'], ['/previdenciario/aposentadoria/', 'Aposentadoria sem juridiquês'], ['/servicos/simulador-de-aposentadoria/', 'Simulador de aposentadoria']] },
+        salario: { t: 'Comece pelas calculadoras de salário', d: 'Para conferir o que entra e o que sai do salário, as ferramentas do portal organizam a conta.', links: [['/servicos/calculadora-de-salario-liquido/', 'Calculadora de salário líquido'], ['/servicos/quanto-vale-a-sua-hora/', 'Quanto vale a sua hora'], ['/tabelas/', 'Tabelas do trabalhador']] }
+      };
+      var PERGUNTAS = [
+        { t: 'O que aconteceu com você?', ops: [['Fui demitido ou pedi demissão', 'rescisao'], ['Continuo empregado, mas algo está errado', 'q2'], ['É sobre INSS, benefício ou aposentadoria', 'inss'], ['É sobre salário, desconto ou hora extra', 'salario']] },
+        { t: 'O que está errado no trabalho?', ops: [['Gritos, humilhações ou xingamentos', 'assedio'], ['Jornada ou escala abusiva', 'q3'], ['Salário atrasado ou descontos estranhos', 'salario'], ['Não sei bem — quero entender meus direitos', 'q4']] },
+        { t: 'Faz quanto tempo que isso acontece?', ops: [['Começou agora', 'assedio'], ['Já faz meses', 'assedio'], ['Prefiro ver os prazos primeiro', 'prazos']] },
+        { t: 'Você quer começar por onde?', ops: [['Pelos vídeos do programa', 'assedio'], ['Pelas ferramentas e calculadoras', 'rescisao'], ['Perguntando ao portal', 'prazos']] }
+      ];
+      var idx = 0;
+      var elT = document.getElementById('q-texto'), elOps = document.getElementById('q-ops'),
+          elP = document.getElementById('q-prog'), elD = document.getElementById('q-destino'),
+          elR = document.getElementById('q-reiniciar');
+      function mostrar(i) {
+        idx = i;
+        var q = PERGUNTAS[i];
+        elP.textContent = 'Pergunta ' + (i + 1) + ' de 5';
+        elT.textContent = q.t;
+        elOps.innerHTML = '';
+        elD.hidden = true; elR.hidden = true;
+        q.ops.forEach(function (op) {
+          var b = document.createElement('button');
+          b.type = 'button'; b.textContent = op[0];
+          b.addEventListener('click', function () { ir(op[1]); });
+          elOps.appendChild(b);
+        });
+      }
+      function destino(chave) {
+        var d = DESTINOS[chave];
+        elP.textContent = 'O seu ponto de partida';
+        elT.textContent = d.t;
+        elOps.innerHTML = '';
+        elD.innerHTML = '<p>' + d.d + '</p><p style="margin-top:.6rem">' + d.links.map(function (l) { return '<a href="' + l[0] + '">' + l[1] + '</a>'; }).join(' · ') + '</p>';
+        elD.hidden = false; elR.hidden = false;
+      }
+      function ir(alvo) {
+        if (alvo === 'q2') mostrar(1);
+        else if (alvo === 'q3') mostrar(2);
+        else if (alvo === 'q4') mostrar(3);
+        else destino(alvo);
+      }
+      elR.addEventListener('click', function () { mostrar(0); });
+      mostrar(0);
+    })();
+  </script>
+</Base>

@@ -1,0 +1,24 @@
+---
+import PaginaInstitucional from '../components/PaginaInstitucional.astro';
+import SlotPublicidade from '../components/SlotPublicidade.astro';
+---
+<PaginaInstitucional
+  titulo="Anuncie"
+  descricao="Formatos publicitários do portal A Hora da Lei, nos tamanhos padrão IAB, na home, nas editorias e dentro das matérias."
+  abertura="O portal A Hora da Lei nasceu com os espaços publicitários desenhados desde o primeiro dia, nos formatos padrão IAB usados pelos grandes portais."
+>
+  <h2>Formatos disponíveis</h2>
+  <ul>
+    <li><strong>Billboard</strong> — 970 × 250, no topo das páginas.</li>
+    <li><strong>Superbanner</strong> — 728 × 90, em home e editorias.</li>
+    <li><strong>Retângulo</strong> — 300 × 250, nas fileiras e dentro das matérias.</li>
+    <li><strong>Half page</strong> — 300 × 600, em posição de destaque lateral.</li>
+    <li><strong>Mobile</strong> — 320 × 50 / 320 × 100, nas versões de celular do portal.</li>
+  </ul>
+  <p>Enquanto um espaço não tem anunciante, ele exibe conteúdo próprio do programa — nunca fica vazio.</p>
+  <SlotPublicidade formato="retangulo" />
+  <h2>Onde o anúncio aparece</h2>
+  <p>Home, páginas de editoria, páginas de cada conteúdo (artigo, notícia, coluna, vídeo, podcast e áudio) e páginas de autor — sempre fora do corpo do texto jornalístico, em posição identificada como publicidade.</p>
+  <h2>Como anunciar</h2>
+  <p>Faça contato por qualquer canal oficial da página de <a href="/contato/">contato</a>, informando o formato e o período de interesse. Condições, valores e disponibilidade são confirmados caso a caso, por escrito, antes de qualquer veiculação.</p>
+</PaginaInstitucional>

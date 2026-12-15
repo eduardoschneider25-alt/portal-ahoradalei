@@ -1,0 +1,24 @@
+---
+// Páginas das 6 editorias da v1 (item 8 do backlog; mapa do site R-A5 do
+// caderno): /tribunais, /legislativo, /trabalhista, /consumidor,
+// /empresas e /carreira. Cada editoria lista todo o conteúdo publicado e
+// revisado pelo Work daquela editoria, de qualquer formato.
+import PaginaSecao from '../components/PaginaSecao.astro';
+import { EDITORIAS, todosConteudos } from '../lib/portal';
+
+export function getStaticPaths() {
+  return EDITORIAS.map((ed) => ({
+    params: { editoria: ed.slug },
+    props: { rotulo: ed.rotulo, descricao: ed.descricao, slug: ed.slug },
+  }));
+}
+
+const { rotulo, descricao, slug } = Astro.props;
+const itens = (await todosConteudos()).filter((i) => i.editoria === slug);
+---
+<PaginaSecao
+  titulo={rotulo}
+  descricao={descricao}
+  itens={itens}
+  textoVazio={`Ainda não há conteúdo publicado na editoria ${rotulo}. O portal está em construção e esta editoria recebe notícias, artigos, vídeos e áudios do programa assim que forem publicados.`}
+/>

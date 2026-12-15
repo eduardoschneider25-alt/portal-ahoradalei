@@ -1,0 +1,16 @@
+---
+// Seção de entrevistas (item 8 do backlog; mapa do site R-A5): reúne o
+// conteúdo de qualquer formato marcado com o tema "entrevista".
+import PaginaSecao from '../../components/PaginaSecao.astro';
+import { todosConteudos, slugificar } from '../../lib/portal';
+
+const itens = (await todosConteudos()).filter((i) =>
+  (i.tags ?? []).some((t) => slugificar(t) === 'entrevista'),
+);
+---
+<PaginaSecao
+  titulo="Entrevistas"
+  descricao="Conversas do programa A Hora da Lei com especialistas, autoridades e profissionais sobre os temas do momento no Direito."
+  itens={itens}
+  textoVazio="Ainda não há entrevistas publicadas. As entrevistas do programa entram nesta seção a cada nova produção."
+/>

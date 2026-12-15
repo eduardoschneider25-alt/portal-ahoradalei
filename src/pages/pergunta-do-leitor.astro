@@ -1,0 +1,64 @@
+---
+import Base from '../layouts/Base.astro';
+import NewsletterBox from '../components/NewsletterBox.astro';
+---
+<Base titulo="Pergunta do leitor — A Hora da Lei" descricao="Envie a sua dúvida trabalhista ao portal A Hora da Lei. As perguntas alimentam os guias e vídeos do programa, sempre sem identificar quem perguntou.">
+  <style>
+    .cab h1{font-size:2.1rem;color:var(--marinho);margin-bottom:.5rem}
+    .cab p{font-family:Arial,Helvetica,sans-serif;font-size:1.02rem;line-height:1.6;color:var(--texto-suave);max-width:760px}
+    .form{background:#fff;border:1px solid #e3ddcb;border-radius:10px;padding:1.3rem;max-width:640px;margin-top:1.3rem}
+    .form label{font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:.9rem;color:var(--marinho);display:block;margin:.9rem 0 .3rem}
+    .form input,.form textarea,.form select{width:100%;padding:.65rem .7rem;border:1px solid #cfc8ab;border-radius:8px;font-size:1rem;font-family:Arial,Helvetica,sans-serif;min-height:44px}
+    .form .consente{font-family:Arial,Helvetica,sans-serif;font-size:.85rem;line-height:1.55;color:var(--texto-suave);display:flex;gap:.55rem;align-items:flex-start;margin-top:1rem}
+    .form .consente input{width:20px;height:20px;min-height:20px;flex:none;margin-top:.15rem}
+    .form button{margin-top:1.1rem;background:var(--dourado);color:var(--marinho);border:0;border-radius:999px;padding:.75rem 1.3rem;font-weight:700;font-size:1rem;cursor:pointer;min-height:44px;font-family:Arial,Helvetica,sans-serif}
+    .aviso{font-family:Arial,Helvetica,sans-serif;font-size:.9rem;line-height:1.6;color:var(--texto-suave);max-width:640px;margin-top:1rem}
+  </style>
+  <div class="cab">
+    <h1>Pergunta do leitor</h1>
+    <p>Tem uma dúvida de Direito do Trabalho? Envie por aqui. As perguntas dos leitores alimentam os guias, os vídeos e a pauta do programa — sempre sem identificar quem perguntou.</p>
+  </div>
+  <form class="form" id="form-pergunta">
+    <label for="p-nome">Seu nome (opcional)</label>
+    <input id="p-nome" type="text" autocomplete="name" placeholder="Como podemos te chamar">
+    <label for="p-tema">Tema da dúvida</label>
+    <select id="p-tema">
+      <option>Demissão e rescisão</option>
+      <option>Salário e verbas</option>
+      <option>Jornada e horas extras</option>
+      <option>Férias e 13º salário</option>
+      <option>FGTS e seguro-desemprego</option>
+      <option>Assédio e humilhações</option>
+      <option>Gestante e licença</option>
+      <option>Acidente de trabalho</option>
+      <option>INSS e aposentadoria</option>
+      <option>Outro tema</option>
+    </select>
+    <label for="p-texto">Sua pergunta</label>
+    <textarea id="p-texto" rows="6" required placeholder="Conte a situação com as suas palavras. Não envie documentos nem dados de outras pessoas."></textarea>
+    <label class="consente">
+      <input type="checkbox" id="p-consente" required>
+      <span>Autorizo o uso da minha pergunta, de forma anonimizada, para a produção de conteúdo do programa e do portal, e o contato pelo e-mail que eu informar, se necessário. Sei que não há promessa de resposta individual nem de atendimento jurídico do meu caso.</span>
+    </label>
+    <label for="p-email">Seu e-mail (opcional, só para contato)</label>
+    <input id="p-email" type="email" autocomplete="email" placeholder="voce@exemplo.com.br">
+    <button type="submit">Enviar a pergunta</button>
+  </form>
+  <p class="aviso">O envio abre o seu programa de e-mail com a pergunta pronta, endereçada a <strong>contato@ahoradalei.com.br</strong> — nada é enviado sem você confirmar. As respostas acontecem nos conteúdos do programa (guias, vídeos e a <a href="/semana-do-tema/">semana do tema</a>), não por atendimento individual: os conteúdos do portal são informativos e não substituem a orientação de um advogado ou da Defensoria para o seu caso.</p>
+  <NewsletterBox />
+  <script is:inline>
+    document.getElementById('form-pergunta').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var nome = document.getElementById('p-nome').value.trim();
+      var tema = document.getElementById('p-tema').value;
+      var texto = document.getElementById('p-texto').value.trim();
+      var email = document.getElementById('p-email').value.trim();
+      var linhas = ['Tema: ' + tema, '', texto, ''];
+      if (nome) linhas.push('Nome: ' + nome);
+      if (email) linhas.push('E-mail para contato: ' + email);
+      linhas.push('Autorização: uso anonimizado da pergunta para conteúdo do programa/portal — consentido no formulário.');
+      var assunto = 'Pergunta do leitor — ' + tema;
+      window.location.href = 'mailto:contato@ahoradalei.com.br?subject=' + encodeURIComponent(assunto) + '&body=' + encodeURIComponent(linhas.join('\n'));
+    });
+  </script>
+</Base>

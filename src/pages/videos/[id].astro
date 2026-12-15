@@ -1,0 +1,50 @@
+---
+// Página de um vídeo — página completa do item 9 do backlog via
+// PaginaConteudo: somente o embed OFICIAL do YouTube do próprio programa
+// — nunca baixar, re-hospedar ou retransmitir (regra do Estudo E, X7).
+import { getCollection, render } from 'astro:content';
+import PaginaConteudo from '../../components/PaginaConteudo.astro';
+import { EDITORIAS, publicados, relacionadosPara, cadeiaDoTema, maisLidasPortal } from '../../lib/portal';
+
+export async function getStaticPaths() {
+  const entradas = await getCollection('videos', publicados);
+  return entradas.map((entrada) => ({ params: { id: entrada.id }, props: { entrada } }));
+}
+
+const { entrada } = Astro.props;
+const { Content } = await render(entrada);
+const editoriaRotulo = EDITORIAS.find((e) => e.slug === entrada.data.editoria)?.rotulo;
+const relacionados = await relacionadosPara({
+  href: `/videos/${entrada.id}/`, editoria: entrada.data.editoria, tags: entrada.data.tags,
+});
+const cadeia = await cadeiaDoTema({
+  href: `/videos/${entrada.id}/`, tipo: 'video', editoria: entrada.data.editoria, tags: entrada.data.tags,
+});
+const maisLidas = await maisLidasPortal();
+---
+<PaginaConteudo
+  titulo={entrada.data.titulo}
+  descricao={entrada.data.descricao}
+  data={entrada.data.data}
+  autor={entrada.data.autor}
+  editoriaRotulo={editoriaRotulo ? `Vídeo · ${editoriaRotulo}` : 'Vídeo'}
+  editoria={entrada.data.editoria}
+  tags={entrada.data.tags}
+  relacionados={relacionados}
+  cadeia={cadeia}
+  maisLidas={maisLidas}
+>
+  <div slot="antes-do-corpo" style="margin-bottom:1.4rem">
+    <div style="position:relative;padding-top:56.25%;border-radius:10px;overflow:hidden;background:#000">
+      <iframe
+        src={`https://www.youtube.com/embed/${entrada.data.youtubeId}`}
+        title={entrada.data.titulo}
+        style="position:absolute;inset:0;width:100%;height:100%;border:0"
+        loading="lazy"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen
+      ></iframe>
+    </div>
+  </div>
+  <Content />
+</PaginaConteudo>

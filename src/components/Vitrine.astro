@@ -1,0 +1,91 @@
+---
+// Vitrine responsiva de manchetes (item 7; decisão D12 do caderno):
+// no desktop, gira estilo MSN com até ~8 manchetes; no celular, o mesmo
+// conteúdo empilha fixo, sem rotação. Respeita prefers-reduced-motion.
+import type { ConteudoHome } from './CardConteudo.astro';
+interface Props { itens: ConteudoHome[] }
+const { itens } = Astro.props;
+const vitrine = itens.slice(0, 8);
+---
+<style>
+  .vitrine{margin-bottom:1.6rem}
+  .vitrine h2{
+    font-family:Arial,Helvetica,sans-serif;font-size:.85rem;letter-spacing:.25em;
+    text-transform:uppercase;color:var(--marinho);margin-bottom:.9rem;
+  }
+  .palco{position:relative}
+  .cena{
+    background:var(--marinho);color:#fff;border-radius:10px;padding:2rem 1.8rem;
+    border-bottom:6px solid var(--dourado);min-height:210px;
+    display:flex;flex-direction:column;justify-content:flex-end;gap:.6rem;
+  }
+  .cena .selo{
+    align-self:flex-start;font-family:Arial,Helvetica,sans-serif;font-size:.7rem;font-weight:700;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--marinho);
+    background:var(--dourado-claro);border-radius:999px;padding:.22rem .6rem;
+  }
+  .cena h3{font-size:1.7rem;line-height:1.25}
+  .cena h3 a{color:#fff;text-decoration:none}
+  .cena h3 a:hover{text-decoration:underline}
+  .cena p{font-family:Arial,Helvetica,sans-serif;color:#dbe4f0;line-height:1.55}
+  .controles{display:none}
+  @media (min-width:861px){
+    .palco .cena{display:none}
+    .palco .cena.ativa{display:flex}
+    .controles{
+      display:flex;gap:.45rem;justify-content:center;margin-top:.8rem;
+    }
+    .controles button{
+      width:12px;height:12px;border-radius:50%;border:1px solid var(--marinho);
+      background:#fff;cursor:pointer;padding:0;
+    }
+    .controles button[aria-current="true"]{background:var(--dourado)}
+  }
+  @media (max-width:860px){
+    .palco{display:flex;flex-direction:column;gap:1rem}
+    .cena{min-height:0}
+  }
+</style>
+{vitrine.length > 0 && (
+  <section class="vitrine" aria-label="Manchetes em destaque">
+    <h2>Destaques</h2>
+    <div class="palco" data-vitrine>
+      {vitrine.map((item, i) => (
+        <article class={`cena${i === 0 ? ' ativa' : ''}`} data-cena>
+          <span class="selo">{item.tipo === 'video' ? '▶ Vídeo' : item.tipo === 'podcast' ? 'Podcast' : item.tipo === 'audio' ? 'Áudio do dia' : 'Destaque'}{item.duracao ? ` · ${item.duracao}` : ''}</span>
+          <h3><a href={item.href}>{item.titulo}</a></h3>
+          <p>{item.descricao}</p>
+        </article>
+      ))}
+    </div>
+    <div class="controles" data-vitrine-controles>
+      {vitrine.map((_, i) => (
+        <button type="button" data-ir-cena={i} aria-label={`Manchete ${i + 1}`} aria-current={i === 0 ? 'true' : 'false'}></button>
+      ))}
+    </div>
+    <script is:inline>
+      (function () {
+        const palco = document.querySelector('[data-vitrine]');
+        if (!palco) return;
+        const cenas = Array.from(palco.querySelectorAll('[data-cena]'));
+        const botoes = Array.from(document.querySelectorAll('[data-ir-cena]'));
+        if (cenas.length < 2) return;
+        let atual = 0, timer = null;
+        function mostrar(n) {
+          atual = (n + cenas.length) % cenas.length;
+          cenas.forEach((c, i) => c.classList.toggle('ativa', i === atual));
+          botoes.forEach((b, i) => b.setAttribute('aria-current', i === atual ? 'true' : 'false'));
+        }
+        botoes.forEach((b) => b.addEventListener('click', () => { mostrar(Number(b.dataset.irCena)); reiniciar(); }));
+        function reiniciar() {
+          if (timer) clearInterval(timer);
+          const desktop = window.matchMedia('(min-width: 861px)').matches;
+          const reduz = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (desktop && !reduz) timer = setInterval(() => mostrar(atual + 1), 6000);
+        }
+        reiniciar();
+        window.addEventListener('resize', reiniciar);
+      })();
+    </script>
+  </section>
+)}

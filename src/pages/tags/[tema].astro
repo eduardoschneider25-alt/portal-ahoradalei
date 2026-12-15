@@ -1,0 +1,25 @@
+---
+// Página de um tema (tag) (item 8 do backlog): todo o conteúdo publicado
+// e revisado marcado com o tema, de qualquer formato e editoria.
+import PaginaSecao from '../../components/PaginaSecao.astro';
+import { slugificar, todasTags, todosConteudos } from '../../lib/portal';
+
+export async function getStaticPaths() {
+  const itens = await todosConteudos();
+  return todasTags(itens).map((t) => ({
+    params: { tema: t.slug },
+    props: { tagNome: t.tag },
+  }));
+}
+
+const { tagNome } = Astro.props;
+const itens = (await todosConteudos()).filter((i) =>
+  (i.tags ?? []).some((t) => slugificar(t) === Astro.params.tema),
+);
+---
+<PaginaSecao
+  titulo={tagNome}
+  descricao={`Tudo o que o portal A Hora da Lei publicou sobre ${tagNome}: notícias, artigos, vídeos, podcasts e áudios.`}
+  itens={itens}
+  textoVazio={`Ainda não há conteúdo publicado sobre ${tagNome}.`}
+/>

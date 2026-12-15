@@ -1,0 +1,46 @@
+---
+// Espaço publicitário IAB (item 7 do backlog; requisito R-A4 do caderno).
+// Tamanhos desenhados desde já; enquanto não há anunciante nem AdSense
+// (item 27), o slot vazio exibe conteúdo próprio do programa.
+interface Props {
+  formato: 'billboard' | 'superbanner' | 'retangulo' | 'halfpage' | 'mobile';
+  rotulo?: string;
+}
+const { formato, rotulo = 'Publicidade' } = Astro.props;
+const dimensoes = {
+  billboard: { largura: 970, altura: 250, classe: 'slot-billboard' },
+  superbanner: { largura: 728, altura: 90, classe: 'slot-superbanner' },
+  retangulo: { largura: 300, altura: 250, classe: 'slot-retangulo' },
+  halfpage: { largura: 300, altura: 600, classe: 'slot-halfpage' },
+  mobile: { largura: 320, altura: 100, classe: 'slot-mobile' },
+}[formato];
+---
+<style>
+  .slot{
+    margin:1.4rem auto;background:#fff;border:1px dashed #cfc7a8;border-radius:8px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:1rem;gap:.45rem;max-width:100%;
+    font-family:Arial,Helvetica,sans-serif;
+  }
+  .slot small{font-size:.62rem;letter-spacing:.28em;text-transform:uppercase;color:#8a825f}
+  .slot strong{color:var(--marinho);font-size:1.02rem}
+  .slot p{color:var(--texto-suave);font-size:.88rem;line-height:1.5;max-width:52ch}
+  .slot a{color:var(--marinho);font-weight:700}
+  .slot-billboard{width:970px;min-height:250px}
+  .slot-superbanner{width:728px;min-height:90px}
+  .slot-retangulo{width:300px;min-height:250px}
+  .slot-halfpage{width:300px;min-height:600px}
+  .slot-mobile{width:320px;min-height:100px}
+  @media (max-width:1020px){ .slot-billboard{min-height:120px} }
+  @media (max-width:760px){
+    .slot-billboard,.slot-superbanner{min-height:100px}
+    .slot-halfpage{min-height:250px}
+  }
+  @media (min-width:761px){ .slot-mobile{display:none} }
+</style>
+<aside class={`slot ${dimensoes.classe}`} aria-label={rotulo} data-formato-iab={`${dimensoes.largura}x${dimensoes.altura}`}>
+  <small>{rotulo}</small>
+  <strong>A Hora da Lei — com Edu Schneider</strong>
+  <p>Acompanhe vídeos, podcasts e artigos sobre Direito, com foco em Direito do Trabalho, nos canais do programa.</p>
+  <a href="https://whatsapp.com/channel/0029VbELMfxEVccOQR6AEU3C" target="_blank" rel="noopener">Canal no WhatsApp</a>
+</aside>

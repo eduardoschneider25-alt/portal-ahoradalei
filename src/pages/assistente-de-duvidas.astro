@@ -1,0 +1,110 @@
+---
+import Base from '../layouts/Base.astro';
+import NewsletterBox from '../components/NewsletterBox.astro';
+
+// Assistente de dúvidas (item 112 da fila): responde SOMENTE a partir do
+// banco de perguntas aprovadas da página de Perguntas frequentes (item 83).
+// Sem resposta pronta no banco, ele NÃO inventa: encaminha para a
+// Pergunta do leitor. Toda a lógica roda no aparelho do visitante.
+const BANCO = [
+  {
+    chaves: ['pago', 'paga', 'cobra', 'custa', 'gratuito', 'gratis', 'preço', 'preco'],
+    pergunta: 'Os serviços do portal são pagos?',
+    resposta: 'Não. Os serviços do portal são gratuitos para o visitante.',
+    link: '/servicos/', rotulo: 'Ver os serviços',
+  },
+  {
+    chaves: ['calculadora', 'calcular', 'calculo', 'rescisao', 'rescisão', 'ferias', 'férias'],
+    pergunta: 'As calculadoras do portal já funcionam?',
+    resposta: 'Sim. As calculadoras e as demais ferramentas já estão no ar, de graça e sem cadastro: abra a ferramenta em Serviços, preencha os dados e veja o resultado na hora, com o valor líquido em destaque e cada desconto aberto no demonstrativo. Os resultados são estimativas informativas e não substituem a conferência de um advogado ou contador no seu caso.',
+    link: '/servicos/', rotulo: 'Ver os serviços',
+  },
+  {
+    chaves: ['advogado', 'substitui', 'consulta', 'meu caso', 'atendimento'],
+    pergunta: 'O conteúdo do portal substitui um advogado?',
+    resposta: 'Não. Os conteúdos do portal são informativos e não substituem a orientação de um advogado ou da Defensoria Pública para o seu caso.',
+    link: '/mapa-ajuda-gratuita-sp/', rotulo: 'Ajuda gratuita em SP',
+  },
+  {
+    chaves: ['falar', 'contato', 'email', 'e-mail', 'programa', 'telefone'],
+    pergunta: 'Como falo com o programa?',
+    resposta: 'Pela página de contato, pela Pergunta do leitor (dúvidas) e pela Pauta aberta (sugestões de tema).',
+    link: '/contato/', rotulo: 'Página de contato',
+  },
+  {
+    chaves: ['sessao', 'sessão', 'tribunal', 'julgamento', 'ao vivo', 'assistir'],
+    pergunta: 'Onde assisto às sessões dos tribunais?',
+    resposta: 'Na página Ao vivo, com os canais oficiais dos tribunais, e na agenda de julgamentos, com os dias e horários de referência.',
+    link: '/ao-vivo/', rotulo: 'Página Ao vivo',
+  },
+  {
+    chaves: ['republicar', 'copiar', 'usar o conteudo', 'usar o conteúdo', 'compartilhar conteudo'],
+    pergunta: 'Posso republicar um conteúdo do portal?',
+    resposta: 'Pode, com crédito visível e link para a página original, seguindo as regras de republicação parceira.',
+    link: '/republicacao/', rotulo: 'Regras de republicação',
+  },
+];
+---
+<Base titulo="Assistente de dúvidas — A Hora da Lei" descricao="O assistente do portal responde a partir do banco de perguntas aprovadas. Sem resposta pronta, ele encaminha a sua dúvida para a Pergunta do leitor — nunca inventa resposta jurídica.">
+  <style>
+    .cab h1{font-size:2.1rem;color:var(--marinho);margin-bottom:.5rem}
+    .cab p{font-family:Arial,Helvetica,sans-serif;font-size:1.02rem;line-height:1.6;color:var(--texto-suave);max-width:760px}
+    .assistente{background:#fff;border:1px solid #e3ddcb;border-top:5px solid var(--dourado);border-radius:12px;padding:1.3rem;max-width:680px;margin-top:1.3rem}
+    .assistente label{font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:.95rem;color:var(--marinho);display:block;margin-bottom:.4rem}
+    .linha{display:flex;gap:.5rem;flex-wrap:wrap}
+    .linha input{flex:1;min-width:220px;padding:.65rem .7rem;border:1px solid #cfc8ab;border-radius:8px;font-size:1rem;font-family:Arial,Helvetica,sans-serif;min-height:44px}
+    .linha button{background:var(--dourado);color:var(--marinho);border:0;border-radius:999px;padding:.7rem 1.2rem;font-weight:700;font-size:1rem;cursor:pointer;min-height:44px;font-family:Arial,Helvetica,sans-serif}
+    .resposta{margin-top:1.1rem;background:#fffdf4;border:1px solid #e3ddcb;border-radius:10px;padding:1rem 1.1rem;font-family:Arial,Helvetica,sans-serif;line-height:1.65}
+    .resposta strong{color:var(--marinho)}
+    .sugestoes{display:flex;gap:.45rem;flex-wrap:wrap;margin-top:1rem}
+    .sugestoes button{background:#fff;border:1px solid #d8d0b4;border-radius:999px;padding:.5rem .85rem;font-family:Arial,Helvetica,sans-serif;font-size:.88rem;cursor:pointer;min-height:40px;color:var(--texto)}
+    .nota{font-family:Arial,Helvetica,sans-serif;font-size:.88rem;color:var(--texto-suave);line-height:1.6;max-width:680px;margin-top:1rem}
+  </style>
+  <div class="cab">
+    <h1>Assistente de dúvidas</h1>
+    <p>Pergunte sobre o portal e os serviços. O assistente responde <strong>somente</strong> a partir do banco de perguntas aprovadas — se a sua dúvida não estiver no banco, ele encaminha você para a Pergunta do leitor. Ele nunca inventa resposta jurídica.</p>
+  </div>
+  <div class="assistente">
+    <label for="a-pergunta">Sua dúvida sobre o portal</label>
+    <div class="linha">
+      <input id="a-pergunta" type="text" placeholder="Ex.: os serviços são pagos?">
+      <button type="button" id="a-buscar">Perguntar</button>
+    </div>
+    <div class="sugestoes" id="a-sugestoes">
+      {BANCO.map((b) => <button type="button" data-q={b.pergunta}>{b.pergunta}</button>)}
+    </div>
+    <div class="resposta" id="a-resposta" hidden></div>
+  </div>
+  <p class="nota">Para dúvidas sobre o seu caso ou sobre direitos, o caminho é a <a href="/pergunta-do-leitor/">Pergunta do leitor</a> — as respostas viram guias e vídeos do programa, com revisão jurídica.</p>
+  <NewsletterBox />
+  <script is:inline define:vars={{ BANCO }}>
+    (function () {
+      var input = document.getElementById('a-pergunta');
+      var box = document.getElementById('a-resposta');
+      function normalizar(t) {
+        return t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+      }
+      function responder() {
+        var q = normalizar(input.value || '');
+        var achou = null;
+        if (q.trim()) {
+          for (var i = 0; i < BANCO.length; i++) {
+            var b = BANCO[i];
+            if (normalizar(b.pergunta) === q || b.chaves.some(function (c) { return q.indexOf(normalizar(c)) >= 0; })) { achou = b; break; }
+          }
+        }
+        box.hidden = false;
+        if (achou) {
+          box.innerHTML = '<strong>' + achou.pergunta + '</strong><br>' + achou.resposta + '<br><a href="' + achou.link + '"><strong>' + achou.rotulo + ' →</strong></a>';
+        } else {
+          box.innerHTML = '<strong>Essa dúvida ainda não está no banco de perguntas aprovadas.</strong><br>Para não responder errado, o assistente não improvisa: envie a sua pergunta pela <a href="/pergunta-do-leitor/"><strong>Pergunta do leitor</strong></a> — ela entra na fila dos conteúdos do programa, com revisão jurídica.';
+        }
+      }
+      document.getElementById('a-buscar').addEventListener('click', responder);
+      input.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); responder(); } });
+      document.querySelectorAll('#a-sugestoes button').forEach(function (b) {
+        b.addEventListener('click', function () { input.value = b.getAttribute('data-q'); responder(); });
+      });
+    })();
+  </script>
+</Base>

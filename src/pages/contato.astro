@@ -1,0 +1,212 @@
+---
+// Página de contato COMPLETA (RESGATE item 29; sprint 2026-12-11):
+// (1) e-mail oficial do projeto contato@ahoradalei.com.br (a caixa
+// pessoal do Edu nunca aparece); (2) formulário de contato de verdade
+// (nome, e-mail, assunto, mensagem) — no portal estático, o envio é
+// feito pelo aplicativo de e-mail do visitante, com o corpo já
+// montado para o endereço oficial, e a página confirma o disparo;
+// (3) chat com robô de resposta instantânea 24h (desenho "estilo
+// banco"): robô local, treinado nas páginas e serviços do próprio
+// portal, que informa e orienta — NUNCA dá consultoria jurídica
+// personalizada — e transborda para o formulário/e-mail quando não
+// resolve. A pilha de e-mail transacional no servidor (a mesma dos
+// itens 38–39 do RESGATE) segue como evolução registrada no backlog.
+import PaginaInstitucional from '../components/PaginaInstitucional.astro';
+import { getCollection } from 'astro:content';
+
+// Mapa id → título da jurisprudência: o botão "Reportar erro" da página
+// do item chega aqui com ?assunto=Erro em jurisprudência&item=<id> e a
+// página pré-preenche o relato identificando o item de imediato
+// (compromisso do §8.6.2 do plano da jurisprudência; achado A2 do teste
+// de usabilidade de 13/12/2026).
+const itensJur = await getCollection('jurisprudencia');
+const mapaJurTitulos: Record<string, string> = {};
+for (const i of itensJur) mapaJurTitulos[i.id] = i.data.titulo;
+const mapaJurJson = JSON.stringify(mapaJurTitulos).replace(/</g, '\\u003c');
+const canais = [
+  { rotulo: 'Instagram — @ahoradalei', href: 'https://www.instagram.com/ahoradalei' },
+  { rotulo: 'YouTube — @ahoradalei', href: 'https://www.youtube.com/@ahoradalei' },
+  { rotulo: 'TikTok — @ahoradodireito', href: 'https://www.tiktok.com/@ahoradodireito' },
+  { rotulo: 'Facebook — Página A Hora da Lei', href: 'https://www.facebook.com/ahoradodireito' },
+  { rotulo: 'Kwai — @ahoradodireito', href: 'https://www.kwai.com/@ahoradodireito' },
+  { rotulo: 'X — @ahoradodireito', href: 'https://x.com/ahoradodireito' },
+  { rotulo: 'Canal no WhatsApp', href: 'https://whatsapp.com/channel/0029VbELMfxEVccOQR6AEU3C' },
+];
+const EMAIL_PROJETO = 'contato@ahoradalei.com.br';
+---
+<PaginaInstitucional
+  titulo="Contato"
+  descricao="Fale com o programa A Hora da Lei: e-mail oficial do projeto, formulário de contato, chat de atendimento 24 horas e canais oficiais nas redes sociais."
+  abertura="Fale com o programa A Hora da Lei pelo e-mail oficial do projeto, pelo formulário abaixo, pelo chat de atendimento — que responde na hora, a qualquer hora — ou pelas redes sociais."
+>
+  <style>
+    .contato-form, .chat-box{border:1px solid #e3ddcb;border-radius:12px;background:#fff;padding:1.2rem;margin:1rem 0 1.6rem}
+    .contato-form label{display:block;font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:.9rem;color:var(--marinho);margin:.9rem 0 .3rem}
+    .contato-form input, .contato-form select, .contato-form textarea{width:100%;padding:.6rem .7rem;border:1px solid #cfc7a8;border-radius:8px;font-size:.98rem;font-family:Arial,Helvetica,sans-serif;box-sizing:border-box}
+    .contato-form button, .chat-box button{margin-top:1rem;background:var(--dourado);color:var(--marinho);border:0;border-radius:8px;padding:.7rem 1.2rem;font-weight:700;font-family:Arial,Helvetica,sans-serif;cursor:pointer;font-size:.98rem}
+    .form-ok{display:none;margin-top:1rem;border:1px solid #b9d6a5;background:#f4faee;border-radius:8px;padding:.8rem 1rem;font-family:Arial,Helvetica,sans-serif}
+    .chat-log{border:1px solid #eee5cd;border-radius:8px;background:#fffdf4;padding:.9rem;min-height:120px;font-family:Arial,Helvetica,sans-serif;font-size:.95rem;line-height:1.55}
+    .chat-log p{margin:.4rem 0}
+    .chat-log .robo{color:var(--marinho)}
+    .chat-linha{display:flex;gap:.5rem;margin-top:.8rem}
+    .chat-linha input{flex:1;padding:.6rem .7rem;border:1px solid #cfc7a8;border-radius:8px;font-size:.98rem;font-family:Arial,Helvetica,sans-serif}
+    .chat-linha button{margin-top:0}
+    .atalhos{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem}
+    .atalhos button{margin-top:0;background:#fff;border:1px solid var(--dourado);color:var(--marinho);padding:.45rem .8rem;font-size:.88rem}
+  </style>
+
+  <h2>E-mail do projeto</h2>
+  <p>
+    Escreva para <a href={`mailto:${EMAIL_PROJETO}`}>{EMAIL_PROJETO}</a> —
+    é o endereço oficial do programa para sugestões de pauta, correções,
+    parcerias e publicidade. Pedidos sobre um conteúdo específico devem
+    indicar o título e o link da página.
+  </p>
+
+  <h2>Formulário de contato</h2>
+  <form class="contato-form" id="form-contato">
+    <label for="fc-nome">Seu nome</label>
+    <input id="fc-nome" name="nome" type="text" required autocomplete="name" />
+    <label for="fc-email">Seu e-mail</label>
+    <input id="fc-email" name="email" type="email" required autocomplete="email" />
+    <label for="fc-assunto">Assunto</label>
+    <select id="fc-assunto" name="assunto" required>
+      <option value="Sugestão de pauta">Sugestão de pauta</option>
+      <option value="Correção de conteúdo">Correção de conteúdo</option>
+      <option value="Erro em jurisprudência">Erro em jurisprudência</option>
+      <option value="Publicidade e parcerias">Publicidade e parcerias</option>
+      <option value="Dúvida sobre o portal">Dúvida sobre o portal</option>
+      <option value="Outro">Outro</option>
+    </select>
+    <label for="fc-mensagem">Mensagem</label>
+    <textarea id="fc-mensagem" name="mensagem" rows="6" required></textarea>
+    <button type="submit">Enviar mensagem</button>
+    <p class="form-ok" id="form-ok" role="status">
+      Seu aplicativo de e-mail foi aberto com a mensagem pronta para
+      {EMAIL_PROJETO}. É só apertar “Enviar” nele para concluir — se ele
+      não abrir, escreva direto para o e-mail do projeto acima.
+    </p>
+  </form>
+
+  <h2>Chat de atendimento — 24 horas</h2>
+  <div class="chat-box" id="chat-box">
+    <div class="chat-log" id="chat-log" aria-live="polite">
+      <p class="robo"><strong>Atendente do portal:</strong> Olá! Posso ajudar com informações sobre o portal, as sessões ao vivo dos tribunais, os serviços e os canais do programa. Pergunte ou toque num atalho abaixo. Não dou orientação jurídica sobre casos pessoais — para isso, o caminho é o formulário ou o e-mail do projeto.</p>
+    </div>
+    <div class="atalhos">
+      <button type="button" data-pergunta="ao vivo">Sessões ao vivo</button>
+      <button type="button" data-pergunta="servicos">Serviços do portal</button>
+      <button type="button" data-pergunta="contato">Falar com a equipe</button>
+      <button type="button" data-pergunta="redes">Redes do programa</button>
+    </div>
+    <div class="chat-linha">
+      <input id="chat-input" type="text" placeholder="Escreva sua pergunta" aria-label="Escreva sua pergunta" />
+      <button type="button" id="chat-enviar">Enviar</button>
+    </div>
+  </div>
+
+  <h2>Canais oficiais</h2>
+  <ul>
+    {canais.map((c) => <li><a href={c.href} target="_blank" rel="noopener">{c.rotulo}</a></li>)}
+  </ul>
+  <h2>Publicidade</h2>
+  <p>Interesse em anunciar no portal? Veja os formatos disponíveis na página <a href="/anuncie/">Anuncie</a> e faça contato pelo e-mail do projeto ou pelo formulário acima, com o assunto “Publicidade e parcerias”.</p>
+  <h2>Aviso importante</h2>
+  <p>Os conteúdos do portal têm caráter informativo e não substituem a orientação de um advogado sobre um caso concreto. Nem o chat, nem o contato pelos canais do programa criam, por si sós, relação de advocacia.</p>
+
+  <script type="application/json" id="mapa-jurisprudencia" set:html={mapaJurJson}></script>
+  <script is:inline>
+    (function () {
+      var DESTINO = 'contato@ahoradalei.com.br';
+
+      // "Reportar erro" da jurisprudência: lê ?assunto= e ?item= da URL,
+      // seleciona o assunto e pré-preenche a mensagem com a identificação
+      // do item (título, id e link da página) — o relato já nasce
+      // sinalizando o item (§8.6.2 do plano; achado A2).
+      var itemJur = '';
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        var assuntoParam = params.get('assunto');
+        var itemParam = params.get('item');
+        if (assuntoParam) {
+          var sel = document.getElementById('fc-assunto');
+          for (var i = 0; i < sel.options.length; i++) {
+            if (sel.options[i].value === assuntoParam) { sel.selectedIndex = i; break; }
+          }
+        }
+        if (itemParam) {
+          itemJur = itemParam;
+          var mapa = {};
+          try { mapa = JSON.parse(document.getElementById('mapa-jurisprudencia').textContent); } catch (e) {}
+          var tituloItem = mapa[itemParam] || itemParam;
+          var msg = document.getElementById('fc-mensagem');
+          if (msg && !msg.value) {
+            msg.value = 'Item da jurisprudência: ' + tituloItem + ' (' + itemParam + ')\n' +
+              'Página: https://ahoradalei.com.br/jurisprudencia/' + itemParam + '/\n\n' +
+              'Descreva o erro encontrado:\n';
+          }
+        }
+      })();
+
+      var form = document.getElementById('form-contato');
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var nome = document.getElementById('fc-nome').value.trim();
+        var email = document.getElementById('fc-email').value.trim();
+        var assunto = document.getElementById('fc-assunto').value;
+        var mensagem = document.getElementById('fc-mensagem').value.trim();
+        var corpo = 'Nome: ' + nome + '\nE-mail: ' + email + '\n\n' + mensagem;
+        var assuntoMail = '[Portal] ' + assunto;
+        if (assunto === 'Erro em jurisprudência' && itemJur) assuntoMail += ' — item ' + itemJur;
+        window.location.href = 'mailto:' + DESTINO +
+          '?subject=' + encodeURIComponent(assuntoMail) +
+          '&body=' + encodeURIComponent(corpo);
+        document.getElementById('form-ok').style.display = 'block';
+      });
+
+      var log = document.getElementById('chat-log');
+      var input = document.getElementById('chat-input');
+      var RESPOSTAS = [
+        { chaves: ['ao vivo', 'sess', 'tribunal', 'julgamento', 'live'],
+          texto: 'As sessões dos tribunais ficam na página Ao vivo (/ao-vivo/): lá você vê a agenda da semana (STF, STJ, TST e TSE) e, durante cada sessão, o vídeo oficial dentro do próprio portal. Se a sessão não estiver no ar, a página toca a última sessão disponível daquele órgão, com a data dela.' },
+        { chaves: ['servi', 'calculadora', 'rescis', 'prazo', 'ferramenta'],
+          texto: 'Os serviços do portal estão em /servicos/ — calculadoras trabalhistas, consulta de prazos e outras ferramentas gratuitas. As que ainda estão em produção têm página própria de pré-lançamento com cadastro de membro fundador.' },
+        { chaves: ['contato', 'falar', 'equipe', 'email', 'e-mail', 'humano'],
+          texto: 'Você fala com a equipe pelo e-mail ' + DESTINO + ' ou pelo formulário de contato desta página — é o transbordo do chat: o que eu não resolver aqui, a equipe responde por e-mail.' },
+        { chaves: ['rede', 'instagram', 'youtube', 'tiktok', 'facebook', 'whatsapp', 'kwai'],
+          texto: 'Os canais oficiais do programa estão listados nesta página, na seção “Canais oficiais” — Instagram e YouTube em @ahoradalei e o canal no WhatsApp para receber os conteúdos.' },
+        { chaves: ['advogado', 'processo', 'caso', 'demiss', 'verba', 'direito meu', 'consulta'],
+          texto: 'Eu informo e oriento sobre o portal, mas não dou consultoria jurídica sobre casos pessoais. Para uma dúvida sobre o seu caso, procure um advogado; sugestões de tema para o programa podem ir pelo formulário acima, com o assunto “Sugestão de pauta”.' },
+      ];
+      function responder(pergunta) {
+        var p = (pergunta || '').toLowerCase();
+        var linhaV = document.createElement('p');
+        linhaV.textContent = 'Você: ' + pergunta;
+        log.appendChild(linhaV);
+        var achou = null;
+        RESPOSTAS.forEach(function (r) {
+          if (achou) return;
+          for (var i = 0; i < r.chaves.length; i++) {
+            if (p.indexOf(r.chaves[i]) !== -1) { achou = r; break; }
+          }
+        });
+        var linhaR = document.createElement('p');
+        linhaR.className = 'robo';
+        linhaR.innerHTML = '<strong>Atendente do portal:</strong> ' + (achou
+          ? achou.texto
+          : 'Não encontrei essa resposta no conteúdo do portal. Posso ajudar com as sessões ao vivo, os serviços e os canais do programa — ou use o formulário acima / o e-mail ' + DESTINO + ', que a equipe responde.');
+        log.appendChild(linhaR);
+        log.scrollTop = log.scrollHeight;
+      }
+      document.getElementById('chat-enviar').addEventListener('click', function () {
+        if (input.value.trim()) { responder(input.value.trim()); input.value = ''; }
+      });
+      input.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); document.getElementById('chat-enviar').click(); }
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-pergunta]'), function (b) {
+        b.addEventListener('click', function () { responder(b.getAttribute('data-pergunta')); });
+      });
+    })();
+  </script>
+</PaginaInstitucional>

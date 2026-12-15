@@ -1,0 +1,46 @@
+---
+// Página de uma notícia — página completa do item 9 do backlog: crédito
+// visível e link para a fonte oficial, link para a decisão e número do
+// processo na caixa "Decisão e fonte oficial" (decisão D14 do caderno).
+import { getCollection, render } from 'astro:content';
+import PaginaConteudo from '../../components/PaginaConteudo.astro';
+import { EDITORIAS, publicados, relacionadosPara, cadeiaDoTema, maisLidasPortal } from '../../lib/portal';
+
+export async function getStaticPaths() {
+  const entradas = await getCollection('noticias', publicados);
+  return entradas.map((entrada) => ({ params: { id: entrada.id }, props: { entrada } }));
+}
+
+const { entrada } = Astro.props;
+const { Content } = await render(entrada);
+const editoriaRotulo = EDITORIAS.find((e) => e.slug === entrada.data.editoria)?.rotulo;
+const relacionados = await relacionadosPara({
+  href: `/noticias/${entrada.id}/`, editoria: entrada.data.editoria, tags: entrada.data.tags,
+});
+const cadeia = await cadeiaDoTema({
+  href: `/noticias/${entrada.id}/`, tipo: 'noticia', editoria: entrada.data.editoria, tags: entrada.data.tags,
+});
+const maisLidas = await maisLidasPortal();
+---
+<PaginaConteudo
+  titulo={entrada.data.titulo}
+  descricao={entrada.data.descricao}
+  data={entrada.data.data}
+  autor={entrada.data.autor}
+  editoriaRotulo={editoriaRotulo}
+  editoria={entrada.data.editoria}
+  tags={entrada.data.tags}
+  relacionados={relacionados}
+  cadeia={cadeia}
+  maisLidas={maisLidas}
+  fonteNome={entrada.data.fonteNome}
+  fonteUrl={entrada.data.fonteUrl}
+  processo={entrada.data.processo}
+  decisaoUrl={entrada.data.decisaoUrl}
+  sessaoOrgao={entrada.data.sessaoOrgao}
+  placar={entrada.data.placar}
+  atualizacoes={entrada.data.atualizacoes}
+  vodYoutubeId={entrada.data.vodYoutubeId}
+>
+  <Content />
+</PaginaConteudo>

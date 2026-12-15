@@ -1,0 +1,22 @@
+---
+// Cloudflare Web Analytics — contagem de visitas dos dois domínios do portal.
+// Há um site RUM por hostname; o beacon escolhe o token pelo hostname acessado:
+//   ahoradalei.com.br      → 3953a9ec20ac4c3d8e11a9cdba8cadb8
+//   demais (ahoradodireito.com.br e *.pages.dev) → 4c2c95641a2d43db91b92b34617e7df0
+// Os tokens do beacon são públicos por natureza (vão no HTML de toda página).
+// Registro completo no caderno do portal (~/workspace/portal/caderno-do-portal.md).
+// O auto_install do site da zona está DESLIGADO: a injeção é só por este
+// componente, para não contar a visita em dobro.
+---
+<script is:inline>
+  (function () {
+    var token = location.hostname.indexOf('ahoradalei') !== -1
+      ? '3953a9ec20ac4c3d8e11a9cdba8cadb8'
+      : '4c2c95641a2d43db91b92b34617e7df0';
+    var s = document.createElement('script');
+    s.type = 'module';
+    s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+    s.setAttribute('data-cf-beacon', '{"token":"' + token + '"}');
+    document.head.appendChild(s);
+  })();
+</script>

@@ -1,0 +1,27 @@
+:root{
+  --marinho:#0a1f3d;
+  --marinho-2:#10294f;
+  --dourado:#c9a227;
+  --dourado-claro:#e8c766;
+  --fundo:#f7f5ef;
+  --texto:#1c2733;
+  --texto-suave:#4c5a68;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:Georgia,'Times New Roman',serif;
+  background:var(--fundo);
+  color:var(--texto);
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+}
+a{color:var(--marinho)}
+/* ===== Modo acessível (item 19 da fila do portal): fonte maior e alto
+   contraste, ligado pelo botão "Acessibilidade" (classe .acessivel no
+   <html>, persistida no aparelho do visitante). Não muda o layout —
+   só escala a tipografia e reforça o contraste. ===== */
+html.acessivel{font-size:19px}
+html.acessivel body{--fundo:#ffffff;--texto:#000000;--texto-suave:#1d2733;background:#fff}
+html.acessivel a{text-decoration:underline}
+html.acessivel .moldura-topo,html.acessivel .moldura-rodape{background:#000d1f}

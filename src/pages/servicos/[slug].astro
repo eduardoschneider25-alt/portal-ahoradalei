@@ -1,0 +1,271 @@
+---
+// Página de PRÉ-LANÇAMENTO de cada serviço (RESGATE itens 35–39):
+// a imagem da prévia é a TELA REAL futura da ferramenta (a interface
+// desenhada no padrão final, com os campos que ela vai ter — o motor
+// entra depois por trás da mesma tela); NENHUM selo frio sobre a
+// tela; a chamada é comemorativa e vive no texto; cadastro de membro
+// fundador funcionando (nome + e-mail, finalidade declarada — LGPD)
+// com confirmação imediata na tela e envio do cadastro ao e-mail
+// oficial do projeto. REGRA (pendência P2): nenhum cálculo é
+// executado nem prometido antes da validação da regra pelo Work.
+import Base from '../../layouts/Base.astro';
+import NewsletterBox from '../../components/NewsletterBox.astro';
+import CardConteudo from '../../components/CardConteudo.astro';
+import { SERVICOS, servicoPorSlug, visualDoServico, BENEFICIO_FUNDADOR } from '../../lib/servicos';
+import { todosConteudos } from '../../lib/portal';
+
+export function getStaticPaths() {
+  // Páginas próprias funcionais (Lote 2): a calculadora de rescisão e,
+  // desde 13/12/2026, as demais calculadoras construídas no mesmo
+  // molde (motores em src/lib/calculadoras/). Os slugs com página
+  // própria ficam fora do pré-lançamento para não duplicar a rota.
+  const comPaginaPropria = new Set([
+    'calculadora-de-rescisao',
+    'calculadora-de-decimo-terceiro',
+    'calculadora-de-fgts',
+    'calculadora-de-ferias',
+    'calculadora-de-salario-liquido',
+    'calculadora-de-horas-extras',
+    'calculadora-de-adicional-noturno',
+    'calculadora-de-seguro-desemprego',
+    'consulta-de-prazos',
+    'raio-x-da-demissao',
+    'comparador-demissao',
+    // Lote 2 (13/12/2026): as três ferramentas que faltavam, no mesmo
+    // molde — motores em src/lib/calculadoras/ (aposentadoria.ts,
+    // comparadorPropostas.ts, valorHora.ts), baterias verdes e
+    // dossiês de regras aguardando a dupla jurídica para publicar.
+    'simulador-de-aposentadoria',
+    'comparador-de-propostas',
+    'quanto-vale-a-sua-hora',
+  ]);
+  return SERVICOS.filter((s) => !comPaginaPropria.has(s.slug)).map((s) => ({
+    params: { slug: s.slug },
+  }));
+}
+
+const servico = servicoPorSlug(Astro.params.slug ?? '');
+if (!servico) return Astro.redirect('/servicos/');
+
+const visual = visualDoServico(servico.slug);
+const camposTela = servico.dadosNecessarios.slice(0, 4);
+
+const temas = new Set(servico.temas);
+const { slugificar } = await import('../../lib/portal');
+const relacionados = (await todosConteudos())
+  .filter((i) => (i.tags ?? []).some((t) => temas.has(slugificar(t))) || i.editoria === servico.editorias[0])
+  .slice(0, 3);
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: servico.faq.map((f) => ({
+    '@type': 'Question',
+    name: f.pergunta,
+    acceptedAnswer: { '@type': 'Answer', text: f.resposta },
+  })),
+};
+
+const assuntoCadastro = encodeURIComponent(`Membro fundador — ${servico.nome}`);
+---
+<Base titulo={`${servico.nome} — A Hora da Lei`} descricao={servico.descricao}>
+  <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+  <style>
+    .servico{max-width:820px;margin:0 auto}
+    .servico .rotulo{
+      font-family:Arial,Helvetica,sans-serif;font-size:.78rem;font-weight:700;
+      letter-spacing:.18em;text-transform:uppercase;color:var(--marinho);
+    }
+    .servico h1{font-size:2.1rem;line-height:1.25;color:var(--marinho);margin:.5rem 0 .8rem}
+    .servico .linha-fina{font-size:1.1rem;line-height:1.6;color:var(--texto-suave);margin-bottom:1.4rem}
+    .servico h2{color:var(--marinho);font-size:1.35rem;margin:1.7rem 0 .7rem}
+    .servico p,.servico li{font-size:1.03rem;line-height:1.65}
+    .servico ul{margin:0 0 0 1.4rem}
+    .servico li{margin-bottom:.45rem}
+    .cabeca-ferramenta{display:flex;gap:1.1rem;align-items:center;margin-bottom:.4rem}
+    .cabeca-ferramenta .quad{
+      width:88px;height:88px;border-radius:20px;display:flex;align-items:center;justify-content:center;
+      color:#fff;flex:0 0 auto;
+      box-shadow:0 10px 20px rgba(10,31,61,.22),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -12px 18px rgba(0,0,0,.16);
+    }
+    .cabeca-ferramenta .quad svg{width:52px;height:52px;fill:currentColor;stroke:none}
+    .chamada-vem-ai{
+      font-family:Arial,Helvetica,sans-serif;font-weight:800;font-size:1.05rem;
+      letter-spacing:.05em;text-transform:uppercase;
+    }
+    /* A tela real futura da ferramenta (item 36): interface no padrão
+       final, campos desabilitados até o motor ser liberado. */
+    .tela{
+      border:1px solid #d8d0b4;border-radius:14px;overflow:hidden;background:#fff;
+      box-shadow:0 10px 30px rgba(10,31,61,.10);margin:1.2rem 0;
+    }
+    .tela .tela-topo{padding:.85rem 1.1rem;color:#fff;font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:1rem}
+    .tela .tela-corpo{padding:1.1rem}
+    .tela label{display:block;font-family:Arial,Helvetica,sans-serif;font-size:.88rem;font-weight:700;color:var(--marinho);margin:.8rem 0 .3rem}
+    .tela label:first-child{margin-top:0}
+    .tela input,.tela select{
+      width:100%;padding:.6rem .7rem;border:1px solid #cfc8ab;border-radius:8px;
+      background:#f7f5ef;color:#8a8570;font-size:.98rem;box-sizing:border-box;
+    }
+    .tela .tela-botao{
+      margin-top:1.1rem;width:100%;padding:.75rem;border:0;border-radius:8px;color:#fff;
+      font-family:Arial,Helvetica,sans-serif;font-weight:800;font-size:1rem;opacity:.55;cursor:not-allowed;
+    }
+    .tela .tela-resultado{
+      margin-top:1.1rem;border:1px dashed #cbbd8a;border-radius:8px;background:#fdfaf0;
+      padding:.9rem 1rem;font-family:Arial,Helvetica,sans-serif;font-size:.93rem;line-height:1.55;color:var(--texto-suave);
+    }
+    .fundador{
+      border-radius:12px;padding:1.2rem 1.3rem;margin:1.6rem 0;color:#fff;
+      font-family:Arial,Helvetica,sans-serif;
+    }
+    .fundador h2{color:#fff;margin:0 0 .5rem;font-size:1.3rem}
+    .fundador p{font-size:.98rem;line-height:1.6}
+    .fundador label{display:block;font-size:.88rem;font-weight:700;margin:.8rem 0 .3rem}
+    .fundador input{
+      width:100%;padding:.62rem .7rem;border:0;border-radius:8px;font-size:1rem;box-sizing:border-box;
+    }
+    .fundador button{
+      margin-top:1rem;width:100%;padding:.8rem;border:0;border-radius:8px;cursor:pointer;
+      background:#fff;font-weight:800;font-size:1rem;
+    }
+    .fundador .lgpd{font-size:.8rem;opacity:.85;margin-top:.8rem}
+    .fundador .confirmacao{
+      display:none;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);
+      border-radius:8px;padding:.9rem 1rem;margin-top:1rem;font-size:.95rem;line-height:1.6;
+    }
+    .compartilhar{display:flex;gap:.6rem;flex-wrap:wrap;margin:1.2rem 0}
+    .compartilhar a,.compartilhar button{
+      font-family:Arial,Helvetica,sans-serif;font-size:.9rem;font-weight:700;cursor:pointer;
+      border:1px solid #d8d0b4;background:#fff;color:var(--marinho);border-radius:999px;padding:.5rem 1rem;text-decoration:none;
+    }
+    .grade-relacionados{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.1rem}
+  </style>
+  <article class="servico">
+    <p class="rotulo">Serviço do portal · Pré-lançamento</p>
+    <div class="cabeca-ferramenta">
+      <span class="quad" style={`background:linear-gradient(165deg,color-mix(in srgb,${visual.cor} 74%,#fff) 0%,${visual.cor} 52%,color-mix(in srgb,${visual.cor} 64%,#000) 100%)`} aria-hidden="true">
+        <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+      </span>
+      <div>
+        <p class="chamada-vem-ai" style={`color:${visual.cor}`}>Vem aí — fique atento, logo mais</p>
+        <h1 style="margin:.2rem 0 0">{servico.pergunta}</h1>
+      </div>
+    </div>
+    <p class="linha-fina">{servico.descricao}</p>
+
+    <h2>É assim que a ferramenta vai funcionar</h2>
+    <p>Esta é a tela da ferramenta, já no desenho final. Quando o motor de cálculo for liberado, ele entra por trás desta mesma tela — o endereço e a cara não mudam.</p>
+    <div class="tela" aria-label={`Tela futura da ferramenta ${servico.nome}`}>
+      <div class="tela-topo" style={`background:${visual.cor}`}>{servico.nome}</div>
+      <div class="tela-corpo">
+        {camposTela.map((d) => (
+          <>
+            <label>{d}</label>
+            <input type="text" placeholder="Você vai informar aqui" disabled />
+          </>
+        ))}
+        <button class="tela-botao" style={`background:${visual.cor}`} type="button" disabled>Calcular</button>
+        <div class="tela-resultado">
+          O resultado aparece aqui, item a item, com a explicação de cada valor — para você conferir o seu acerto com a empresa.
+        </div>
+      </div>
+    </div>
+
+    {servico.slug === 'comparador-demissao' && (
+      <>
+        <h2>As três saídas, lado a lado</h2>
+        <p>Esta ferramenta vai comparar os três caminhos de saída do emprego. O cenário do <strong>acordo de saída</strong> (art. 484-A da CLT) entra como extensão desta mesma ferramenta — a simulação do acordo usa as regras desse artigo (metade do aviso prévio indenizado, multa de 20% do FGTS e saque de até 80% do saldo), sempre como estimativa e com os avisos da página. Nenhum cálculo é executado antes da validação das regras pela revisão jurídica do portal.</p>
+        <div class="grade-relacionados">
+          <div class="tela" style="margin:0"><div class="tela-corpo"><strong>Dispensa sem justa causa</strong><p style="margin-top:.4rem">O cenário de referência: é contra ele que os outros dois são comparados, verba a verba.</p></div></div>
+          <div class="tela" style="margin:0"><div class="tela-corpo"><strong>Pedido de demissão</strong><p style="margin-top:.4rem">A saída por iniciativa do empregado — e o que muda em relação à dispensa.</p></div></div>
+          <div class="tela" style="margin:0"><div class="tela-corpo"><strong>Acordo de saída (art. 484-A)</strong><p style="margin-top:.4rem">A saída combinada entre empregado e empresa, com as regras próprias do artigo.</p></div></div>
+        </div>
+        <p style="margin-top:1rem">Enquanto o comparador é validado, a <a href="/servicos/calculadora-de-rescisao/">calculadora de rescisão</a> reúne os dados do seu desligamento.</p>
+      </>
+    )}
+
+    {servico.slug === 'raio-x-da-demissao' && (
+      <>
+        <h2>Extensão em preparação: rescisão linha a linha</h2>
+        <p>O Raio-X vai ganhar uma visão <strong>linha a linha</strong> da rescisão: você digita os valores do seu desligamento e a ferramenta mostra cada verba em uma linha, com a explicação ao lado. O cálculo roda <strong>100% no seu aparelho</strong> — nenhum valor digitado é enviado ou armazenado pelo portal. A extensão só entra no ar depois da validação das regras pela revisão jurídica do portal.</p>
+      </>
+    )}
+
+    {servico.slug === 'consulta-de-prazos' && (
+      <>
+        <h2>Em preparação: lembretes de prazo por e-mail</h2>
+        <p>Você vai poder cadastrar a data do seu desligamento e receber, por e-mail, os lembretes dos prazos que correm a partir dela — sempre com o seu consentimento e só para essa finalidade. O recurso depende da rota de e-mail do portal, que está em implantação; até lá, o cadastro de membro fundador desta página é o caminho para ser avisado do lançamento.</p>
+      </>
+    )}
+
+    <h2>O que o serviço vai entregar</h2>
+    <ul>{servico.entrega.map((e) => <li>{e}</li>)}</ul>
+
+    <h2>Dados que você vai precisar</h2>
+    <ul>{servico.dadosNecessarios.map((d) => <li>{d}</li>)}</ul>
+
+    <section class="fundador" style={`background:${visual.cor}`} aria-label="Cadastro de membro fundador">
+      <h2>Seja membro fundador desta ferramenta</h2>
+      <p><strong>Benefício garantido de membro fundador:</strong> {BENEFICIO_FUNDADOR}</p>
+      <form id="form-fundador">
+        <label for="fund-nome">Seu nome</label>
+        <input id="fund-nome" name="nome" type="text" required autocomplete="name" placeholder="Nome e sobrenome" />
+        <label for="fund-email">Seu e-mail</label>
+        <input id="fund-email" name="email" type="email" required autocomplete="email" placeholder="voce@exemplo.com.br" />
+        <button type="submit" style={`color:${visual.cor}`}>Quero ser membro fundador</button>
+        <p class="lgpd">Usamos o seu nome e o seu e-mail só para confirmar este cadastro, avisar do lançamento desta ferramenta e ativar o seu benefício de fundador. Sem spam e sem repassar os seus dados a terceiros.</p>
+        <div class="confirmacao" id="fund-confirmacao" role="status"></div>
+      </form>
+    </section>
+
+    <h2>Compartilhe com quem precisa</h2>
+    <div class="compartilhar">
+      <a href={`https://wa.me/?text=${encodeURIComponent(`${servico.nome} — vem aí no portal A Hora da Lei. Cadastre-se como membro fundador: https://www.ahoradodireito.com.br/servicos/${servico.slug}/`)}`} target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+      <button type="button" id="btn-copiar-link">Copiar o link desta ferramenta</button>
+    </div>
+
+    <h2>Perguntas frequentes</h2>
+    {servico.faq.map((f) => (
+      <>
+        <h3 style="color:var(--marinho);font-size:1.1rem;margin:1.1rem 0 .4rem">{f.pergunta}</h3>
+        <p>{f.resposta}</p>
+      </>
+    ))}
+
+    {relacionados.length > 0 && (
+      <>
+        <h2>Conteúdos relacionados</h2>
+        <div class="grade-relacionados">
+          {relacionados.map((item) => <CardConteudo item={item} />)}
+        </div>
+      </>
+    )}
+
+    <NewsletterBox />
+  </article>
+  <script define:vars={{ nomeFerramenta: servico.nome, beneficio: BENEFICIO_FUNDADOR, assunto: assuntoCadastro }}>
+    const form = document.getElementById('form-fundador');
+    form?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const nome = document.getElementById('fund-nome').value.trim();
+      const email = document.getElementById('fund-email').value.trim();
+      if (!nome || !email) return;
+      const corpo = encodeURIComponent(
+        `Cadastro de membro fundador — ${nomeFerramenta}\n\nNome: ${nome}\nE-mail: ${email}\n\nBenefício garantido: ${beneficio}\n\nQuero receber o e-mail de confirmação deste cadastro e o aviso do lançamento.`
+      );
+      window.location.href = `mailto:contato@ahoradalei.com.br?subject=${assunto}&body=${corpo}`;
+      const conf = document.getElementById('fund-confirmacao');
+      conf.style.display = 'block';
+      conf.innerHTML = `<strong>Cadastro registrado, ${nome}!</strong> O seu aplicativo de e-mail abriu com o cadastro pronto para enviar a contato@ahoradalei.com.br — é só apertar "Enviar" nele. Ao recebermos o seu envio, respondemos no seu e-mail confirmando o cadastro de membro fundador da ferramenta <strong>${nomeFerramenta}</strong>, com o benefício garantido: ${beneficio}`;
+    });
+    document.getElementById('btn-copiar-link')?.addEventListener('click', async (ev) => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        ev.currentTarget.textContent = 'Link copiado!';
+      } catch {
+        ev.currentTarget.textContent = window.location.href;
+      }
+    });
+  </script>
+</Base>

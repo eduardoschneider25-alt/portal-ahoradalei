@@ -1,0 +1,37 @@
+---
+// Rodapé de cada matéria (item 6 do backlog, ideia I20 do caderno):
+// ao fim de toda matéria, os links de todos os canais do programa.
+const canais = [
+  { rotulo: 'Instagram', href: 'https://www.instagram.com/eduschneidersp' },
+  { rotulo: 'YouTube', href: 'https://www.youtube.com/@ahoradodireito' },
+  { rotulo: 'TikTok', href: 'https://www.tiktok.com/@ahoradodireito' },
+  { rotulo: 'Facebook', href: 'https://www.facebook.com/ahoradodireito' },
+  { rotulo: 'Kwai', href: 'https://www.kwai.com/@ahoradodireito' },
+  { rotulo: 'X', href: 'https://x.com/ahoradodireito' },
+  { rotulo: 'Canal no WhatsApp', href: 'https://whatsapp.com/channel/0029VbELMfxEVccOQR6AEU3C' },
+];
+---
+<style>
+  .rodape-materia{
+    margin-top:2.4rem;background:#fff;border:1px solid #e3ddcb;
+    border-top:5px solid var(--dourado);border-radius:8px;
+    padding:1.4rem 1.4rem 1.2rem;text-align:center;
+    font-family:Arial,Helvetica,sans-serif;
+  }
+  .rodape-materia h3{font-size:.85rem;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--marinho);margin-bottom:1rem}
+  .rodape-materia ul{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem}
+  .rodape-materia a{display:inline-block;padding:.55rem 1rem;border-radius:999px;
+    background:var(--marinho);color:#fff;text-decoration:none;font-size:.9rem}
+  .rodape-materia a:hover{background:var(--marinho-2)}
+  .rodape-materia a.destaque{background:var(--dourado);color:var(--marinho);font-weight:700}
+</style>
+<aside class="rodape-materia" aria-label="Acompanhe o programa">
+  <h3>Acompanhe A Hora da Lei</h3>
+  <ul>
+    {canais.map((c) => (
+      <li><a class={c.rotulo === 'Canal no WhatsApp' ? 'destaque' : undefined}
+        href={c.href} target="_blank" rel="noopener">{c.rotulo}</a></li>
+    ))}
+  </ul>
+</aside>

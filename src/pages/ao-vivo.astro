@@ -1,0 +1,753 @@
+---
+// Página fixa /ao-vivo (item 13 do backlog; decisão D18 e Estudo E do
+// caderno do portal): bloco "Assista agora" visível só durante as
+// janelas da agenda ordinária; fora delas, mostra a próxima transmissão
+// com contagem regressiva. Durante a janela, o bloco tenta exibir o
+// PLAYER INCORPORADO com a transmissão ao vivo do canal oficial do
+// órgão no YouTube (embed/live_stream?channel=<ID>; IDs verificados e
+// embed testado e liberado em 2026-12-08 para STF, STJ, TST, TSE e TV
+// Justiça — ver src/lib/aoVivo.ts).
+//
+// CORREÇÃO de 2026-12-08 (bug reportado pelo Edu às 21:08 — o player do
+// TSE exibia o erro cru "Este vídeo não está disponível"): a janela da
+// agenda é só o horário ORDINÁRIO — a sessão pode terminar antes,
+// ser adiada ou nem ocorrer (feriado/recesso; ex.: 08/12 é Dia da
+// Justiça). Quando o canal não está transmitindo, o embed live_stream
+// mostra a tela de erro do YouTube. Correção definitiva: o player é
+// montado com a API de iframe do YouTube e a página CONFERE se há um
+// vídeo ao vivo de verdade (onError do player ou nenhum vídeo
+// resolvido em até 12s). Sem transmissão real, o bloco troca o player
+// por um estado próprio e claro — "Sem transmissão agora", com a
+// explicação, a próxima transmissão e o botão para o canal oficial —
+// e tenta de novo a cada 60s dentro da janela (a sessão pode começar
+// atrasada). Com transmissão real, o player roda normalmente. O botão
+// de link para o canal oficial segue como alternativa secundária.
+// Conteúdo próprio sempre em volta do player; nunca baixar,
+// re-hospedar ou retransmitir sinal.
+//
+// CORREÇÃO de 2026-12-09 (rodada 16:30 — falso negativo ao vivo): às
+// 16h31–16h35, com o STF transmitindo a Sessão Plenária (vídeo
+// 2cX2WXOtNf8, incorporação liberada) e o STJ transmitindo as Seções,
+// a página exibia "Sem transmissão agora". Causas: (1) a confirmação
+// dependia de UM único sinal (getVideoData().video_id), que o embed
+// live_stream pode não expor sem um play — agora a confirmação aceita
+// qualquer sinal real (video_id, id na getVideoUrl, estado de
+// reprodução ou duração > 0), o player tenta tocar sem som ao montar
+// e o prazo subiu para 20s; (2) com sessões simultâneas (STF e STJ às
+// 14h de quarta), a página só tentava a primeira — agora tenta a
+// próxima sessão simultânea antes de declarar ausência; (3) erro do
+// player ≠ canal fora do ar: só o erro 100 vira "sem transmissão";
+// 101/150/153 viram o estado próprio de falha de carregamento, com o
+// botão para o canal oficial (o embed live_stream aberto direto
+// respondeu Erro 153 nos dois canais no teste das 16h35). O embed
+// também passou a enviar o parâmetro origin.
+import Base from '../layouts/Base.astro';
+import NewsletterBox from '../components/NewsletterBox.astro';
+import SlotPublicidade from '../components/SlotPublicidade.astro';
+import { AGENDA_AO_VIVO, CANAIS_AO_VIVO, NOMES_DIAS } from '../lib/aoVivo';
+
+const agendaJson = JSON.stringify(AGENDA_AO_VIVO);
+const diasRotulo = (dias: number[]) =>
+  dias.map((d) => NOMES_DIAS[d]).join(' e ');
+const horaRotulo = (h: number, m: number) =>
+  `${String(h).padStart(2, '0')}h${m ? String(m).padStart(2, '0') : ''}`;
+---
+
+<Base
+  titulo="Ao vivo — sessões e julgamentos — A Hora da Lei"
+  descricao="Acompanhe as sessões e os julgamentos transmitidos ao vivo pelos tribunais e órgãos oficiais: STF, STJ, TST e TSE, com a agenda da semana e os canais oficiais."
+>
+  <style>
+    .olho{text-transform:uppercase;letter-spacing:.18em;font-size:.75rem;color:var(--dourado);font-weight:700;font-family:Arial,Helvetica,sans-serif}
+    h1{font-size:2.1rem;margin:.4rem 0 .6rem;color:var(--marinho)}
+    .linha-fina{font-size:1.08rem;color:var(--texto-suave);max-width:46rem}
+    .agora{margin:1.6rem 0;padding:1.2rem;border:2px solid var(--dourado);border-radius:12px;background:#fff}
+    .agora .selo{display:inline-block;background:#b3001b;color:#fff;font-weight:700;font-family:Arial,Helvetica,sans-serif;font-size:.8rem;border-radius:999px;padding:.3rem .8rem;letter-spacing:.08em;text-transform:uppercase}
+    .agora .selo.sem-live{background:var(--marinho)}
+    .agora .selo.falha{background:#8a6d1a}
+    .agora h2{margin:.7rem 0 .4rem;color:var(--marinho)}
+    .player{position:relative;padding-top:56.25%;margin-top:1rem}
+    .player iframe{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:8px}
+    .conectando{margin-top:.8rem;color:var(--texto-suave);font-family:Arial,Helvetica,sans-serif;font-size:.92rem}
+    .sem-live{margin-top:1rem;border:1px dashed #c9b96a;border-radius:8px;background:#fffdf4;padding:1rem 1.1rem}
+    .sem-live p{margin:.35rem 0;line-height:1.55}
+    .sem-live .quando{font-family:Arial,Helvetica,sans-serif;font-size:.95rem;color:var(--marinho)}
+    .botao{display:inline-block;margin-top:.8rem;background:var(--marinho);color:#fff;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-weight:700;border-radius:8px;padding:.7rem 1.1rem}
+    .proxima{margin:1.6rem 0;padding:1.2rem;border:1px solid #ddd3b8;border-radius:12px;background:#fff}
+    .proxima h2{color:var(--marinho);margin-bottom:.4rem}
+    .contagem{font-family:Arial,Helvetica,sans-serif;font-size:1.6rem;font-weight:700;color:var(--marinho);margin:.6rem 0}
+    table.agenda{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;margin:1rem 0 1.6rem}
+    table.agenda th,table.agenda td{padding:.7rem .9rem;text-align:left;border-bottom:1px solid #eee5cd;font-size:.98rem}
+    table.agenda th{background:var(--marinho);color:#fff;font-family:Arial,Helvetica,sans-serif;font-size:.85rem;letter-spacing:.05em;text-transform:uppercase}
+    .grade-canais{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1.1rem;margin:1rem 0 1.6rem}
+    .canal-card{background:#fff;border:1px solid #e3ddcb;border-radius:12px;overflow:hidden;text-decoration:none;color:var(--texto);display:block}
+    .canal-card:hover{border-color:var(--dourado);box-shadow:0 6px 18px rgba(10,31,61,.12)}
+    .canal-card .thumb{position:relative;padding-top:56.25%;background:var(--marinho)}
+    .canal-card .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .canal-card .thumb .sigla{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-size:2rem;font-weight:700;color:var(--dourado-claro);opacity:.35}
+    .canal-card .corpo{padding:.9rem 1rem}
+    .canal-card h3{color:var(--marinho);font-size:1.05rem;margin-bottom:.25rem}
+    .canal-card p{font-family:Arial,Helvetica,sans-serif;font-size:.85rem;color:var(--texto-suave);line-height:1.5}
+    .badge-vivo{position:absolute;top:.6rem;left:.6rem;background:#b3001b;color:#fff;font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:.72rem;letter-spacing:.08em;border-radius:999px;padding:.3rem .7rem;display:none;align-items:center;gap:.4rem;z-index:2}
+    .badge-vivo .ponto{width:8px;height:8px;border-radius:50%;background:#fff;animation:pulso 1.4s ease-in-out infinite}
+    @keyframes pulso{0%,100%{opacity:1}50%{opacity:.25}}
+    @media (prefers-reduced-motion: reduce){ .badge-vivo .ponto{animation:none} }
+    .explica{background:#fff;border:1px solid #e6dfc9;border-radius:12px;padding:1.2rem;margin:1.6rem 0}
+    .explica h2{color:var(--marinho);margin-bottom:.5rem}
+    .explica p{margin:.5rem 0;line-height:1.55}
+    [hidden]{display:none !important}
+  </style>
+
+  <p class="olho">Transmissões oficiais</p>
+  <h1>Ao vivo: sessões e julgamentos</h1>
+  <p class="linha-fina">
+    As sessões públicas dos tribunais são transmitidas ao vivo pelos canais
+    oficiais de cada órgão. Esta página reúne a agenda dessas transmissões e,
+    durante cada sessão, o acesso direto à transmissão oficial — sempre pelo
+    canal do próprio tribunal, sem retransmissão por conta do portal.
+  </p>
+
+  <!-- Bloco "Assista agora": só aparece durante uma janela da agenda.
+       Dentro dele, ou o player confirmado ao vivo, ou o estado próprio
+       "Sem transmissão agora" (nunca o erro cru do YouTube). -->
+  <section class="agora" id="bloco-agora" hidden aria-live="polite">
+    <span class="selo" id="agora-selo">Assista agora</span>
+    <h2 id="agora-titulo"></h2>
+    <p id="agora-texto"></p>
+    <div class="player" id="agora-player" hidden></div>
+    <p class="conectando" id="agora-conectando" hidden>
+      Conectando à transmissão oficial…
+    </p>
+    <div class="sem-live" id="agora-sem-live" hidden>
+      <p id="sem-live-explicacao">
+        A sessão consta na agenda ordinária do órgão, mas o canal oficial
+        não está transmitindo neste momento. A sessão pode já ter
+        terminado, ter sido adiada ou não ocorrer hoje — feriados,
+        recessos e mudanças de pauta dos tribunais alteram a programação.
+      </p>
+      <p class="quando" id="sem-live-proxima"></p>
+    </div>
+    <a class="botao" id="agora-link" href="#" target="_blank" rel="noopener" hidden>
+      Assistir no canal oficial do órgão
+    </a>
+    <!-- Fallback (RESGATE item 25): sem transmissão ao vivo, toca a
+         ÚLTIMA sessão disponível do órgão, mostrando a DATA dela. -->
+    <div class="sem-live" id="fallback-box" hidden>
+      <p class="quando" id="fallback-data"></p>
+      <div class="player" id="fallback-player"></div>
+    </div>
+  </section>
+
+  <!-- Fora do horário de live: próxima transmissão + contagem regressiva. -->
+  <section class="proxima" id="bloco-proxima">
+    <h2>Próxima transmissão</h2>
+    <p id="proxima-texto">Consultando a agenda da semana…</p>
+    <p class="contagem" id="contagem" aria-live="polite"></p>
+    <p>
+      A agenda abaixo traz os horários ordinários das sessões transmitidas.
+      Sessões extraordinárias, feriados e recessos dos tribunais podem alterar
+      a programação — a confirmação é sempre a pauta oficial de cada órgão.
+    </p>
+  </section>
+
+  <SlotPublicidade formato="superbanner" />
+
+  <h2 style="color:var(--marinho);margin-top:1.8rem">Agenda ordinária da semana</h2>
+  <table class="agenda">
+    <thead>
+      <tr><th>Órgão</th><th>Sessão</th><th>Dia</th><th>Horário</th><th>Canal oficial</th></tr>
+    </thead>
+    <tbody>
+      {AGENDA_AO_VIVO.map((t) => (
+        <tr>
+          <td><strong>{t.orgao}</strong></td>
+          <td>{t.sessao}</td>
+          <td>{diasRotulo(t.dias)}</td>
+          <td>{horaRotulo(t.hora, t.minuto)}</td>
+          <td>
+            {t.canalUrl
+              ? <a href={t.canalUrl} target="_blank" rel="noopener">Assistir no órgão</a>
+              : '—'}
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <h2 style="color:var(--marinho);margin-top:1.8rem">Canais oficiais dos tribunais</h2>
+  <p style="font-family:Arial,Helvetica,sans-serif;color:var(--texto-suave);line-height:1.6;max-width:46rem">
+    Os cartões abaixo usam as miniaturas mais recentes de cada canal oficial
+    e ganham o selo <strong>AO VIVO</strong> quando o canal está transmitindo.
+    Ao clicar, você vai ao canal do próprio órgão no YouTube.
+  </p>
+  <div class="grade-canais">
+    {CANAIS_AO_VIVO.map((c) => (
+      <a class="canal-card" href={c.canalUrl} target="_blank" rel="noopener" data-canal={c.youtubeChannelId}>
+        <span class="thumb">
+          <span class="sigla">{c.orgao}</span>
+          <span class="badge-vivo"><span class="ponto"></span>AO VIVO</span>
+        </span>
+        <span class="corpo">
+          <h3>{c.orgao}</h3>
+          <p>Canal oficial no YouTube — sessões e julgamentos transmitidos pelo órgão.</p>
+        </span>
+      </a>
+    ))}
+  </div>
+
+  <section class="explica">
+    <h2>Como funciona esta página</h2>
+    <p>
+      Os julgamentos dos tribunais são públicos e as sessões são transmitidas
+      pelos próprios órgãos — STF, STJ, TST e TSE — em seus canais oficiais e
+      pela TV Justiça. O papel desta página é organizar a agenda e apontar o
+      caminho oficial para assistir, com a cobertura do programa antes, durante
+      e depois de cada sessão nas editorias do portal.
+    </p>
+    <p>
+      Quando uma transmissão está no ar, o bloco "Assista agora" aparece no
+      topo desta página com o vídeo oficial incorporado ou, quando o órgão não
+      permite a incorporação, com o botão que leva direto ao canal oficial.
+      Se a sessão constar na agenda mas o canal não estiver transmitindo —
+      término antecipado, adiamento, feriado ou recesso —, o bloco toca a
+      última sessão disponível daquele órgão, mostrando a data dela, e
+      indica a próxima transmissão, sem exibir telas de erro. Nenhum sinal
+      é baixado, copiado ou retransmitido pelo portal.
+    </p>
+  </section>
+
+  <NewsletterBox />
+
+  <script type="application/json" id="agenda-ao-vivo" set:html={agendaJson}></script>
+  <script>
+    const agenda = JSON.parse(document.getElementById('agenda-ao-vivo').textContent);
+    const blocoAgora = document.getElementById('bloco-agora');
+    const blocoProxima = document.getElementById('bloco-proxima');
+    const selo = document.getElementById('agora-selo');
+    const elTitulo = document.getElementById('agora-titulo');
+    const elTexto = document.getElementById('agora-texto');
+    const playerBox = document.getElementById('agora-player');
+    const elConectando = document.getElementById('agora-conectando');
+    const boxSemLive = document.getElementById('agora-sem-live');
+    const elSemLiveExplicacao = document.getElementById('sem-live-explicacao');
+    const elSemLiveProxima = document.getElementById('sem-live-proxima');
+    const elLink = document.getElementById('agora-link');
+    const fmtData = new Intl.DateTimeFormat('pt-BR', {
+      weekday: 'long', day: '2-digit', month: '2-digit',
+      hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo',
+    });
+
+    // Próxima ocorrência (ou ocorrência em andamento) de cada item da
+    // agenda, calculada no fuso de Brasília a partir do relógio local.
+    function ocorrencias(t, agora) {
+      const achados = [];
+      for (let delta = 0; delta < 8; delta++) {
+        const d = new Date(agora);
+        d.setDate(d.getDate() + delta);
+        if (!t.dias.includes(d.getDay())) continue;
+        const inicio = new Date(d);
+        inicio.setHours(t.hora, t.minuto, 0, 0);
+        const fim = new Date(inicio.getTime() + t.duracaoMin * 60000);
+        achados.push({ t, inicio, fim });
+      }
+      return achados;
+    }
+
+    // ---- Player com verificação de transmissão real (correção 08/12) ----
+    // Estados: 'ocioso' (fora de janela), 'verificando' (player montado,
+    // aguardando prova de vídeo ao vivo), 'ao-vivo' (vídeo confirmado),
+    // 'sem-live' (canal sem transmissão: estado próprio exibido),
+    // 'legado' (API do YouTube inacessível: mantém o iframe simples,
+    // comportamento anterior, sem esconder um player que poderia rodar).
+    let chaveJanela = null;
+    let itemJanela = null;
+    let estadoPlayer = 'ocioso';
+    let playerYT = null;
+    let montagemSeq = 0;
+    let timerVerificacao = null;
+    let timerRetentativa = null;
+    let timerWatchdog = null;
+    let proximaAtual = null;
+    // Sessões simultâneas na janela (ex.: STF e STJ, ambos às 14h de
+    // quarta): se um canal não confirmar transmissão, a página tenta o
+    // próximo ANTES de declarar "sem transmissão" (correção 09/12/2026:
+    // às 16h30 o STF e o STJ estavam ao vivo e a página, presa só ao
+    // primeiro item da agenda e a um único sinal de confirmação,
+    // exibia "Sem transmissão agora").
+    let ocorrenciasNoAr = [];
+    let tentadosJanela = new Set();
+    let motivoSemLive = 'sem-sinal';
+
+    const EXPLICACAO_SEM_SINAL =
+      'A sessão consta na agenda ordinária do órgão, mas o canal oficial ' +
+      'não está transmitindo neste momento. A sessão pode já ter ' +
+      'terminado, ter sido adiada ou não ocorrer hoje — feriados, ' +
+      'recessos e mudanças de pauta dos tribunais alteram a programação.';
+    const EXPLICACAO_FALHA_PLAYER =
+      'A transmissão não pôde ser carregada dentro desta página neste ' +
+      'momento. A sessão pode estar no ar no canal oficial do órgão — ' +
+      'use o botão abaixo para assistir direto na fonte oficial.';
+
+    function limparTimers() {
+      if (timerVerificacao) { clearInterval(timerVerificacao); timerVerificacao = null; }
+      if (timerRetentativa) { clearTimeout(timerRetentativa); timerRetentativa = null; }
+      if (timerWatchdog) { clearTimeout(timerWatchdog); timerWatchdog = null; }
+    }
+
+    function destruirPlayer() {
+      limparTimers();
+      if (playerYT) {
+        try { playerYT.destroy(); } catch (e) { /* player já removido */ }
+        playerYT = null;
+      }
+      playerBox.innerHTML = '';
+    }
+
+    function carregarApiYT(cb) {
+      if (window.YT && window.YT.Player) { cb(); return; }
+      const fila = window.__filaApiYT || (window.__filaApiYT = []);
+      fila.push(cb);
+      if (window.__apiYTInjetada) return;
+      window.__apiYTInjetada = true;
+      const anterior = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = function () {
+        if (typeof anterior === 'function') anterior();
+        const f = window.__filaApiYT || [];
+        window.__filaApiYT = [];
+        f.forEach((fn) => { try { fn(); } catch (e) { /* segue */ } });
+      };
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(tag);
+    }
+
+    function srcEmbed(item) {
+      const params =
+        'enablejsapi=1&rel=0&playsinline=1&origin=' +
+        encodeURIComponent(window.location.origin);
+      if (item.youtubeId) return `https://www.youtube.com/embed/${item.youtubeId}?${params}`;
+      if (item.youtubeChannelId) return `https://www.youtube.com/embed/live_stream?channel=${item.youtubeChannelId}&${params}`;
+      return null;
+    }
+
+    function mostrarLinkSecundario(item) {
+      if (item.canalUrl) {
+        elLink.href = item.canalUrl;
+        elLink.textContent = 'Se o vídeo não carregar, assista no canal oficial';
+        elLink.hidden = false;
+      } else {
+        elLink.hidden = true;
+      }
+    }
+
+    function confirmarAoVivo() {
+      if (estadoPlayer !== 'verificando') return;
+      estadoPlayer = 'ao-vivo';
+      if (timerVerificacao) { clearInterval(timerVerificacao); timerVerificacao = null; }
+      if (timerWatchdog) { clearTimeout(timerWatchdog); timerWatchdog = null; }
+      elConectando.hidden = true;
+      boxSemLive.hidden = true;
+      playerBox.hidden = false;
+      selo.textContent = 'Assista agora';
+      selo.classList.remove('sem-live');
+      selo.classList.remove('falha');
+      elTexto.textContent =
+        'A sessão está sendo transmitida ao vivo pelo canal oficial do órgão.';
+      mostrarLinkSecundario(itemJanela);
+    }
+
+    function mostrarSemLive() {
+      if (estadoPlayer === 'sem-live') return;
+      // Antes de declarar "sem transmissão": havendo OUTRA sessão
+      // simultânea ainda não tentada nesta janela, tenta o player dela.
+      const proximaTentativa = ocorrenciasNoAr.find(
+        (o) => !tentadosJanela.has(
+          `${o.t.orgao}|${o.t.sessao}|${o.inicio.getTime()}`,
+        ),
+      );
+      if (proximaTentativa) {
+        iniciarJanela(proximaTentativa);
+        return;
+      }
+      estadoPlayer = 'sem-live';
+      destruirPlayer();
+      playerBox.hidden = true;
+      elConectando.hidden = true;
+      boxSemLive.hidden = false;
+      elSemLiveExplicacao.textContent =
+        motivoSemLive === 'falha-player'
+          ? EXPLICACAO_FALHA_PLAYER
+          : EXPLICACAO_SEM_SINAL;
+      if (motivoSemLive === 'falha-player') {
+        selo.textContent = 'Transmissão não carregou';
+        selo.classList.remove('sem-live');
+        selo.classList.add('falha');
+      } else {
+        selo.textContent = 'Sem transmissão agora';
+        selo.classList.remove('falha');
+        selo.classList.add('sem-live');
+      }
+      elTexto.textContent =
+        motivoSemLive === 'falha-player'
+          ? 'Não foi possível carregar a transmissão dentro do portal.'
+          : 'A sessão está na agenda, mas não há transmissão ao vivo neste momento.';
+      if (itemJanela && itemJanela.canalUrl) {
+        elLink.href = itemJanela.canalUrl;
+        elLink.textContent = 'Assistir no canal oficial do órgão';
+        elLink.hidden = false;
+      } else {
+        elLink.hidden = true;
+      }
+      atualizarLinhaProximaSemLive();
+      tentarFallbackUltima();
+      // A sessão pode começar atrasada: tenta o player de novo em 60s,
+      // enquanto a janela da agenda continuar aberta.
+      timerRetentativa = setTimeout(() => {
+        if (estadoPlayer === 'sem-live' && chaveJanela && itemJanela) {
+          montarPlayer(itemJanela);
+        }
+      }, 60000);
+    }
+
+    // Fallback da última sessão (RESGATE item 25, sprint 2026-12-11):
+    // com o estado "sem transmissão" assentado, resolve no servidor a
+    // última sessão gravada do MESMO órgão e a toca aqui, com a data
+    // exibida acima do player. Falha da rota = segue só o estado
+    // próprio, sem erro cru e sem player morto.
+    const fallbackBox = document.getElementById('fallback-box');
+    const fallbackData = document.getElementById('fallback-data');
+    const fallbackPlayer = document.getElementById('fallback-player');
+    let fallbackTentadoPara = null;
+    function tentarFallbackUltima() {
+      if (!itemJanela || !itemJanela.youtubeChannelId) return;
+      const chave = itemJanela.youtubeChannelId;
+      if (fallbackTentadoPara === chave) return;
+      fallbackTentadoPara = chave;
+      fetch(`/api/ao-vivo/ultima?channel=${encodeURIComponent(chave)}`)
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error('rota indisponivel'))))
+        .then((d) => {
+          if (estadoPlayer !== 'sem-live' || !d || !d.encontrada || !d.videoId) return;
+          fallbackPlayer.innerHTML =
+            `<iframe title="Última sessão disponível" src="https://www.youtube.com/embed/${d.videoId}?rel=0&playsinline=1" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:8px"></iframe>`;
+          fallbackData.textContent =
+            `Última sessão disponível de ${itemJanela.orgao}` +
+            (d.dataTexto ? ` — ${d.dataTexto}` : '') +
+            (d.titulo ? `: ${d.titulo}` : '') + '.';
+          selo.textContent = 'Última sessão';
+          fallbackBox.hidden = false;
+        })
+        .catch(() => { /* sem fallback: fica o estado próprio */ });
+    }
+
+    function atualizarLinhaProximaSemLive() {
+      if (!proximaAtual) { elSemLiveProxima.textContent = ''; return; }
+      elSemLiveProxima.textContent =
+        `Próxima transmissão da agenda: ${proximaAtual.t.orgao} — ${proximaAtual.t.sessao}, ${fmtData.format(proximaAtual.inicio)} (horário de Brasília).`;
+    }
+
+    function montarPlayer(item) {
+      // Correção 2026-12-09 (rodada 18:30): antes do embed genérico
+      // live_stream (que respondeu Erro 153 nos canais de STF e STJ no
+      // teste das 16:35), a página resolve o VÍDEO específico ao vivo
+      // pela rota do próprio portal /api/ao-vivo/live (worker no
+      // servidor — repo/worker/_worker.js — que lê a página /live do
+      // canal e devolve o ID do vídeo em transmissão):
+      // {live:true, videoId} → incorpora o vídeo específico;
+      // {live:false} → estado "sem transmissão" direto, sem montar
+      // player morto; rota ausente/erro → cai para o fluxo live_stream
+      // já existente (sem regressão).
+      if (!item.youtubeChannelId || item.youtubeId) {
+        montarPlayerEmbed(item);
+        return;
+      }
+      const minhaMontagem = ++montagemSeq;
+      estadoPlayer = 'verificando';
+      selo.textContent = 'Assista agora';
+      selo.classList.remove('sem-live');
+      selo.classList.remove('falha');
+      elTexto.textContent =
+        'A sessão está sendo transmitida ao vivo pelo canal oficial do órgão.';
+      boxSemLive.hidden = true;
+      elLink.hidden = true;
+      playerBox.hidden = true;
+      elConectando.hidden = false;
+      const ctrl = new AbortController();
+      const timeout = setTimeout(() => ctrl.abort(), 8000);
+      fetch(
+        `/api/ao-vivo/live?channel=${encodeURIComponent(item.youtubeChannelId)}`,
+        { signal: ctrl.signal },
+      )
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error('rota indisponivel'))))
+        .then((d) => {
+          clearTimeout(timeout);
+          if (minhaMontagem !== montagemSeq) return;
+          if (d && d.live && d.videoId) {
+            montarPlayerEmbed({ ...item, youtubeId: d.videoId });
+          } else if (d && d.live === false && !d.erro) {
+            motivoSemLive = 'sem-sinal';
+            mostrarSemLive();
+          } else {
+            montarPlayerEmbed(item);
+          }
+        })
+        .catch(() => {
+          clearTimeout(timeout);
+          if (minhaMontagem !== montagemSeq) return;
+          montarPlayerEmbed(item);
+        });
+    }
+
+    function montarPlayerEmbed(item) {
+      const src = srcEmbed(item);
+      if (!src) {
+        // Sem canal verificado: caminho só-link (comportamento original).
+        estadoPlayer = 'sem-live';
+        playerBox.hidden = true;
+        elConectando.hidden = true;
+        boxSemLive.hidden = true;
+        selo.textContent = 'Assista agora';
+        selo.classList.remove('sem-live');
+        elTexto.textContent =
+          'A sessão está sendo transmitida ao vivo pelo canal oficial do órgão.';
+        if (item.canalUrl) {
+          elLink.href = item.canalUrl;
+          elLink.textContent = 'Assistir no canal oficial do órgão';
+          elLink.hidden = false;
+        } else {
+          elLink.hidden = true;
+        }
+        return;
+      }
+      destruirPlayer();
+      estadoPlayer = 'verificando';
+      const minhaMontagem = ++montagemSeq;
+      selo.textContent = 'Assista agora';
+      selo.classList.remove('sem-live');
+      elTexto.textContent =
+        'A sessão está sendo transmitida ao vivo pelo canal oficial do órgão.';
+      boxSemLive.hidden = true;
+      elLink.hidden = true;
+      playerBox.hidden = false;
+      elConectando.hidden = false;
+
+      const iframe = document.createElement('iframe');
+      iframe.id = 'agora-iframe';
+      iframe.title = 'Transmissão oficial ao vivo';
+      iframe.allow = 'accelerometer; autoplay; encrypted-media; picture-in-picture';
+      iframe.allowFullscreen = true;
+      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+      iframe.src = src;
+      playerBox.appendChild(iframe);
+
+      // Se a API do YouTube não carregar (rede/bloqueio), não escondemos
+      // um player possivelmente bom: cai para o modo legado em 9s.
+      timerWatchdog = setTimeout(() => {
+        if (minhaMontagem !== montagemSeq || estadoPlayer !== 'verificando') return;
+        if (!playerYT) {
+          estadoPlayer = 'legado';
+          elConectando.hidden = true;
+          mostrarLinkSecundario(item);
+        }
+      }, 9000);
+
+      carregarApiYT(() => {
+        if (minhaMontagem !== montagemSeq || estadoPlayer !== 'verificando') return;
+        try {
+          playerYT = new YT.Player(iframe, {
+            events: {
+              onReady: () => {
+                if (minhaMontagem !== montagemSeq) return;
+                // Força a resolução da live: sem um toque de play, o
+                // embed live_stream pode nunca expor o vídeo ao vivo
+                // (foi o falso negativo de 09/12/2026: STF ao vivo e a
+                // página sem nenhum sinal em 12s). Tocar sem som é
+                // permitido pelos navegadores; o visitante ativa o
+                // som nos controles do próprio player.
+                try {
+                  if (playerYT && playerYT.mute) playerYT.mute();
+                  if (playerYT && playerYT.playVideo) playerYT.playVideo();
+                } catch (e) { /* sem play forçado, os sinais abaixo decidem */ }
+                const inicio = Date.now();
+                timerVerificacao = setInterval(() => {
+                  if (minhaMontagem !== montagemSeq || estadoPlayer !== 'verificando') {
+                    if (timerVerificacao) { clearInterval(timerVerificacao); timerVerificacao = null; }
+                    return;
+                  }
+                  // Confirmação por QUALQUER sinal real de vídeo —
+                  // não só o video_id (que o live_stream pode não
+                  // expor): id na URL do vídeo, estado de reprodução
+                  // ou duração positiva também provam transmissão.
+                  let confirmado = false;
+                  try {
+                    const vd = playerYT && playerYT.getVideoData ? playerYT.getVideoData() : null;
+                    if (vd && vd.video_id) confirmado = true;
+                  } catch (e) { /* tenta o próximo sinal */ }
+                  if (!confirmado) {
+                    try {
+                      const url = playerYT && playerYT.getVideoUrl ? playerYT.getVideoUrl() : '';
+                      const m = /[?&]v=([\w-]{6,})/.exec(url || '');
+                      if (m && m[1] !== 'live_stream') confirmado = true;
+                    } catch (e) { /* tenta o próximo sinal */ }
+                  }
+                  if (!confirmado) {
+                    try {
+                      const st = playerYT && playerYT.getPlayerState ? playerYT.getPlayerState() : -1;
+                      if (st === 1 || st === 2 || st === 3) confirmado = true;
+                    } catch (e) { /* tenta o próximo sinal */ }
+                  }
+                  if (!confirmado) {
+                    try {
+                      const dur = playerYT && playerYT.getDuration ? playerYT.getDuration() : 0;
+                      if (dur > 0) confirmado = true;
+                    } catch (e) { /* sem sinal nesta volta */ }
+                  }
+                  if (confirmado) { confirmarAoVivo(); return; }
+                  if (Date.now() - inicio > 20000) {
+                    motivoSemLive = 'sem-sinal';
+                    mostrarSemLive();
+                  }
+                }, 500);
+              },
+              onStateChange: (ev) => {
+                if (minhaMontagem !== montagemSeq) return;
+                if (window.YT && ev.data === YT.PlayerState.PLAYING) confirmarAoVivo();
+              },
+              onError: (ev) => {
+                if (minhaMontagem !== montagemSeq) return;
+                // Erro do player: NUNCA mostrar a tela crua do
+                // YouTube. 100 = vídeo inexistente (canal fora do
+                // ar) → "sem transmissão". Os demais (101/150 =
+                // incorporação desativada; 153 = configuração do
+                // player) são falha de CARREGAMENTO, não prova de
+                // canal fora do ar → estado próprio de falha, com o
+                // botão para o canal oficial em destaque.
+                const codigo = ev && typeof ev.data === 'number' ? ev.data : 0;
+                motivoSemLive = codigo === 100 ? 'sem-sinal' : 'falha-player';
+                mostrarSemLive();
+              },
+            },
+          });
+        } catch (e) {
+          // API presente mas player não anexou: modo legado.
+          if (minhaMontagem === montagemSeq && estadoPlayer === 'verificando') {
+            estadoPlayer = 'legado';
+            elConectando.hidden = true;
+            mostrarLinkSecundario(item);
+          }
+        }
+      });
+    }
+
+    function iniciarJanela(ocorrencia) {
+      chaveJanela = `${ocorrencia.t.orgao}|${ocorrencia.t.sessao}|${ocorrencia.inicio.getTime()}`;
+      tentadosJanela.add(chaveJanela);
+      motivoSemLive = 'sem-sinal';
+      itemJanela = ocorrencia.t;
+      blocoAgora.hidden = false;
+      blocoProxima.hidden = true;
+      elTitulo.textContent = `${ocorrencia.t.orgao} — ${ocorrencia.t.sessao}`;
+      montarPlayer(ocorrencia.t);
+    }
+
+    function encerrarJanela() {
+      chaveJanela = null;
+      itemJanela = null;
+      ocorrenciasNoAr = [];
+      tentadosJanela = new Set();
+      estadoPlayer = 'ocioso';
+      montagemSeq++;
+      destruirPlayer();
+      blocoAgora.hidden = true;
+      blocoProxima.hidden = false;
+    }
+
+    function atualizar() {
+      const agora = new Date();
+      const todas = agenda.flatMap((t) => ocorrencias(t, agora));
+      const noAr = todas
+        .filter((o) => agora >= o.inicio && agora < o.fim)
+        .sort((a, b) => a.inicio - b.inicio)[0];
+      const proxima = todas
+        .filter((o) => o.inicio > agora)
+        .sort((a, b) => a.inicio - b.inicio)[0];
+      proximaAtual = proxima || null;
+
+      if (noAr) {
+        ocorrenciasNoAr = todas
+          .filter((o) => agora >= o.inicio && agora < o.fim)
+          .sort((a, b) => a.inicio - b.inicio);
+        const chavesNoAr = new Set(
+          ocorrenciasNoAr.map(
+            (o) => `${o.t.orgao}|${o.t.sessao}|${o.inicio.getTime()}`,
+          ),
+        );
+        // Só (re)inicia se a janela atual não estiver entre as
+        // sessões no ar — a página pode ter migrado para uma sessão
+        // simultânea na tentativa seguinte (ver mostrarSemLive).
+        if (!chaveJanela || !chavesNoAr.has(chaveJanela)) {
+          iniciarJanela(noAr);
+        }
+        if (estadoPlayer === 'sem-live') atualizarLinhaProximaSemLive();
+        return;
+      }
+
+      if (chaveJanela) encerrarJanela();
+      if (!proxima) return;
+      document.getElementById('proxima-texto').textContent =
+        `${proxima.t.orgao} — ${proxima.t.sessao}, ${fmtData.format(proxima.inicio)} (horário de Brasília).`;
+      const restante = proxima.inicio - agora;
+      const dias = Math.floor(restante / 86400000);
+      const horas = Math.floor((restante % 86400000) / 3600000);
+      const minutos = Math.floor((restante % 3600000) / 60000);
+      const segundos = Math.floor((restante % 60000) / 1000);
+      const partes = [];
+      if (dias > 0) partes.push(`${dias}d`);
+      partes.push(
+        `${String(horas).padStart(2, '0')}h`,
+        `${String(minutos).padStart(2, '0')}min`,
+        `${String(segundos).padStart(2, '0')}s`,
+      );
+      document.getElementById('contagem').textContent =
+        `Começa em ${partes.join(' ')}`;
+    }
+
+    atualizar();
+    setInterval(atualizar, 1000);
+
+    // Cartões dos canais oficiais: miniatura da última sessão de cada
+    // canal (rota /api/ao-vivo/ultima) e selo AO VIVO quando o canal
+    // está transmitindo (rota /api/ao-vivo/live). Falha de qualquer
+    // rota = o cartão fica com a sigla do órgão, sem erro visível.
+    document.querySelectorAll('[data-canal]').forEach((cartao) => {
+      const canal = cartao.getAttribute('data-canal');
+      const thumb = cartao.querySelector('.thumb');
+      const selo = cartao.querySelector('.badge-vivo');
+      fetch('/api/ao-vivo/ultima?channel=' + encodeURIComponent(canal))
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error('x'))))
+        .then((d) => {
+          if (d && d.videoId) {
+            const img = document.createElement('img');
+            img.src = 'https://i.ytimg.com/vi/' + d.videoId + '/hqdefault.jpg';
+            img.alt = '';
+            img.loading = 'lazy';
+            thumb.appendChild(img);
+          }
+        })
+        .catch(() => {});
+      fetch('/api/ao-vivo/live?channel=' + encodeURIComponent(canal))
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error('x'))))
+        .then((d) => {
+          if (d && d.live) {
+            selo.style.display = 'inline-flex';
+            if (d.videoId) {
+              const img = document.createElement('img');
+              img.src = 'https://i.ytimg.com/vi/' + d.videoId + '/hqdefault.jpg';
+              img.alt = '';
+              thumb.appendChild(img);
+            }
+          }
+        })
+        .catch(() => {});
+    });
+  </script>
+</Base>

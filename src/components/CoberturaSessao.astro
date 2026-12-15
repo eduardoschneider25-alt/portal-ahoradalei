@@ -1,0 +1,72 @@
+---
+// Cobertura de sessão (item 15 do backlog): a matéria de uma sessão de
+// julgamento tem três tempos — ANTES (a nota explicativa é o próprio
+// corpo da matéria), DURANTE (atualizações em tempo real + placar
+// parcial visível) e DEPOIS (a matéria reescrita + o embed do VOD
+// oficial). Este componente renderiza os blocos do DURANTE e do DEPOIS
+// a partir dos campos opcionais da coleção de notícias; sem nenhum
+// campo preenchido, nada é renderizado (notícia comum não muda).
+// Regra X7: só embed OFICIAL do YouTube — nunca baixar/re-hospedar.
+interface Atualizacao { hora: string; texto: string }
+interface Props {
+  orgao?: string;
+  placar?: string;
+  atualizacoes?: Atualizacao[];
+  vodYoutubeId?: string;
+}
+const { orgao, placar, atualizacoes = [], vodYoutubeId } = Astro.props;
+const temCobertura = Boolean(orgao || placar || atualizacoes.length > 0 || vodYoutubeId);
+---
+{temCobertura && (
+  <section class="cobertura-sessao" aria-label="Cobertura da sessão">
+    <h2>Cobertura da sessão{orgao ? ` — ${orgao}` : ''}</h2>
+    {placar && (
+      <div class="placar" role="status">
+        <span class="placar-rotulo">Placar parcial</span>
+        <span class="placar-valor">{placar}</span>
+      </div>
+    )}
+    {atualizacoes.length > 0 && (
+      <ol class="atualizacoes">
+        {atualizacoes.map((a) => (
+          <li><time>{a.hora}</time><p>{a.texto}</p></li>
+        ))}
+      </ol>
+    )}
+    {vodYoutubeId && (
+      <figure class="vod">
+        <iframe
+          src={`https://www.youtube-nocookie.com/embed/${vodYoutubeId}`}
+          title="Reveja a sessão — vídeo oficial"
+          loading="lazy"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+        ></iframe>
+        <figcaption>Reveja a sessão no vídeo oficial do órgão.</figcaption>
+      </figure>
+    )}
+  </section>
+)}
+<style>
+  .cobertura-sessao{
+    background:#fff;border:1px solid #e3ddcb;border-top:5px solid var(--marinho);
+    border-radius:8px;padding:1.1rem 1.2rem;margin-top:1.6rem;
+    font-family:Arial,Helvetica,sans-serif;
+  }
+  .cobertura-sessao h2{font-size:.85rem;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--marinho);margin-bottom:.8rem}
+  .placar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:baseline;
+    background:#fdfaf0;border:1px solid #e3ddcb;border-left:6px solid var(--dourado);
+    border-radius:6px;padding:.7rem .9rem;margin-bottom:1rem}
+  .placar-rotulo{font-size:.75rem;font-weight:700;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--marinho)}
+  .placar-valor{font-size:1.05rem;font-weight:700;color:var(--texto)}
+  .atualizacoes{list-style:none;margin:0 0 .4rem;padding:0}
+  .atualizacoes li{display:flex;gap:.9rem;padding:.55rem 0;border-bottom:1px solid #efe9d6}
+  .atualizacoes li:last-child{border-bottom:0}
+  .atualizacoes time{font-weight:700;color:var(--marinho);white-space:nowrap;font-size:.92rem}
+  .atualizacoes p{margin:0;line-height:1.55;font-size:.98rem}
+  .vod{margin:.8rem 0 0}
+  .vod iframe{width:100%;aspect-ratio:16/9;height:auto;border:0;border-radius:10px}
+  .vod figcaption{font-size:.85rem;color:var(--texto-suave);margin-top:.45rem}
+</style>

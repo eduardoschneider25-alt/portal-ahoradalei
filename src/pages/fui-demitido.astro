@@ -1,0 +1,63 @@
+---
+import Base from '../layouts/Base.astro';
+import NewsletterBox from '../components/NewsletterBox.astro';
+
+const itens = [
+  'Anote a data da comunicação da demissão e quem comunicou',
+  'Guarde o aviso prévio, se recebeu um — e qualquer papel que pedirem para você assinar',
+  'Não assine nada sob pressão: peça para ler com calma e, se puder, se orientar antes',
+  'Guarde áudios, mensagens e e-mails ligados ao trabalho e à demissão',
+  'Anote nomes de testemunhas do que aconteceu',
+  'Reúna os documentos: carteira de trabalho (CTPS), holerites e o termo de rescisão, quando chegar',
+  'Confira os prazos do seu caso na consulta de prazos do portal',
+  'Veja o seguro-desemprego e os benefícios na página oficial (gov.br)',
+];
+---
+<Base titulo="Fui demitido, e agora? — A Hora da Lei" descricao="O checklist interativo do portal A Hora da Lei para o momento da demissão: documentos, prazos e cuidados — marque cada passo no seu aparelho.">
+  <style>
+    .cab h1{font-size:2.1rem;color:var(--marinho);margin-bottom:.5rem}
+    .cab p{font-family:Arial,Helvetica,sans-serif;font-size:1.02rem;line-height:1.6;color:var(--texto-suave);max-width:760px}
+    .check{background:#fff;border:1px solid #e3ddcb;border-top:5px solid var(--dourado);border-radius:12px;padding:1.2rem 1.3rem;max-width:720px;margin-top:1.3rem}
+    .check label{display:flex;gap:.7rem;align-items:flex-start;font-family:Arial,Helvetica,sans-serif;font-size:1rem;line-height:1.55;padding:.65rem .4rem;border-bottom:1px solid #f0ead6;cursor:pointer}
+    .check label:last-of-type{border-bottom:0}
+    .check input{width:22px;height:22px;flex:none;margin-top:.1rem}
+    .check .ok{font-family:Arial,Helvetica,sans-serif;font-size:.9rem;color:var(--texto-suave);margin-top:.8rem}
+    .links{font-family:Arial,Helvetica,sans-serif;line-height:1.8;margin-top:1.2rem}
+  </style>
+  <div class="cab">
+    <h1>Fui demitido, e agora?</h1>
+    <p>O checklist do primeiro momento: o que guardar, o que conferir e o que não fazer sob pressão. Marque cada item — o progresso fica salvo neste aparelho, sem enviar nada a ninguém.</p>
+  </div>
+  <div class="check" id="check-demissao">
+    {itens.map((t, i) => (
+      <label><input type="checkbox" data-item={String(i)}><span>{t}</span></label>
+    ))}
+    <p class="ok" id="check-status">0 de {itens.length} passos marcados.</p>
+  </div>
+  <div class="links">
+    <strong style="color:var(--marinho)">Os próximos passos no portal:</strong><br>
+    <a href="/servicos/raio-x-da-demissao/">Raio-X da demissão</a> — as verbas da sua saída, linha a linha · <a href="/servicos/calculadora-de-rescisao/">Calculadora de rescisão</a> · <a href="/servicos/consulta-de-prazos/">Consulta de prazos</a><br>
+    <a href="/depois-da-demissao/">Depois da demissão: os primeiros 30 dias</a> · <a href="/beneficios-do-governo/">Benefícios do governo</a> · <a href="/entenda-seu-direito/">Guia: assédio moral e rescisão indireta</a>
+  </div>
+  <NewsletterBox />
+  <script is:inline>
+    (function () {
+      var caixa = document.getElementById('check-demissao');
+      var status = document.getElementById('check-status');
+      var boxes = caixa.querySelectorAll('input[type="checkbox"]');
+      var total = boxes.length;
+      function salvar() {
+        var marcados = [];
+        boxes.forEach(function (b) { if (b.checked) marcados.push(b.getAttribute('data-item')); });
+        try { localStorage.setItem('check-demissao', JSON.stringify(marcados)); } catch (e) {}
+        status.textContent = marcados.length + ' de ' + total + ' passos marcados.' + (marcados.length === total ? ' Checklist completo — agora confira os prazos e as verbas nos serviços do portal.' : '');
+      }
+      try {
+        var salvos = JSON.parse(localStorage.getItem('check-demissao') || '[]');
+        boxes.forEach(function (b) { if (salvos.indexOf(b.getAttribute('data-item')) >= 0) b.checked = true; });
+      } catch (e) {}
+      boxes.forEach(function (b) { b.addEventListener('change', salvar); });
+      salvar();
+    })();
+  </script>
+</Base>

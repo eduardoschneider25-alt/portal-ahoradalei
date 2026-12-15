@@ -1,0 +1,56 @@
+---
+import Base from '../layouts/Base.astro';
+import NewsletterBox from '../components/NewsletterBox.astro';
+---
+<Base titulo="Histórias reais dos leitores — A Hora da Lei" descricao="Histórias reais de quem trabalha, contadas com autorização, anonimizadas e revisadas: a seção de relatos do portal A Hora da Lei.">
+  <style>
+    .cab h1{font-size:2.1rem;color:var(--marinho);margin-bottom:.5rem}
+    .cab p,.regras{font-family:Arial,Helvetica,sans-serif;font-size:1.02rem;line-height:1.65;color:var(--texto-suave);max-width:760px}
+    .regras{background:#fff;border:1px solid #e3ddcb;border-radius:10px;padding:1.1rem 1.2rem;margin-top:1.2rem;color:var(--texto)}
+    .regras li{margin-bottom:.4rem}
+    .form{background:#fff;border:1px solid #e3ddcb;border-radius:10px;padding:1.3rem;max-width:640px;margin-top:1.3rem}
+    .form label{font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:.9rem;color:var(--marinho);display:block;margin:.9rem 0 .3rem}
+    .form input,.form textarea{width:100%;padding:.65rem .7rem;border:1px solid #cfc8ab;border-radius:8px;font-size:1rem;font-family:Arial,Helvetica,sans-serif;min-height:44px}
+    .form .consente{font-family:Arial,Helvetica,sans-serif;font-size:.85rem;line-height:1.55;color:var(--texto-suave);display:flex;gap:.55rem;align-items:flex-start;margin-top:1rem;font-weight:400}
+    .form .consente input{width:20px;height:20px;min-height:20px;flex:none;margin-top:.15rem}
+    .form button{margin-top:1.1rem;background:var(--dourado);color:var(--marinho);border:0;border-radius:999px;padding:.75rem 1.3rem;font-weight:700;font-size:1rem;cursor:pointer;min-height:44px;font-family:Arial,Helvetica,sans-serif}
+  </style>
+  <div class="cab">
+    <h1>Histórias reais dos leitores</h1>
+    <p>A história de quem passou pelo problema ensina mais do que a regra sozinha. Esta seção publica relatos reais de leitores — nas condições abaixo, sem exceção.</p>
+  </div>
+  <div class="regras">
+    <strong style="color:var(--marinho)">As regras da seção</strong>
+    <ul style="margin:.6rem 0 0 1.2rem">
+      <li><strong>Autorização registrada</strong> de quem conta a história. Sem autorização, não publica.</li>
+      <li><strong>Anonimização completa</strong>: nomes, empresa, cidade e qualquer detalhe que identifique pessoas são trocados ou retirados.</li>
+      <li><strong>Revisão jurídica</strong> de cada relato antes de publicar, como todo conteúdo do portal.</li>
+      <li>Quem conta pode pedir a retirada da história a qualquer momento.</li>
+    </ul>
+  </div>
+  <form class="form" id="form-historia">
+    <label for="h-titulo">Título da sua história</label>
+    <input id="h-titulo" type="text" required placeholder="Ex.: Trabalhei 3 anos sem registro">
+    <label for="h-texto">Conte a sua história</label>
+    <textarea id="h-texto" rows="8" required placeholder="Com as suas palavras: o que aconteceu, quando, como terminou. Não inclua nomes de pessoas nem da empresa — a anonimização é feita pela redação, mas a história já nasce melhor sem eles."></textarea>
+    <label for="h-email">Seu e-mail (para confirmarmos a autorização)</label>
+    <input id="h-email" type="email" required autocomplete="email" placeholder="voce@exemplo.com.br">
+    <label class="consente">
+      <input type="checkbox" id="h-consente" required>
+      <span>Autorizo a publicação da minha história de forma anonimizada no portal e nos canais do programa A Hora da Lei, e sei que posso pedir a retirada a qualquer momento.</span>
+    </label>
+    <button type="submit">Enviar a minha história</button>
+  </form>
+  <p style="font-family:Arial,Helvetica,sans-serif;font-size:.9rem;line-height:1.6;color:var(--texto-suave);max-width:640px;margin-top:1rem">O envio abre o seu programa de e-mail com a história pronta para <strong>contato@ahoradalei.com.br</strong>. As primeiras histórias entram após a revisão — a seção estreia com os relatos aprovados.</p>
+  <NewsletterBox />
+  <script is:inline>
+    document.getElementById('form-historia').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var titulo = document.getElementById('h-titulo').value.trim();
+      var texto = document.getElementById('h-texto').value.trim();
+      var email = document.getElementById('h-email').value.trim();
+      var corpo = texto + '\n\nE-mail do autor: ' + email + '\nAutorização de publicação anonimizada: consentida no formulário.';
+      window.location.href = 'mailto:contato@ahoradalei.com.br?subject=' + encodeURIComponent('História do leitor — ' + titulo) + '&body=' + encodeURIComponent(corpo);
+    });
+  </script>
+</Base>

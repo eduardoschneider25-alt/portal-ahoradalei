@@ -1,0 +1,41 @@
+---
+import Base from '../layouts/Base.astro';
+import { AGENDA_AO_VIVO } from '../lib/aoVivo';
+
+const dias = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'];
+const pautas = [
+  { orgao: 'STF — jurisprudência e pautas', url: 'https://jurisprudencia.stf.jus.br/' },
+  { orgao: 'STJ — pesquisa de jurisprudência', url: 'https://processo.stj.jus.br/SCON/' },
+  { orgao: 'TST — pesquisa de jurisprudência', url: 'https://jurisprudencia.tst.jus.br/' },
+];
+---
+<Base titulo="Agenda de julgamentos da semana — A Hora da Lei" descricao="A agenda ordinária das sessões dos tribunais superiores e os links oficiais das pautas de julgamento, reunidos pelo portal A Hora da Lei.">
+  <style>
+    .cab h1{font-size:2.1rem;color:var(--marinho);margin-bottom:.5rem}
+    .cab p{font-family:Arial,Helvetica,sans-serif;font-size:1.02rem;line-height:1.6;color:var(--texto-suave);max-width:760px}
+    table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e3ddcb;border-radius:10px;overflow:hidden;margin:1.2rem 0;font-family:Arial,Helvetica,sans-serif}
+    th,td{padding:.7rem .8rem;border-bottom:1px solid #eee7d2;text-align:left;font-size:.95rem}
+    th{background:var(--marinho);color:#fff}
+    .oficiais{background:#fff;border:1px solid #e3ddcb;border-radius:10px;padding:1.1rem 1.2rem;font-family:Arial,Helvetica,sans-serif;line-height:1.7}
+    .nota{font-family:Arial,Helvetica,sans-serif;color:var(--texto-suave);line-height:1.65}
+  </style>
+  <div class="cab">
+    <h1>Agenda de julgamentos da semana</h1>
+    <p>A agenda ordinária das sessões dos tribunais — os dias e horários de referência de cada órgão. Sessões podem ser adiadas, canceladas ou convocadas em caráter extraordinário: a confirmação é sempre a pauta oficial do tribunal, nos links abaixo. As transmissões, quando acontecem, estão na página <a href="/ao-vivo/">Ao vivo</a>.</p>
+  </div>
+  <table>
+    <thead><tr><th>Órgão</th><th>Sessão</th><th>Dia</th><th>Horário</th></tr></thead>
+    <tbody>
+      {AGENDA_AO_VIVO.map((s) => (
+        <tr><td>{s.orgao}</td><td>{s.sessao}</td><td>{dias[s.diaSemana - 1]}</td><td>{s.horaInicio}</td></tr>
+      ))}
+    </tbody>
+  </table>
+  <div class="oficiais">
+    <strong style="color:var(--marinho)">Pautas e jurisprudência nas fontes oficiais:</strong>
+    <ul style="margin:.5rem 0 0 1.2rem">
+      {pautas.map((p) => <li><a href={p.url} target="_blank" rel="noopener">{p.orgao}</a></li>)}
+    </ul>
+  </div>
+  <p class="nota" style="margin-top:1rem">Data em destaque: em <strong>14 de dezembro de 2026</strong>, o STF retoma o julgamento das ações sobre a Emenda Constitucional 141/2026 (a do fim da escala 6×1). Pauta de julgamento não é decisão — o portal acompanha e atualiza o <a href="/dossie/escala-6x1/">dossiê do tema</a>.</p>
+</Base>

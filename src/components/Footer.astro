@@ -1,0 +1,165 @@
+---
+// Rodapé completo do portal (item 6 do backlog): canais, editorias,
+// institucionais e serviços.
+const canais = [
+  { rotulo: 'Instagram — @eduschneidersp', href: 'https://www.instagram.com/eduschneidersp' },
+  { rotulo: 'LinkedIn — Eduardo Schneider', href: 'https://www.linkedin.com/in/eduardo-schneider-811264bb' },
+  { rotulo: 'YouTube — @ahoradodireito', href: 'https://www.youtube.com/@ahoradodireito' },
+  { rotulo: 'TikTok — @ahoradodireito', href: 'https://www.tiktok.com/@ahoradodireito' },
+  { rotulo: 'Facebook — A Hora da Lei', href: 'https://www.facebook.com/ahoradodireito' },
+  { rotulo: 'Kwai — @ahoradodireito', href: 'https://www.kwai.com/@ahoradodireito' },
+  { rotulo: 'X — @ahoradodireito', href: 'https://x.com/ahoradodireito' },
+  { rotulo: 'Canal no WhatsApp', href: 'https://whatsapp.com/channel/0029VbELMfxEVccOQR6AEU3C' },
+];
+const editorias = [
+  { rotulo: 'Tribunais', href: '/tribunais/' },
+  { rotulo: 'Legislativo', href: '/legislativo/' },
+  { rotulo: 'Trabalhista', href: '/trabalhista/' },
+  { rotulo: 'Consumidor', href: '/consumidor/' },
+  { rotulo: 'Empresas', href: '/empresas/' },
+  { rotulo: 'Carreira', href: '/carreira/' },
+  { rotulo: 'Gestante', href: '/gestante/' },
+  { rotulo: 'Acidente de trabalho', href: '/acidente-de-trabalho/' },
+  { rotulo: 'Trabalho remoto', href: '/trabalho-remoto/' },
+  { rotulo: 'Estagiários e aprendizes', href: '/estagiarios-aprendizes/' },
+  { rotulo: 'Greves e negociações', href: '/greves-negociacoes/' },
+  { rotulo: 'Temporário e experiência', href: '/temporario-experiencia/' },
+  { rotulo: 'Trabalho por aplicativo', href: '/aplicativos/' },
+  { rotulo: 'Servidor público', href: '/servidor-publico/' },
+  { rotulo: 'Trabalhador rural', href: '/trabalhador-rural/' },
+  { rotulo: 'Igualdade e trabalho da mulher', href: '/igualdade-mulher/' },
+  { rotulo: 'Construção civil', href: '/construcao-civil/' },
+  { rotulo: 'Saúde mental no trabalho', href: '/saude-mental/' },
+  { rotulo: 'Trabalhador offshore', href: '/offshore/' },
+  { rotulo: 'Atletas profissionais', href: '/atletas/' },
+  { rotulo: 'Trabalhadores de frigoríficos', href: '/frigorificos/' },
+  { rotulo: 'Vigilantes e segurança', href: '/vigilantes/' },
+  { rotulo: 'Saúde e enfermagem', href: '/saude-enfermagem/' },
+  { rotulo: 'Cuidadores de idosos', href: '/cuidadores/' },
+  { rotulo: 'Família e trabalho', href: '/familia-trabalho/' },
+  { rotulo: 'Trabalhadores portuários', href: '/portuarios/' },
+  { rotulo: 'Frentistas e postos', href: '/frentistas/' },
+  { rotulo: 'Terceirizados', href: '/terceirizados/' },
+  { rotulo: 'Aeronautas e tripulantes', href: '/aeronautas/' },
+  { rotulo: 'Ferroviários e metroviários', href: '/ferroviarios/' },
+  { rotulo: 'Eletricitários e energia', href: '/eletricitarios/' },
+  { rotulo: 'Catadores e cooperativas', href: '/catadores/' },
+  { rotulo: 'Bombeiros civis e brigadistas', href: '/bombeiros-civis/' },
+  { rotulo: 'Vídeos', href: '/videos/' },
+  { rotulo: 'Podcast', href: '/podcast/' },
+  { rotulo: 'Ao vivo', href: '/ao-vivo/' },
+  { rotulo: 'Serviços', href: '/servicos/' },
+];
+const institucional = [
+  { rotulo: 'Sobre', href: '/sobre/' },
+  { rotulo: 'Contato', href: '/contato/' },
+  { rotulo: 'Privacidade', href: '/privacidade/' },
+  { rotulo: 'Anuncie', href: '/anuncie/' },
+  { rotulo: 'Imprensa', href: '/imprensa/' },
+  { rotulo: 'Republicação parceira', href: '/republicacao/' },
+];
+const guias = [
+  { rotulo: 'Entenda seu direito', href: '/entenda-seu-direito/' },
+  { rotulo: 'Dossiê: escala 6×1', href: '/dossie/escala-6x1/' },
+  { rotulo: 'Semana do tema', href: '/semana-do-tema/' },
+  { rotulo: 'Jornadas por situação', href: '/jornadas/' },
+  { rotulo: 'Direitos por profissão', href: '/direitos-por-profissao/' },
+  { rotulo: 'Mito ou verdade', href: '/mito-ou-verdade/' },
+  { rotulo: 'Glossário', href: '/glossario/' },
+  { rotulo: 'Modelos gratuitos', href: '/modelos/' },
+  { rotulo: 'Minicurso — 7 lições', href: '/minicurso/' },
+  { rotulo: 'Termômetro do trabalhador', href: '/termometro/' },
+  { rotulo: 'Notícia comentada', href: '/noticia-comentada/' },
+  { rotulo: 'Agenda de julgamentos', href: '/agenda-julgamentos/' },
+  { rotulo: 'Calendário de direitos', href: '/calendario-de-direitos/' },
+  { rotulo: 'Edição São Paulo', href: '/sao-paulo/' },
+  { rotulo: 'Quiz — Descubra seu direito', href: '/quiz/' },
+  { rotulo: 'Pergunta do leitor', href: '/pergunta-do-leitor/' },
+  { rotulo: 'Transmissões comentadas', href: '/transmissoes-comentadas/' },
+  { rotulo: 'Biblioteca de decisões', href: '/biblioteca-de-decisoes/' },
+  { rotulo: 'Mapa da ajuda gratuita (SP)', href: '/mapa-ajuda-gratuita-sp/' },
+  { rotulo: 'Benefícios do governo', href: '/beneficios-do-governo/' },
+  { rotulo: 'Como denunciar', href: '/como-denunciar/' },
+  { rotulo: 'Especial da estação', href: '/especial/' },
+  { rotulo: 'Natal e Ano-Novo', href: '/direitos-natal-ano-novo/' },
+  { rotulo: 'Tabelas do trabalhador', href: '/tabelas/' },
+  { rotulo: 'Histórias dos leitores', href: '/historias/' },
+  { rotulo: 'Kit para sindicatos', href: '/kit-sindicatos/' },
+  { rotulo: 'Canto do empregador', href: '/empregador/' },
+  { rotulo: 'Área do visitante', href: '/area-do-visitante/' },
+  { rotulo: 'Fui demitido, e agora?', href: '/fui-demitido/' },
+  { rotulo: 'Comparador CLT × PJ', href: '/comparador-clt-pj/' },
+  { rotulo: 'Perguntas frequentes', href: '/perguntas-frequentes/' },
+  { rotulo: 'Guia completo gratuito', href: '/guia-completo/' },
+  { rotulo: 'Indique o portal', href: '/indique/' },
+  { rotulo: 'Área do parceiro', href: '/parceiros/' },
+  { rotulo: 'Pauta aberta', href: '/pauta-aberta/' },
+  { rotulo: 'Encontre seu sindicato', href: '/encontre-seu-sindicato/' },
+  { rotulo: 'Linha do tempo das leis', href: '/linha-do-tempo-das-leis/' },
+  { rotulo: 'Guías en español', href: '/guias-en-espanol/' },
+  { rotulo: 'Leitura fácil', href: '/leitura-facil/' },
+  { rotulo: 'Súmulas sem juridiquês', href: '/sumulas/' },
+  { rotulo: 'Documentos do trabalhador', href: '/documentos-do-trabalhador/' },
+  { rotulo: 'Serviços oficiais em um clique', href: '/servicos-oficiais/' },
+  { rotulo: 'Depois da demissão', href: '/depois-da-demissao/' },
+  { rotulo: 'Cursos gratuitos', href: '/cursos-gratuitos/' },
+  { rotulo: 'CLT sem juridiquês', href: '/clt-sem-juridiques/' },
+  { rotulo: 'Perícia do INSS', href: '/pericia-do-inss/' },
+  { rotulo: 'Feriados e o trabalho', href: '/feriados-e-o-trabalho/' },
+  { rotulo: 'Edições regionais', href: '/edicoes-regionais/' },
+  { rotulo: 'Assistente de dúvidas', href: '/assistente-de-duvidas/' },
+  { rotulo: 'NRs em linguagem simples', href: '/nrs/' },
+  { rotulo: 'Quanto dura um processo', href: '/trabalhista/quanto-dura-um-processo/' },
+  { rotulo: 'Sua primeira audiência', href: '/trabalhista/sua-primeira-audiencia/' },
+  { rotulo: 'Erros que fazem perder direitos', href: '/trabalhista/erros-que-fazem-perder-direitos/' },
+  { rotulo: 'Para que serve o sindicato', href: '/trabalhista/para-que-serve-o-sindicato/' },
+  { rotulo: 'Como ler uma decisão judicial', href: '/tribunais/como-ler-uma-decisao/' },  { rotulo: 'Acompanhe seu processo', href: '/trabalhista/acompanhe-seu-processo/' },
+  { rotulo: 'Mapa das estabilidades', href: '/trabalhista/mapa-das-estabilidades/' },
+  { rotulo: 'Como guardar provas', href: '/trabalhista/como-guardar-provas/' },
+  { rotulo: 'Os TRTs do Brasil', href: '/tribunais/trts-do-brasil/' },
+  { rotulo: 'Aviso prévio', href: '/trabalhista/aviso-previo/' },
+  { rotulo: 'Justa causa', href: '/trabalhista/justa-causa/' },
+];
+---
+<style>
+  .moldura-rodape{
+    background:var(--marinho);color:#dbe4f0;margin-top:auto;
+    font-family:Arial,Helvetica,sans-serif;border-top:4px solid var(--dourado);
+  }
+  .moldura-rodape .grade{
+    max-width:1180px;margin:0 auto;padding:2rem 1rem 1rem;
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.6rem;
+  }
+  .moldura-rodape h3{color:#fff;font-size:.85rem;letter-spacing:.18em;
+    text-transform:uppercase;margin-bottom:.8rem}
+  .moldura-rodape ul{list-style:none}
+  .moldura-rodape li{margin-bottom:.45rem}
+  .moldura-rodape a{color:#dbe4f0;text-decoration:none;font-size:.92rem}
+  .moldura-rodape a:hover{color:#fff;text-decoration:underline}
+  .moldura-rodape .assinatura{
+    max-width:1180px;margin:0 auto;padding:1rem;border-top:1px solid #33507e;
+    font-size:.85rem;text-align:center;
+  }
+  .moldura-rodape .assinatura strong{color:#fff}
+</style>
+<footer class="moldura-rodape">
+  <div class="grade">
+    <nav aria-label="Canais do programa">
+      <h3>Siga o programa</h3>
+      <ul>{canais.map((c) => <li><a href={c.href} target="_blank" rel="noopener">{c.rotulo}</a></li>)}</ul>
+    </nav>
+    <nav aria-label="Editorias e seções">
+      <h3>Editorias</h3>
+      <ul>{editorias.map((e) => <li><a href={e.href}>{e.rotulo}</a></li>)}</ul>
+    </nav>
+    <nav aria-label="Institucional">
+      <h3>O portal</h3>
+      <ul>{institucional.map((i) => <li><a href={i.href}>{i.rotulo}</a></li>)}</ul>
+    </nav>
+    <nav aria-label="Guias e ferramentas do leitor">
+      <h3>Guias do leitor</h3>
+      <ul>{guias.map((g) => <li><a href={g.href}>{g.rotulo}</a></li>)}</ul>
+    </nav>
+  </div>
+  <p class="assinatura"><strong>A Hora da Lei</strong> — com Edu Schneider · São Paulo, Brasil</p>
+</footer>

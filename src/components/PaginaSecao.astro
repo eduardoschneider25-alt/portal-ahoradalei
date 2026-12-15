@@ -1,0 +1,44 @@
+---
+// Página de seção/editoria do portal (item 8 do backlog): título, linha
+// de apresentação, grade de cartões do conteúdo publicado e revisado e,
+// sem conteúdo, o estado vazio da seção — nenhum conteúdo é inventado.
+import Base from '../layouts/Base.astro';
+import CardConteudo, { type ConteudoHome } from './CardConteudo.astro';
+import NewsletterBox from './NewsletterBox.astro';
+
+interface Props {
+  titulo: string;
+  descricao: string;
+  itens: ConteudoHome[];
+  textoVazio: string;
+}
+const { titulo, descricao, itens, textoVazio } = Astro.props;
+---
+<Base titulo={`${titulo} — A Hora da Lei`} descricao={descricao}>
+  <style>
+    .cabecalho-secao{margin-bottom:1.6rem}
+    .cabecalho-secao h1{font-size:2.1rem;color:var(--marinho);margin-bottom:.5rem}
+    .cabecalho-secao p{
+      font-family:Arial,Helvetica,sans-serif;font-size:1.02rem;line-height:1.6;
+      color:var(--texto-suave);max-width:760px;
+    }
+    .grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1.1rem}
+    .vazio{
+      background:#fff;border:1px solid #e3ddcb;border-radius:8px;padding:1.4rem 1.3rem;
+      font-family:Arial,Helvetica,sans-serif;color:var(--texto-suave);line-height:1.65;
+    }
+  </style>
+  <div class="cabecalho-secao">
+    <h1>{titulo}</h1>
+    <p>{descricao}</p>
+  </div>
+  {itens.length > 0 ? (
+    <div class="grade">
+      {itens.map((item) => <CardConteudo item={item} />)}
+    </div>
+  ) : (
+    <p class="vazio">{textoVazio}</p>
+  )}
+  <slot name="extra" />
+  <NewsletterBox />
+</Base>

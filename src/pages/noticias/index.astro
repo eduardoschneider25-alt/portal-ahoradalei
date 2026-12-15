@@ -1,0 +1,45 @@
+---
+// Índice da seção de notícias (rotas do item 8; estrutura completa da
+// seção e lista de fontes oficiais: item 16 do backlog, decisão D13).
+// Nenhuma notícia é publicada nesta rodada: o formato da republicação
+// aguarda a confirmação do Work (pendência P1 do caderno; item 17).
+import PaginaSecao from '../../components/PaginaSecao.astro';
+import { conteudosDaColecao } from '../../lib/portal';
+import { FONTES_OFICIAIS } from '../../lib/fontes';
+
+const itens = await conteudosDaColecao('noticias', 'noticia', '/noticias/');
+const fontes = [...FONTES_OFICIAIS].sort((a, b) => a.prioridade - b.prioridade);
+---
+<PaginaSecao
+  titulo="Notícias"
+  descricao="Notícias dos tribunais e do mundo do Direito, a partir de fontes oficiais, com crédito e link para a fonte."
+  itens={itens}
+  textoVazio="Ainda não há notícias publicadas. O portal está em construção e a seção de notícias entra no ar com o lançamento."
+>
+  <section slot="extra" class="fontes" aria-labelledby="fontes-titulo">
+    <style>
+      .fontes{margin:2rem 0 0;background:#fff;border:1px solid #e3ddcb;border-radius:8px;padding:1.4rem 1.3rem}
+      .fontes h2{color:var(--marinho);font-size:1.35rem;margin-bottom:.5rem}
+      .fontes p{font-family:Arial,Helvetica,sans-serif;color:var(--texto-suave);line-height:1.6;margin-bottom:1rem}
+      .fontes ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.7rem;padding:0;margin:0}
+      .fontes li{border:1px solid #eee5cd;border-radius:8px;padding:.8rem .9rem}
+      .fontes a{color:var(--marinho);font-weight:700;text-decoration:none;font-family:Arial,Helvetica,sans-serif}
+      .fontes a:hover{text-decoration:underline}
+      .fontes .credito{display:block;margin-top:.25rem;font-family:Arial,Helvetica,sans-serif;font-size:.85rem;color:var(--texto-suave)}
+    </style>
+    <h2 id="fontes-titulo">Fontes oficiais acompanhadas</h2>
+    <p>
+      As notícias do portal nascem das salas de imprensa e dos portais
+      oficiais dos tribunais e órgãos públicos. Cada matéria publicada traz
+      o crédito da fonte e o link para o texto original.
+    </p>
+    <ul>
+      {fontes.map((f) => (
+        <li>
+          <a href={f.url} target="_blank" rel="noopener">{f.nome}</a>
+          <span class="credito">{f.credito}</span>
+        </li>
+      ))}
+    </ul>
+  </section>
+</PaginaSecao>

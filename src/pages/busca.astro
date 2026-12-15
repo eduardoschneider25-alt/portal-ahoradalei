@@ -1,0 +1,21 @@
+---
+// Busca interna gratuita com Pagefind (item 6 do backlog).
+// O índice é gerado no build (`pagefind --site dist`, script de build).
+import Base from '../layouts/Base.astro';
+---
+<Base
+  titulo="Busca — A Hora da Lei"
+  descricao="Busque notícias, artigos, vídeos, podcasts e serviços no portal A Hora da Lei."
+>
+  <link rel="stylesheet" href="/pagefind/pagefind-ui.css">
+  <h1 style="color:var(--marinho);margin-bottom:1rem">Buscar no portal</h1>
+  <div id="busca-pagefind"></div>
+  <script src="/pagefind/pagefind-ui.js" is:inline></script>
+  <script is:inline>
+    window.addEventListener('DOMContentLoaded', () => {
+      const termo = new URLSearchParams(location.search).get('q') || '';
+      const ui = new PagefindUI({ element: '#busca-pagefind', showSubResults: true });
+      if (termo) ui.triggerSearch(termo);
+    });
+  </script>
+</Base>

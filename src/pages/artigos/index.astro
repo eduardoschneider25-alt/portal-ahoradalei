@@ -1,0 +1,13 @@
+---
+// Índice da seção de artigos (item 8 do backlog).
+import PaginaSecao from '../../components/PaginaSecao.astro';
+import { conteudosDaColecao } from '../../lib/portal';
+
+const itens = await conteudosDaColecao('artigos', 'artigo', '/artigos/');
+---
+<PaginaSecao
+  titulo="Artigos"
+  descricao="Artigos que explicam direitos e deveres em linguagem clara, respondendo às dúvidas concretas de quem pesquisa."
+  itens={itens}
+  textoVazio="Ainda não há artigos publicados. O portal está em construção e os primeiros artigos chegam com o lançamento."
+/>

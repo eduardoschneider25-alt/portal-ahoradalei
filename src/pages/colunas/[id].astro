@@ -1,0 +1,37 @@
+---
+// Página de uma coluna — página completa do item 9 do backlog via
+// PaginaConteudo (compartilhar, "veja também", relacionados, mais lidas).
+import { getCollection, render } from 'astro:content';
+import PaginaConteudo from '../../components/PaginaConteudo.astro';
+import { EDITORIAS, publicados, relacionadosPara, cadeiaDoTema, maisLidasPortal } from '../../lib/portal';
+
+export async function getStaticPaths() {
+  const entradas = await getCollection('colunas', publicados);
+  return entradas.map((entrada) => ({ params: { id: entrada.id }, props: { entrada } }));
+}
+
+const { entrada } = Astro.props;
+const { Content } = await render(entrada);
+const editoriaRotulo = EDITORIAS.find((e) => e.slug === entrada.data.editoria)?.rotulo;
+const relacionados = await relacionadosPara({
+  href: `/colunas/${entrada.id}/`, editoria: entrada.data.editoria, tags: entrada.data.tags,
+});
+const cadeia = await cadeiaDoTema({
+  href: `/colunas/${entrada.id}/`, tipo: 'coluna', editoria: entrada.data.editoria, tags: entrada.data.tags,
+});
+const maisLidas = await maisLidasPortal();
+---
+<PaginaConteudo
+  titulo={entrada.data.titulo}
+  descricao={entrada.data.descricao}
+  data={entrada.data.data}
+  autor={entrada.data.colunista}
+  editoriaRotulo={editoriaRotulo ? `Coluna · ${editoriaRotulo}` : 'Coluna'}
+  editoria={entrada.data.editoria}
+  tags={entrada.data.tags}
+  relacionados={relacionados}
+  cadeia={cadeia}
+  maisLidas={maisLidas}
+>
+  <Content />
+</PaginaConteudo>

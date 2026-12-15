@@ -1,0 +1,45 @@
+---
+// Índice de autores e colunistas (item 10 do backlog; perfis que
+// ranqueiam, lição do Jusbrasil — R-A7). O autor padrão do portal, Edu
+// Schneider, tem perfil permanente; os demais autores entram a partir do
+// conteúdo publicado e revisado pelo Work.
+import Base from '../../layouts/Base.astro';
+import { perfilAutor, todosAutores, todosConteudos } from '../../lib/portal';
+
+const itens = await todosConteudos();
+const autores = todosAutores(itens);
+const edu = { nome: 'Edu Schneider', slug: 'edu-schneider', total: itens.filter((i) => i.autor === 'Edu Schneider').length };
+const lista = [edu, ...autores.filter((a) => a.slug !== edu.slug)];
+---
+<Base
+  titulo="Autores — A Hora da Lei"
+  descricao="Autores e colunistas do portal A Hora da Lei: quem escreve, apresenta e assina cada conteúdo."
+>
+  <style>
+    h1{font-size:2.1rem;color:var(--marinho);margin-bottom:.5rem}
+    .intro{font-family:Arial,Helvetica,sans-serif;font-size:1.02rem;line-height:1.6;color:var(--texto-suave);max-width:760px;margin-bottom:1.4rem}
+    .lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1.1rem}
+    .autor{background:#fff;border:1px solid #e3ddcb;border-radius:8px;padding:1.2rem}
+    .autor h2{font-size:1.2rem;margin-bottom:.4rem}
+    .autor h2 a{color:var(--marinho);text-decoration:none}
+    .autor h2 a:hover{text-decoration:underline}
+    .autor .cargo{font-family:Arial,Helvetica,sans-serif;font-size:.88rem;font-weight:700;color:var(--texto-suave);margin-bottom:.5rem}
+    .autor p{font-family:Arial,Helvetica,sans-serif;font-size:.92rem;line-height:1.55;color:var(--texto-suave)}
+    .autor .total{margin-top:.6rem;font-size:.82rem}
+  </style>
+  <h1>Autores</h1>
+  <p class="intro">Quem escreve, apresenta e assina os conteúdos do portal A Hora da Lei. Abra o perfil de um autor para ver sua apresentação, suas especialidades e tudo o que ele já publicou.</p>
+  <div class="lista">
+    {lista.map((a) => {
+      const perfil = perfilAutor(a.nome);
+      return (
+        <article class="autor">
+          <h2><a href={`/autores/${a.slug}/`}>{a.nome}</a></h2>
+          <p class="cargo">{perfil.cargo}{perfil.credencial ? ` · ${perfil.credencial}` : ''}</p>
+          <p>{perfil.bio[0]}</p>
+          <p class="total">{a.total} {a.total === 1 ? 'conteúdo publicado' : 'conteúdos publicados'} no portal.</p>
+        </article>
+      );
+    })}
+  </div>
+</Base>

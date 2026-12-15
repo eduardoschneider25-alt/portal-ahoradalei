@@ -1,0 +1,14 @@
+---
+// Índice do Áudio do Dia (item 8 do backlog): o áudio diário do programa,
+// publicado no canal do WhatsApp e arquivado aqui (decisão D11).
+import PaginaSecao from '../../components/PaginaSecao.astro';
+import { conteudosDaColecao } from '../../lib/portal';
+
+const itens = await conteudosDaColecao('audios', 'audio', '/audio-do-dia/');
+---
+<PaginaSecao
+  titulo="Áudio do Dia"
+  descricao="O áudio diário do programa A Hora da Lei: um tema de Direito por dia, em poucos minutos, para começar o dia informado."
+  itens={itens}
+  textoVazio="Ainda não há áudios publicados nesta seção. O áudio do dia entra aqui a cada nova edição."
+/>

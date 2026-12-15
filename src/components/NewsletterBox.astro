@@ -1,0 +1,47 @@
+---
+// Caixa de newsletter da home e das matérias (itens 7 e 28 do backlog).
+// A coleta de e-mails liga na beehiiv no item 28; até lá, a conversão
+// ativa é o canal do WhatsApp e o campo fica identificado como cadastro
+// do lançamento — nenhum e-mail é enviado a serviço algum nesta etapa.
+---
+<style>
+  .news{
+    background:var(--marinho);color:#fff;border-radius:10px;padding:1.8rem 1.6rem;
+    border-top:5px solid var(--dourado);margin:2rem 0;
+  }
+  .news h2{font-size:1.4rem;margin-bottom:.6rem}
+  .news p{font-family:Arial,Helvetica,sans-serif;line-height:1.6;color:#dbe4f0;font-size:.98rem}
+  .news form{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem}
+  .news input{
+    flex:1;min-width:220px;padding:.7rem .9rem;border-radius:8px;border:1px solid #33507e;
+    font-size:1rem;color:var(--texto);
+  }
+  .news button{
+    padding:.7rem 1.2rem;border-radius:8px;border:0;cursor:pointer;
+    background:var(--dourado);color:var(--marinho);font-weight:700;font-size:1rem;
+  }
+  .news .aviso-form{font-size:.85rem;margin-top:.8rem;color:var(--dourado-claro)}
+  .news a{color:var(--dourado-claro);font-weight:700}
+</style>
+<section class="news" id="newsletter" aria-label="Newsletter do portal">
+  <h2>Receba o A Hora da Lei</h2>
+  <p>Notícias dos tribunais, vídeos, podcasts e artigos sobre Direito — com foco em Direito do Trabalho — direto no seu e-mail e no canal do WhatsApp do programa.</p>
+  <form data-newsletter>
+    <input type="email" name="email" required placeholder="Seu melhor e-mail" aria-label="Seu e-mail para a newsletter">
+    <button type="submit">Quero receber</button>
+  </form>
+  <p class="aviso-form" data-newsletter-aviso hidden></p>
+  <p style="margin-top:.9rem">Prefere o WhatsApp? <a href="https://whatsapp.com/channel/0029VbELMfxEVccOQR6AEU3C" target="_blank" rel="noopener">Entre para o canal do programa</a>.</p>
+  <script is:inline>
+    document.querySelectorAll('form[data-newsletter]').forEach((f) => {
+      f.addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const aviso = f.parentElement.querySelector('[data-newsletter-aviso]');
+        if (aviso) {
+          aviso.hidden = false;
+          aviso.textContent = 'Cadastro anotado nesta página. A newsletter por e-mail entra no ar junto com o lançamento do portal; até lá, acompanhe pelo canal no WhatsApp.';
+        }
+      });
+    });
+  </script>
+</section>

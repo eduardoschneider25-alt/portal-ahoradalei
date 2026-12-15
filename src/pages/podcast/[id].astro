@@ -1,0 +1,43 @@
+---
+// Página de um episódio do podcast — página completa do item 9 do
+// backlog via PaginaConteudo (compartilhar, "veja também", relacionados,
+// mais lidas e newsletter).
+import { getCollection, render } from 'astro:content';
+import PaginaConteudo from '../../components/PaginaConteudo.astro';
+import { EDITORIAS, publicados, relacionadosPara, cadeiaDoTema, maisLidasPortal } from '../../lib/portal';
+
+export async function getStaticPaths() {
+  const entradas = await getCollection('podcasts', publicados);
+  return entradas.map((entrada) => ({ params: { id: entrada.id }, props: { entrada } }));
+}
+
+const { entrada } = Astro.props;
+const { Content } = await render(entrada);
+const editoriaRotulo = EDITORIAS.find((e) => e.slug === entrada.data.editoria)?.rotulo;
+const relacionados = await relacionadosPara({
+  href: `/podcast/${entrada.id}/`, editoria: entrada.data.editoria, tags: entrada.data.tags,
+});
+const cadeia = await cadeiaDoTema({
+  href: `/podcast/${entrada.id}/`, tipo: 'podcast', editoria: entrada.data.editoria, tags: entrada.data.tags,
+});
+const maisLidas = await maisLidasPortal();
+---
+<PaginaConteudo
+  titulo={entrada.data.titulo}
+  descricao={entrada.data.descricao}
+  data={entrada.data.data}
+  autor={entrada.data.autor}
+  editoriaRotulo={`Podcast · Episódio ${entrada.data.episodio}${editoriaRotulo ? ` · ${editoriaRotulo}` : ''}`}
+  editoria={entrada.data.editoria}
+  tags={entrada.data.tags}
+  relacionados={relacionados}
+  cadeia={cadeia}
+  maisLidas={maisLidas}
+>
+  {entrada.data.audioUrl && (
+    <p slot="antes-do-corpo" style="margin-bottom:1.2rem">
+      <audio controls preload="metadata" src={entrada.data.audioUrl} style="width:100%"></audio>
+    </p>
+  )}
+  <Content />
+</PaginaConteudo>

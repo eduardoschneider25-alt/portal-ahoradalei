@@ -1,0 +1,48 @@
+---
+import Base from '../layouts/Base.astro';
+import NewsletterBox from '../components/NewsletterBox.astro';
+---
+<Base titulo="Guia completo gratuito — A Hora da Lei" descricao="O guia completo do portal A Hora da Lei: a compilação dos guias do programa em um só material, gratuito para membros fundadores.">
+  <style>
+    .cab h1{font-size:2.1rem;color:var(--marinho);margin-bottom:.5rem}
+    .cab p{font-family:Arial,Helvetica,sans-serif;font-size:1.02rem;line-height:1.6;color:var(--texto-suave);max-width:760px}
+    .inclui{background:#fff;border:1px solid #e3ddcb;border-radius:10px;padding:1.1rem 1.2rem;font-family:Arial,Helvetica,sans-serif;line-height:1.7;max-width:640px;margin-top:1.2rem}
+    .form{background:#fff;border:1px solid #e3ddcb;border-radius:10px;padding:1.3rem;max-width:640px;margin-top:1.2rem}
+    .form label{font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:.9rem;color:var(--marinho);display:block;margin:.9rem 0 .3rem}
+    .form input{width:100%;padding:.65rem .7rem;border:1px solid #cfc8ab;border-radius:8px;font-size:1rem;font-family:Arial,Helvetica,sans-serif;min-height:44px}
+    .form .lgpd{font-family:Arial,Helvetica,sans-serif;font-size:.85rem;color:var(--texto-suave);line-height:1.55;margin-top:.8rem}
+    .form button{margin-top:1rem;background:var(--dourado);color:var(--marinho);border:0;border-radius:999px;padding:.75rem 1.3rem;font-weight:700;font-size:1rem;cursor:pointer;min-height:44px;font-family:Arial,Helvetica,sans-serif}
+  </style>
+  <div class="cab">
+    <h1>Guia completo do portal — gratuito</h1>
+    <p>Os guias do programa reunidos em um material só, organizado por tema e atualizado a cada guia novo. Gratuito para quem se cadastra como membro fundador.</p>
+  </div>
+  <div class="inclui">
+    <strong style="color:var(--marinho)">O que o guia completo reúne</strong>
+    <ul style="margin:.5rem 0 0 1.2rem">
+      <li>Os guias da seção <a href="/entenda-seu-direito/">Entenda seu direito</a>, um por vídeo do programa</li>
+      <li>O <a href="/calendario-de-direitos/">calendário de direitos</a> e as datas do mês</li>
+      <li>Os caminhos dos <a href="/servicos/">serviços gratuitos</a> do portal</li>
+      <li>O <a href="/mapa-ajuda-gratuita-sp/">mapa da ajuda gratuita</a> em São Paulo</li>
+    </ul>
+    <p style="margin-top:.6rem">A compilação é montada a partir dos guias aprovados na revisão jurídica do portal e enviada aos cadastrados a cada edição. Os primeiros guias estão em revisão final — cadastre-se para receber a primeira edição.</p>
+  </div>
+  <form class="form" id="form-guia">
+    <label for="g-nome">Seu nome</label>
+    <input id="g-nome" type="text" required autocomplete="name" placeholder="Seu nome">
+    <label for="g-email">Seu e-mail</label>
+    <input id="g-email" type="email" required autocomplete="email" placeholder="voce@exemplo.com.br">
+    <p class="lgpd">Usamos o seu nome e o seu e-mail só para enviar o guia completo e os avisos dos serviços do portal. Sem spam e sem repassar os seus dados a terceiros.</p>
+    <button type="submit">Quero o guia completo gratuito</button>
+  </form>
+  <NewsletterBox />
+  <script is:inline>
+    document.getElementById('form-guia').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var nome = document.getElementById('g-nome').value.trim();
+      var email = document.getElementById('g-email').value.trim();
+      var corpo = 'Nome: ' + nome + '\nE-mail: ' + email + '\nOrigem: página do guia completo (membro fundador).';
+      window.location.href = 'mailto:contato@ahoradalei.com.br?subject=' + encodeURIComponent('Guia completo gratuito — membro fundador') + '&body=' + encodeURIComponent(corpo);
+    });
+  </script>
+</Base>

@@ -1,0 +1,19 @@
+---
+// Índice do podcast (item 8 do backlog): episódios do podcast do programa
+// A Hora da Lei, em ordem do mais recente para o mais antigo.
+import PaginaSecao from '../../components/PaginaSecao.astro';
+import { conteudosDaColecao } from '../../lib/portal';
+
+const itens = await conteudosDaColecao('podcasts', 'podcast', '/podcast/');
+---
+<PaginaSecao
+  titulo="Podcast"
+  descricao="Episódios do podcast A Hora da Lei: temas de Direito explicados em conversa, para ouvir onde e quando quiser."
+  itens={itens}
+  textoVazio="Ainda não há episódios publicados nesta seção. Os episódios do podcast entram aqui a cada nova publicação."
+>
+  <div slot="extra" style="background:#fff;border:1px solid #e3ddcb;border-radius:8px;padding:1.2rem 1.3rem;font-family:Arial,Helvetica,sans-serif;line-height:1.65;color:var(--texto-suave);margin-top:1.2rem">
+    <strong style="color:var(--marinho)">O podcast do portal está em produção.</strong>
+    Os episódios reaproveitam as narrações já aprovadas dos vídeos do programa — a mesma explicação, em áudio, para ouvir onde quiser. Enquanto os episódios não entram, os vídeos estão na seção <a href="/videos/">Vídeos</a> e no <a href="https://www.youtube.com/@ahoradalei" target="_blank" rel="noopener">canal oficial do programa no YouTube</a>.
+  </div>
+</PaginaSecao>
