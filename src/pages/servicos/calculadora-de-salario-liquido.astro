@@ -1,0 +1,449 @@
+---
+// Calculadora de Salário Líquido — página própria do serviço (Lote 2).
+// Motor em src/lib/calculadoras/salarioLiquido.ts, sobre a
+// especificação do item 20 (seção 7, casos L1–L3) e as tabelas de
+// 2026 de src/lib/calculadoras/tabelas2026.ts.
+//
+// ⚠️ A página só pode ser PUBLICADA (deploy) depois da validação
+// expressa da dupla jurídica (item 21) — em especial o critério da
+// pensão alimentícia na base do IRRF, em aberto (o motor segue o
+// desenho da rescisão; o mercado deduz a pensão da base). Motor e
+// tela prontos, aguardando o portão.
+//
+// Visual: mesmo molde "painel de bordo premium" da Calculadora de
+// Rescisão (src/styles/calculadora-premium.css, sem duplicar CSS).
+import Base from '../../layouts/Base.astro';
+import NewsletterBox from '../../components/NewsletterBox.astro';
+import CardConteudo from '../../components/CardConteudo.astro';
+import { servicoPorSlug, visualDoServico } from '../../lib/servicos';
+import { todosConteudos, slugificar } from '../../lib/portal';
+import '../../styles/calculadora-premium.css';
+
+const servico = servicoPorSlug('calculadora-de-salario-liquido')!;
+const visual = visualDoServico(servico.slug);
+
+const temas = new Set(servico.temas);
+const relacionados = (await todosConteudos())
+  .filter((i) => (i.tags ?? []).some((t) => temas.has(slugificar(t))) || i.editoria === servico.editorias[0])
+  .slice(0, 3);
+
+const TABELA_VIGENTE =
+  'Tabelas de 2026 — INSS: Portaria Interministerial MPS/MF nº 13/2026; IRRF: Lei 15.191/2025 e redução da Lei 15.270/2025';
+
+const faq = [
+  {
+    pergunta: 'Como a calculadora de salário líquido faz a conta?',
+    resposta:
+      'Primeiro ela apura o INSS pela tabela progressiva de 2026, faixa por faixa, até o teto de contribuição. Depois calcula o imposto de renda: a base é o salário menos a maior dedução entre as deduções legais (INSS mais R$ 189,59 por dependente) e o desconto simplificado mensal de R$ 607,20 — e sobre o imposto ainda incide a redução da Lei 15.270/2025, que zera o imposto de quem recebe até R$ 5.000,00. Por fim, subtrai os descontos que você informar (vale-transporte, plano de saúde, pensão e outros). O cálculo roda no seu aparelho: nenhum dado é enviado nem guardado pelo portal.',
+  },
+  {
+    pergunta: 'Por que o desconto do INSS não é uma alíquota só sobre o salário inteiro?',
+    resposta:
+      'Porque a contribuição é progressiva: cada faixa da tabela (7,5%, 9%, 12% e 14%) incide só sobre a parte do salário que cai dentro dela, e cada parcela é truncada em duas casas antes de somar, como faz a folha pelo padrão do eSocial. Por isso quem ganha R$ 12.000,00 desconta o teto de R$ 988,07 — e não 14% do salário. A calculadora mostra a soma faixa por faixa e a alíquota efetiva sobre o seu bruto.',
+  },
+  {
+    pergunta: 'O resultado substitui o meu holerite?',
+    resposta:
+      'Não. O serviço é uma estimativa para você entender e conferir o holerite; o documento oficial é o demonstrativo de pagamento da empresa. Diferenças de centavos podem vir do arredondamento da folha, e verbas variáveis (horas extras, comissões, faltas) mudam o bruto do mês — some-as ao salário antes de calcular.',
+  },
+  {
+    pergunta: 'O FGTS entra como desconto do salário líquido?',
+    resposta:
+      'Não. O depósito do FGTS (8% do salário) é pago pela empresa por fora do salário — não sai do seu bolso e não entra nesta conta. Se quiser estimar os depósitos e a multa, use a calculadora de FGTS do portal.',
+  },
+];
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({
+    '@type': 'Question',
+    name: f.pergunta,
+    acceptedAnswer: { '@type': 'Answer', text: f.resposta },
+  })),
+};
+
+const linkWhats = `https://wa.me/?text=${encodeURIComponent(`${servico.nome} — calcule o seu salário líquido no portal A Hora da Lei: https://www.ahoradodireito.com.br/servicos/${servico.slug}/`)}`;
+---
+<Base titulo={`${servico.nome} — A Hora da Lei`} descricao={servico.descricao}>
+  <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+  <style is:global>
+    @media print{
+      header,footer,.nao-imprimir{display:none !important}
+      .calc-resultado{display:block !important}
+    }
+  </style>
+  <article class="calc">
+    <div class="calc-hero">
+      <span class="marca-agua" aria-hidden="true">
+        <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+      </span>
+      <div class="calc-hero-topo">
+        <span class="quad" style={`background:linear-gradient(165deg,color-mix(in srgb,${visual.cor} 74%,#fff) 0%,${visual.cor} 52%,color-mix(in srgb,${visual.cor} 64%,#000) 100%)`} aria-hidden="true">
+          <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+        </span>
+        <div>
+          <p class="rotulo">Serviço do portal</p>
+          <h1>{servico.pergunta}</h1>
+        </div>
+      </div>
+      <p class="linha-fina">{servico.descricao}</p>
+      <div class="calc-selos" aria-label="Características do serviço">
+        <span class="calc-selo">Grátis</span>
+        <span class="calc-selo">Sem cadastro</span>
+        <span class="calc-selo">Resultado na hora</span>
+        <span class="calc-selo">Tabelas de 2026</span>
+      </div>
+      <p class="calc-precisa"><strong>Tenha em mãos:</strong> o salário bruto do holerite e os descontos que você já conhece (vale-transporte, plano, pensão). O cálculo roda no seu aparelho — nada é enviado nem guardado.</p>
+      <p class="calc-precisa"><strong>Tabela vigente em:</strong> {TABELA_VIGENTE}.</p>
+    </div>
+
+    <form id="form-salario-liquido" class="calc-form nao-imprimir">
+      <section class="calc-passo" aria-labelledby="passo1-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">1</span>
+          <h2 class="calc-passo-titulo" id="passo1-titulo" style="margin:0">Salário e dependentes</h2>
+          <span class="calc-passo-pos">Passo 1 de 2</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="s-salario">Salário bruto mensal (R$)</label>
+            <input id="s-salario" type="text" inputmode="decimal" placeholder="Ex.: 3.000,00" required />
+          </div>
+          <div>
+            <label for="s-dependentes">Dependentes para o imposto de renda</label>
+            <input id="s-dependentes" type="number" min="0" max="20" step="1" value="0" />
+          </div>
+        </div>
+        <p class="ajuda">Se o mês teve horas extras, comissões ou outros adicionais habituais, some-os ao salário bruto antes de calcular.</p>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo2-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">2</span>
+          <h2 class="calc-passo-titulo" id="passo2-titulo" style="margin:0">Outros descontos (se houver)</h2>
+          <span class="calc-passo-pos">Passo 2 de 2</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="s-vt">Vale-transporte</label>
+            <select id="s-vt">
+              <option value="">Não desconto vale-transporte</option>
+              <option value="teto">Desconto no teto de 6% do salário</option>
+              <option value="custo">Tenho um custo mensal menor que 6%</option>
+            </select>
+          </div>
+          <div>
+            <label for="s-vt-custo">Custo mensal do vale-transporte (R$)</label>
+            <input id="s-vt-custo" type="text" inputmode="decimal" placeholder="Só se escolheu a opção do custo" />
+          </div>
+        </div>
+        <p class="ajuda">Pela Lei 7.418/1985, o desconto do vale-transporte é de até 6% do salário — e nunca passa do custo do transporte: vale o menor dos dois.</p>
+        <div class="duas">
+          <div>
+            <label for="s-plano-saude">Plano de saúde descontado (R$/mês)</label>
+            <input id="s-plano-saude" type="text" inputmode="decimal" placeholder="Opcional" />
+          </div>
+          <div>
+            <label for="s-plano-odonto">Plano odontológico descontado (R$/mês)</label>
+            <input id="s-plano-odonto" type="text" inputmode="decimal" placeholder="Opcional" />
+          </div>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="s-pensao-tipo">Pensão alimentícia (se houver desconto)</label>
+            <select id="s-pensao-tipo">
+              <option value="">Não tenho desconto de pensão</option>
+              <option value="percentual">Percentual sobre o líquido (após INSS e IRRF)</option>
+              <option value="valor">Valor fixo em reais</option>
+            </select>
+          </div>
+          <div>
+            <label for="s-pensao-valor">Valor da pensão (% ou R$)</label>
+            <input id="s-pensao-valor" type="text" inputmode="decimal" placeholder="Ex.: 20 ou 500,00" />
+          </div>
+        </div>
+        <p class="ajuda">A pensão por decisão judicial ou escritura sai do líquido e também deduz da base do imposto de renda do mês (Lei 9.250/1995, art. 4º, II) — por isso o IRRF pode cair quando há pensão. Quem recebe a pensão como alimentando não entra também como dependente do mesmo título.</p>
+        <div>
+          <label for="s-outros">Outros descontos em valor (R$/mês)</label>
+          <input id="s-outros" type="text" inputmode="decimal" placeholder="Opcional — ex.: consignado, associação, adiantamento" />
+        </div>
+      </section>
+
+      <p class="aviso-simulacao"><strong>Simulação informativa.</strong> O resultado é uma estimativa com as tabelas de 2026 ({TABELA_VIGENTE}) — serve para você entender e conferir o seu holerite, mas não substitui o demonstrativo oficial da empresa nem a orientação de um profissional.</p>
+      <button class="calc-botao" type="submit">Calcular o salário líquido</button>
+      <div class="erro" id="s-erro" role="alert"></div>
+    </form>
+
+    <div class="calc-resultado" id="s-resultado" aria-live="polite">
+      <div class="calc-painel">
+        <div class="calc-painel-grade">
+          <div>
+            <span class="rotulo-liquido">Salário líquido estimado</span><span class="selo-estimativa">Estimativa</span>
+            <div class="valor-liquido" id="s-liquido"></div>
+            <div class="bruto-linha" id="s-bruto-linha"></div>
+            <div class="quando" id="s-quando"></div>
+          </div>
+          <div class="calc-grafico">
+            <span id="s-donut" role="img"></span>
+            <ul class="calc-legenda" id="s-donut-legenda"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="calc-barras" id="s-barras-descontos-bloco" hidden>
+        <p class="calc-barras-titulo">Do que são feitos os descontos</p>
+        <div class="calc-barra" id="s-barras-descontos" aria-hidden="true"></div>
+        <ul class="calc-legenda" id="s-barras-descontos-legenda"></ul>
+      </div>
+
+      <h3>Demonstrativo dos descontos</h3>
+      <table id="s-tabela-descontos"></table>
+      <div class="sinais" id="s-sinais"></div>
+      <div class="calc-acoes nao-imprimir">
+        <button class="principal" type="button" id="s-imprimir">Imprimir o resultado</button>
+        <a href={linkWhats} target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+        <button type="button" id="btn-copiar-link">Copiar o link desta ferramenta</button>
+        <button type="button" id="s-ajustar">Ajustar os dados</button>
+      </div>
+    </div>
+
+    <h2>O que o serviço entrega</h2>
+    <ul class="lista">{servico.entrega.map((e) => <li>{e}</li>)}</ul>
+
+    <h2>Documentos para conferir o salário</h2>
+    <ul class="lista">
+      <li>Holerite (demonstrativo de pagamento) do mês, com cada desconto em uma linha</li>
+      <li>Contrato de trabalho ou último reajuste, para conferir o salário bruto</li>
+      <li>Decisão ou acordo da pensão alimentícia, se houver desconto em folha</li>
+    </ul>
+
+    <h2>Perguntas frequentes</h2>
+    {faq.map((f) => (
+      <>
+        <h3 style="color:var(--marinho);font-size:1.1rem;margin:1.1rem 0 .4rem">{f.pergunta}</h3>
+        <p>{f.resposta}</p>
+      </>
+    ))}
+
+    {relacionados.length > 0 && (
+      <>
+        <h2>Conteúdos relacionados</h2>
+        <div class="grade-relacionados">
+          {relacionados.map((item) => <CardConteudo item={item} />)}
+        </div>
+      </>
+    )}
+
+    <NewsletterBox />
+  </article>
+
+  <script>
+    import { calcularSalarioLiquido } from '../../lib/calculadoras/salarioLiquido';
+
+    const fmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
+
+    function lerDinheiro(id: string): number {
+      const bruto = $(id).value.trim().replace(/\./g, '').replace(',', '.');
+      const v = Number(bruto);
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    }
+
+    function linhaHtml(l: { nome: string; valor: number; baseLegal: string; detalhe?: string }): string {
+      const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      return `<tr><td>${esc(l.nome)}<span class="detalhe">${l.detalhe ? esc(l.detalhe) : ''}</span><span class="base-legal">Base legal: ${esc(l.baseLegal)}</span></td><td class="valor">${fmt.format(l.valor)}</td></tr>`;
+    }
+
+    // ================= camada visual do resultado =================
+    // Nada aqui recalcula: só apresenta o que o motor devolveu.
+    const reduzMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const CORES_DESCONTO = ['#8ba3c2', '#a8bdd3', '#5b7ba3', '#d5dfeb', '#7d94b5', '#c3d2e4'];
+    const pctFmt = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
+
+    function animarLiquido(valor: number) {
+      const el = $('s-liquido');
+      if (reduzMovimento || !Number.isFinite(valor)) {
+        el.textContent = fmt.format(valor);
+        return;
+      }
+      const dur = 900;
+      const ini = performance.now();
+      const passo = (agora: number) => {
+        const t = Math.min(1, (agora - ini) / dur);
+        const ease = 1 - Math.pow(1 - t, 3);
+        el.textContent = fmt.format(Math.round(valor * ease * 100) / 100);
+        if (t < 1) requestAnimationFrame(passo);
+        else el.textContent = fmt.format(valor);
+      };
+      requestAnimationFrame(passo);
+    }
+
+    function montarDonut(r: { salarioBruto: number; liquido: number; totalDescontos: number; linhasDescontos: { nome: string; valor: number }[] }) {
+      const caixa = $('s-donut') as unknown as HTMLSpanElement;
+      const legenda = $('s-donut-legenda') as unknown as HTMLUListElement;
+      caixa.innerHTML = '';
+      legenda.innerHTML = '';
+      if (r.salarioBruto <= 0 || r.liquido < 0) {
+        caixa.removeAttribute('aria-label');
+        return;
+      }
+      const segmentos = [
+        { nome: 'Fica com você (líquido)', valor: r.liquido, cor: '#c9a227' },
+        ...r.linhasDescontos
+          .filter((l) => l.valor > 0)
+          .map((l, i) => ({ nome: l.nome, valor: l.valor, cor: CORES_DESCONTO[i % CORES_DESCONTO.length] })),
+      ];
+      const R = 71;
+      const C = 2 * Math.PI * R;
+      let acumulado = 0;
+      const circulos = segmentos
+        .map((s) => {
+          const fracao = s.valor / r.salarioBruto;
+          const comp = Math.max(0, fracao * C - (segmentos.length > 1 ? 2 : 0));
+          const el = `<circle cx="84" cy="84" r="${R}" fill="none" stroke="${s.cor}" stroke-width="26" stroke-dasharray="${comp.toFixed(1)} ${(C - comp).toFixed(1)}" stroke-dashoffset="${(-acumulado * C).toFixed(1)}" transform="rotate(-90 84 84)"/>`;
+          acumulado += fracao;
+          return el;
+        })
+        .join('');
+      const pctLiquido = pctFmt.format(r.liquido / r.salarioBruto);
+      caixa.innerHTML =
+        `<svg width="168" height="168" viewBox="0 0 168 168" aria-hidden="true">` +
+        `<circle cx="84" cy="84" r="${R}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="26"/>` +
+        circulos +
+        `<text x="84" y="80" text-anchor="middle" fill="#ffffff" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="700">${pctLiquido}</text>` +
+        `<text x="84" y="102" text-anchor="middle" fill="#b9c7da" font-family="Arial,Helvetica,sans-serif" font-size="11.5">do bruto é seu</text>` +
+        `</svg>`;
+      caixa.setAttribute(
+        'aria-label',
+        `Gráfico da composição do salário: de um bruto de ${fmt.format(r.salarioBruto)}, ${fmt.format(r.liquido)} (${pctLiquido}) ficam com você e ${fmt.format(r.totalDescontos)} são descontos. O detalhamento completo está na tabela abaixo.`,
+      );
+      legenda.innerHTML = segmentos
+        .map(
+          (s) =>
+            `<li><span class="ponto" style="background:${s.cor}"></span><span class="nome">${s.nome}</span><span class="val">${fmt.format(s.valor)}</span><span class="pct">${pctFmt.format(s.valor / r.salarioBruto)}</span></li>`,
+        )
+        .join('');
+    }
+
+    function montarBarras(
+      barraId: string,
+      legendaId: string,
+      blocoId: string,
+      linhas: { nome: string; valor: number }[],
+      total: number,
+      cores: string[],
+    ) {
+      const bloco = $(blocoId) as unknown as HTMLDivElement;
+      const barra = $(barraId) as unknown as HTMLDivElement;
+      const legenda = $(legendaId) as unknown as HTMLUListElement;
+      const positivas = linhas.filter((l) => l.valor > 0);
+      if (total <= 0 || positivas.length === 0) {
+        bloco.hidden = true;
+        return;
+      }
+      bloco.hidden = false;
+      barra.innerHTML = positivas
+        .map((l, i) => {
+          const cor = cores[i % cores.length];
+          const pct = Math.max(0.6, (l.valor / total) * 100);
+          return `<span style="background:${cor};width:${reduzMovimento ? pct : 0}%" data-alvo="${pct}" title="${l.nome}: ${fmt.format(l.valor)}"></span>`;
+        })
+        .join('');
+      legenda.innerHTML = positivas
+        .map(
+          (l, i) =>
+            `<li><span class="ponto" style="background:${cores[i % cores.length]}"></span><span class="nome">${l.nome}</span><span class="val">${fmt.format(l.valor)}</span><span class="pct">${pctFmt.format(l.valor / total)}</span></li>`,
+        )
+        .join('');
+      if (!reduzMovimento) {
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            barra.querySelectorAll('span').forEach((s) => {
+              (s as HTMLSpanElement).style.width = `${s.getAttribute('data-alvo')}%`;
+            });
+          }),
+        );
+      }
+    }
+
+    document.getElementById('form-salario-liquido')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const erro = $('s-erro') as unknown as HTMLDivElement;
+      erro.style.display = 'none';
+      const salario = lerDinheiro('s-salario');
+      if (salario <= 0) {
+        erro.textContent = 'Informe o salário bruto mensal para fazer a conta.';
+        erro.style.display = 'block';
+        return;
+      }
+      // vale-transporte
+      const vtSel = ($('s-vt') as unknown as HTMLSelectElement).value;
+      let valeTransporte: { usa: boolean; custoMensal?: number } | undefined;
+      if (vtSel === 'teto') valeTransporte = { usa: true };
+      if (vtSel === 'custo') {
+        const custo = lerDinheiro('s-vt-custo');
+        if (custo <= 0) {
+          erro.textContent = 'Informe o custo mensal do vale-transporte, ou escolha o desconto no teto de 6%.';
+          erro.style.display = 'block';
+          return;
+        }
+        valeTransporte = { usa: true, custoMensal: custo };
+      }
+      // pensão alimentícia (opcional)
+      const pensaoTipo = ($('s-pensao-tipo') as unknown as HTMLSelectElement).value;
+      let pensaoAlimenticia: { tipo: 'percentual' | 'valor'; valor: number } | undefined;
+      if (pensaoTipo) {
+        const brutoValor = $('s-pensao-valor').value.trim();
+        const valorPensao =
+          pensaoTipo === 'percentual'
+            ? Number(brutoValor.replace(/\./g, '').replace(',', '.'))
+            : lerDinheiro('s-pensao-valor');
+        if (!Number.isFinite(valorPensao) || valorPensao <= 0) {
+          erro.textContent = 'Informe o valor da pensão (percentual ou reais), ou escolha "Não tenho desconto de pensão".';
+          erro.style.display = 'block';
+          return;
+        }
+        pensaoAlimenticia = { tipo: pensaoTipo as 'percentual' | 'valor', valor: valorPensao };
+      }
+      const outros = lerDinheiro('s-outros');
+      const r = calcularSalarioLiquido({
+        salarioBruto: salario,
+        dependentes: Number($('s-dependentes').value) || 0,
+        valeTransporte,
+        planoSaude: lerDinheiro('s-plano-saude'),
+        planoOdontologico: lerDinheiro('s-plano-odonto'),
+        pensaoAlimenticia,
+        outrosDescontos: outros > 0 ? [{ nome: 'Outros descontos', valor: outros }] : undefined,
+      });
+      animarLiquido(r.liquido);
+      $('s-bruto-linha').innerHTML = `Salário bruto: <strong>${fmt.format(r.salarioBruto)}</strong> · Descontos: <strong>${fmt.format(r.totalDescontos)}</strong> (${r.percentualDesconto.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}% do bruto)`;
+      const agora = new Date();
+      const p2 = (n: number) => String(n).padStart(2, '0');
+      $('s-quando').textContent = `Calculado em ${p2(agora.getDate())}/${p2(agora.getMonth() + 1)}/${agora.getFullYear()} às ${p2(agora.getHours())}h${p2(agora.getMinutes())}. Tabela vigente em: Tabelas de 2026 — INSS: Portaria Interministerial MPS/MF nº 13/2026; IRRF: Lei 15.191/2025 e redução da Lei 15.270/2025.`;
+      montarDonut(r);
+      montarBarras('s-barras-descontos', 's-barras-descontos-legenda', 's-barras-descontos-bloco', r.linhasDescontos, r.totalDescontos, CORES_DESCONTO);
+      $('s-tabela-descontos').innerHTML =
+        r.linhasDescontos.map(linhaHtml).join('') +
+        `<tr class="total"><td>Total de descontos</td><td class="valor">− ${fmt.format(r.totalDescontos)}</td></tr>` +
+        `<tr class="total"><td>Salário líquido estimado</td><td class="valor">${fmt.format(r.liquido)}</td></tr>`;
+      $('s-sinais').innerHTML = r.sinais.map((s) => `<p>${s}</p>`).join('');
+      const res = $('s-resultado') as unknown as HTMLDivElement;
+      res.style.display = 'block';
+      res.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+
+    document.getElementById('s-imprimir')?.addEventListener('click', () => window.print());
+    document.getElementById('s-ajustar')?.addEventListener('click', () => {
+      document.getElementById('form-salario-liquido')?.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+    document.getElementById('btn-copiar-link')?.addEventListener('click', async (ev) => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        (ev.currentTarget as HTMLButtonElement).textContent = 'Link copiado!';
+      } catch {
+        (ev.currentTarget as HTMLButtonElement).textContent = window.location.href;
+      }
+    });
+  </script>
+</Base>

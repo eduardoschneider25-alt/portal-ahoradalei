@@ -1,0 +1,241 @@
+---
+// Página de um item da jurisprudência (Projeto 29).
+// O texto exibido é a cópia literal da fonte oficial — nunca editado.
+// Item com `liberado: false` está em auditoria (Portão de Lançamento,
+// seção 8.7 do plano): renderiza com selo de auditoria e noindex, e NÃO
+// pode ser divulgado até a dupla jurídica + o Edu aprovarem o lote.
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+
+export async function getStaticPaths() {
+  const itens = await getCollection('jurisprudencia');
+  return itens.map((item) => ({ params: { id: item.id }, props: { item } }));
+}
+
+const { item } = Astro.props;
+const d = item.data;
+const { Content } = await render(item);
+
+const dataBR = (iso?: string) => {
+  if (!iso) return '';
+  const [a, m, dia] = iso.slice(0, 10).split('-');
+  return a && m && dia ? `${dia}/${m}/${a}` : iso;
+};
+const coletadoBR = d.coletadoEm.slice(0, 10).split('-').reverse().join('/');
+const verificadoBR = d.verificacaoEm.slice(0, 10).split('-').reverse().join('/');
+const hashCurto = d.hashTexto.slice(0, 12);
+
+// Licença como declarada nos metadados do conjunto na fonte (CKAN
+// package_show de "precedentes-qualificados": license_id "cc-by",
+// license_title "Creative Commons Atribuição"). A EXIBIÇÃO é genérica —
+// "Creative Commons Atribuição", sem número de versão — por decisão do
+// CEO reconciliando a dupla (Work × Claude) na reauditoria de
+// 13/12/2026 (achado A7): fiel ao conjunto, sem atribuir versão que a
+// página da fonte não declara neste campo.
+const LICENCA_NOME = 'Creative Commons Atribuição';
+
+// Rótulos de exibição da situação (camada de apresentação — correções da
+// dupla, Claude, 13/12/2026). O campo `situacaoFonte` guarda a palavra da
+// fonte e NÃO é alterado; só muda o rótulo mostrado ao leitor:
+// - "Acórdão Publicado - RE Pendente" nunca aparece como "vigente" sozinho;
+// - "Revisado" é exibido com o selo da redação vigente.
+const rotuloSituacao = (fonte: string) => {
+  if (fonte === 'Acórdão Publicado - RE Pendente') return 'vigente — recurso extraordinário pendente no STF';
+  if (fonte === 'Revisado') return 'tese revisada — esta é a redação vigente';
+  return fonte;
+};
+const situacaoExibida = d.teseSuperada
+  ? 'tese superada pelo STF (Tema 1102)'
+  : rotuloSituacao(d.situacaoFonte);
+const ehRevisado = d.situacaoFonte === 'Revisado';
+
+// Alerta de situação DENTRO da cópia (reauditoria do Work, 13/12/2026 —
+// achado A5): quando o tema tem situação especial, o payload copiado
+// carrega uma linha de ATENÇÃO expressa logo após a linha "situação: …"
+// da citação — o alerta acompanha a operação de copiar, não fica só na
+// página. O Tema 999 (superado) tem alerta próprio, que prevalece sobre
+// o de RE pendente registrado na fonte.
+const alertaSituacao =
+  d.numeroEnunciado === 999
+    ? 'ATENÇÃO: tese superada pelo STF (Tema 1102, trânsito em julgado em 15/05/2026) — não usar como vigente.'
+    : d.situacaoFonte === 'Revisado'
+      ? 'ATENÇÃO: tese revisada — esta é a redação vigente.'
+      : d.situacaoFonte === 'Acórdão Publicado - RE Pendente'
+        ? 'ATENÇÃO: vigente com recurso extraordinário pendente no STF — confira a situação antes de protocolar.'
+        : '';
+
+// Texto pronto para a peça (Adendo 5 do plano): cabeçalho + texto literal
+// + citação/fonte completa. Montado por concatenação dos campos coletados
+// — jamais gerado ou reescrito.
+const cabecalho = [
+  `SUPERIOR TRIBUNAL DE JUSTIÇA — ${d.orgaoNome}`,
+  `Tema Repetitivo nº ${d.numeroEnunciado}`,
+  d.processoParadigma ? `Processo paradigma: ${d.processoParadigma}${d.tribunalOrigem ? ` (${d.tribunalOrigem})` : ''}` : '',
+  d.relator ? `Relator(a): Min. ${d.relator}` : '',
+].filter(Boolean).join('\n');
+
+// Citação no formato completo do Adendo 5, com os acréscimos da dupla
+// (Claude, 13/12/2026): formato "STJ, Tema Repetitivo nº X, [Seção],
+// REsp nº …, Rel. Min. …, j. …, DJe …, situação: …", a linha de consulta
+// com a data DA CÓPIA (o marcador {CONSULTADO} é preenchido no navegador,
+// no clique) e a linha de fonte com link e licença.
+const partesParadigma = (d.processoParadigma || '').split(' ').filter(Boolean);
+const paradigmaFmt = partesParadigma.length > 1
+  ? `${partesParadigma[0]} nº ${partesParadigma.slice(1).join(' ')}`
+  : (d.processoParadigma || '');
+const citacao = [
+  `STJ, Tema Repetitivo nº ${d.numeroEnunciado}, ${d.orgaoNome}` +
+    (paradigmaFmt ? `, ${paradigmaFmt}` : '') +
+    (d.relator ? `, Rel. Min. ${d.relator}` : '') +
+    (d.dataJulgamento ? `, j. ${dataBR(d.dataJulgamento)}` : '') +
+    (d.dataPublicacao ? `, DJe ${dataBR(d.dataPublicacao)}` : '') +
+    `, situação: ${situacaoExibida}.`,
+  ...(alertaSituacao ? [alertaSituacao] : []),
+  `Consultado em {CONSULTADO} em ahoradalei.com.br — confira a situação atual no site do STJ antes de protocolar.`,
+  `Fonte: ${d.fonteNome} — ${d.fonteUrl} — Licença: ${LICENCA_NOME}.`,
+].join('\n');
+
+const textoPeca = `${cabecalho}\n\nTESE FIRMADA:\n${item.body.trim()}\n\n${citacao}`;
+const payload = JSON.stringify({ textoPeca, citacao });
+const reportarUrl = `/contato/?assunto=${encodeURIComponent('Erro em jurisprudência')}&item=${encodeURIComponent(item.id)}`;
+---
+<Base
+  titulo={`${d.titulo} — Jurisprudência — A Hora da Lei`}
+  descricao={`Tese firmada do Tema Repetitivo ${d.numeroEnunciado} do STJ (${d.orgaoNome}), texto literal da fonte oficial, com proveniência e verificação de fidelidade.`}
+  noindex={!d.liberado}
+>
+  <style>
+    .jur{max-width:860px;margin:0 auto;font-family:Arial,Helvetica,sans-serif}
+    .selo-fonte{display:inline-block;background:var(--marinho);color:#fff;font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:.3rem .7rem;border-radius:999px}
+    .selo-auditoria{display:block;background:#fdf3d7;border:1px solid #d8b93b;color:#6b5510;padding:.8rem 1rem;border-radius:10px;margin:1rem 0;font-size:.95rem}
+    .selo-revisada{display:block;background:#eef3ea;border:1px solid #2c5a1e;color:#2c5a1e;padding:.8rem 1rem;border-radius:10px;margin:1rem 0;font-size:.95rem}
+    .selo-superada{display:block;background:#fdeeec;border:1px solid #8a1f1f;color:#8a1f1f;padding:.8rem 1rem;border-radius:10px;margin:1rem 0;font-size:.95rem}
+    .nota-atualidade{display:block;background:#fdf3d7;border:1px solid #d8b93b;color:#6b5510;padding:.8rem 1rem;border-radius:10px;margin:1rem 0;font-size:.95rem;line-height:1.55}
+    .cabecalho{background:#f6f2e7;border:1px solid #e3ddcb;border-radius:12px;padding:1rem 1.2rem;margin:1rem 0;line-height:1.55}
+    .cabecalho p{margin:.15rem 0}
+    .tese{font-size:1.08rem;line-height:1.7;background:#fff;border:1px solid #e3ddcb;border-left:5px solid var(--marinho);border-radius:8px;padding:1.1rem 1.3rem;white-space:pre-wrap}
+    .questao{line-height:1.65;color:var(--texto-suave)}
+    .acoes{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.1rem 0}
+    .acoes button,.acoes a{font-family:Arial,Helvetica,sans-serif;font-size:.92rem;font-weight:700;cursor:pointer;border-radius:999px;padding:.55rem 1.1rem;text-decoration:none;border:1px solid var(--marinho)}
+    .btn-copiar{background:var(--marinho);color:#fff}
+    .btn-secundario{background:#fff;color:var(--marinho)}
+    .btn-erro{background:#fff;color:#8a1f1f;border-color:#8a1f1f}
+    .feedback{font-size:.9rem;color:#1c6b32;font-weight:700;min-height:1.2em}
+    .proveniencia{background:#f6f2e7;border:1px solid #e3ddcb;border-radius:12px;padding:1rem 1.2rem;margin-top:1.4rem;font-size:.92rem;line-height:1.6}
+    .proveniencia code{font-size:.82rem;word-break:break-all}
+    .aviso{font-size:.92rem;color:var(--texto-suave);margin-top:1rem}
+    h1{color:var(--marinho);font-size:1.7rem;line-height:1.3}
+    h2{color:var(--marinho);font-size:1.15rem;margin-top:1.6rem}
+  </style>
+
+  <article class="jur">
+    <span data-pagefind-filter={`tribunal:${d.tribunal}`} hidden></span>
+    <span data-pagefind-filter="tipo:tema-repetitivo" hidden></span>
+    <span data-pagefind-filter={`situacao:${d.situacao}`} hidden></span>
+
+    <p><span class="selo-fonte">Fonte primária oficial</span></p>
+    <h1 data-pagefind-meta="title">{d.titulo}</h1>
+
+    {!d.liberado && (
+      <p class="selo-auditoria"><strong>Página em auditoria.</strong> Este item foi coletado da fonte oficial e passou na verificação técnica de fidelidade, mas ainda aguarda a auditoria da dupla jurídica e a aprovação final de publicação. Não cite a partir desta página por enquanto.</p>
+    )}
+
+    <div class="cabecalho" aria-label="Cabeçalho do julgado">
+      <p><strong>{d.tribunal} — {d.orgaoNome}</strong> ({d.orgaoJulgador})</p>
+      {d.processoParadigma && <p>Processo paradigma: <strong>{d.processoParadigma}</strong>{d.tribunalOrigem ? ` — ${d.tribunalOrigem}` : ''}</p>}
+      {d.relator && <p>Relator(a): Min. {d.relator}</p>}
+      {d.dataJulgamento && <p>Julgado em {dataBR(d.dataJulgamento)}{d.dataPublicacao ? ` · Acórdão publicado em ${dataBR(d.dataPublicacao)}` : ''}</p>}
+      <p>Situação: {situacaoExibida}</p>
+    </div>
+
+    {ehRevisado && (
+      <p class="selo-revisada"><strong>Selo:</strong> tese revisada — esta é a redação vigente</p>
+    )}
+
+    {d.teseSuperada && (
+      <p class="selo-superada"><strong>Selo: tese superada pelo STF.</strong> {d.notaAtualidade}</p>
+    )}
+
+    {d.notaAtualidade && !d.teseSuperada && (
+      <p class="nota-atualidade"><strong>Nota de atualidade (reauditoria de 13/12/2026):</strong> {d.notaAtualidade}</p>
+    )}
+
+    <div class="acoes">
+      <button type="button" class="btn-copiar" data-copiar="peca">Copiar texto para a peça</button>
+      <button type="button" class="btn-secundario" data-copiar="citacao">Copiar só a citação</button>
+      <a class="btn-erro" href={reportarUrl}>Reportar erro</a>
+    </div>
+    <p class="feedback" id="feedback-copia" role="status" aria-live="polite"></p>
+
+    <h2>Tese firmada (texto literal da fonte)</h2>
+    <div class="tese"><Content /></div>
+
+    {d.questao && (
+      <>
+        <h2>Questão submetida a julgamento</h2>
+        <p class="questao">{d.questao}</p>
+      </>
+    )}
+
+    {d.assuntosFonte && (
+      <>
+        <h2>Assuntos (indexação da fonte)</h2>
+        <p class="questao">{d.assuntosFonte}</p>
+      </>
+    )}
+
+    {d.referenciaLegislativa && (
+      <>
+        <h2>Referência legislativa (da fonte)</h2>
+        <p class="questao">{d.referenciaLegislativa}</p>
+      </>
+    )}
+
+    <aside class="proveniencia" aria-label="Proveniência e verificação">
+      <strong>Proveniência e verificação</strong><br>
+      Fonte: Superior Tribunal de Justiça — Portal de Dados Abertos, conjunto Precedentes Qualificados. <a href={d.fonteUrl} target="_blank" rel="noopener">Acessar o conjunto na fonte</a><br>
+      Licença: {LICENCA_NOME} — o texto exibido nesta página é exatamente o texto como veio da fonte<br>
+      Veículo de publicação: {d.fontePublicacao}<br>
+      Situação do item: {situacaoExibida}<br>
+      Data da consulta (coleta): {coletadoBR} · Última verificação de fidelidade: {verificadoBR} — resultado: {d.verificacaoResultado}<br>
+      Integridade do texto (SHA-256): <code>{hashCurto}…</code> · Lote de auditoria: {d.loteAuditoria}<br>
+      <a href="/jurisprudencia/metodologia/">Como coletamos e verificamos</a>
+    </aside>
+
+    <p class="aviso">Confira sempre na fonte oficial antes de citar. Se encontrar qualquer divergência, use o botão <strong>Reportar erro</strong>: o relato sinaliza o item de imediato e a resolução sai em até 1 dia útil.</p>
+  </article>
+
+  <script type="application/json" id="dados-copia" set:html={payload}></script>
+  <script is:inline>
+    (function () {
+      var dados = JSON.parse(document.getElementById('dados-copia').textContent);
+      var fb = document.getElementById('feedback-copia');
+      // A linha "Consultado em" leva a data da cópia (hoje, no navegador).
+      function comDataConsulta(texto) {
+        var hoje = new Date();
+        var dd = String(hoje.getDate()).padStart(2, '0');
+        var mm = String(hoje.getMonth() + 1).padStart(2, '0');
+        return texto.split('{CONSULTADO}').join(dd + '/' + mm + '/' + hoje.getFullYear());
+      }
+      function copiar(texto, rotulo) {
+        function ok() { fb.textContent = rotulo + ' ✓'; }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(texto).then(ok, function () { legado(); });
+        } else { legado(); }
+        function legado() {
+          var ta = document.createElement('textarea');
+          ta.value = texto; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); ok(); } catch (e) { fb.textContent = 'Não foi possível copiar automaticamente.'; }
+          document.body.removeChild(ta);
+        }
+      }
+      document.querySelectorAll('[data-copiar]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (btn.getAttribute('data-copiar') === 'peca') copiar(comDataConsulta(dados.textoPeca), 'Texto copiado — cabeçalho, tese e citação');
+          else copiar(comDataConsulta(dados.citacao), 'Citação copiada');
+        });
+      });
+    })();
+  </script>
+</Base>

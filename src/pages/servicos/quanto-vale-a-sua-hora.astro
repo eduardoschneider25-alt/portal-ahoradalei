@@ -1,0 +1,403 @@
+---
+// Quanto vale a sua hora — página própria do serviço (Lote 2).
+// Motor em src/lib/calculadoras/valorHora.ts, sobre as tabelas de
+// 2026 de src/lib/calculadoras/tabelas2026.ts e o divisor automático
+// homologado de src/lib/calculadoras/horasExtras.ts (viradas da
+// EC 141/2026 — Portaria MTE nº 2.041/2026).
+//
+// Estado da validação: ⚠️ a página só pode ser PUBLICADA (deploy)
+// depois da validação expressa da dupla jurídica (Work × Claude) e
+// da verificação ampla (bateria em
+// ~/workspace/portal/regressao-quanto-vale-a-sua-hora/, 16/16 verde
+// em 13/12/2026; dossiê de regras em
+// ~/workspace/portal/servicos/regras-quanto-vale-a-sua-hora.md).
+// Claude (2º parecerista): APROVADO COM CORREÇÕES em 13/12/2026 —
+// correções aplicadas: texto da hora extra a 100% (dobro por lei
+// no domingo/feriado sem compensação; demais casos só por
+// convenção) e aviso automático quando o divisor manual informado
+// é maior que o legal da jornada.
+// Work (reauditoria ancorada, 13/12/2026): correções aplicadas —
+// divisor manual maior que o legal NÃO prevalece mais (o oficial
+// usa o divisor legal; o informado vira linha de simulação);
+// salário-dia sem a fundamentação no art. 64, parágrafo único, e
+// com os valores oficiais do Decreto 12.797/2025 no mínimo (dia
+// R$ 54,04, hora R$ 7,37); rótulos noturnos distintos (hora
+// noturna legal de 52min30s × 60 minutos de relógio). Portaria
+// MTE 2.041/2026 confirmada na fonte (art. 10, caput, § 1º e § 6º).
+//
+// Visual: mesmo molde "painel de bordo premium" das demais
+// calculadoras (src/styles/calculadora-premium.css), sem duplicar CSS.
+import Base from '../../layouts/Base.astro';
+import NewsletterBox from '../../components/NewsletterBox.astro';
+import CardConteudo from '../../components/CardConteudo.astro';
+import { servicoPorSlug, visualDoServico } from '../../lib/servicos';
+import { todosConteudos, slugificar } from '../../lib/portal';
+import '../../styles/calculadora-premium.css';
+
+const servico = servicoPorSlug('quanto-vale-a-sua-hora')!;
+const visual = visualDoServico(servico.slug);
+
+const temas = new Set(servico.temas);
+const relacionados = (await todosConteudos())
+  .filter((i) => (i.tags ?? []).some((t) => temas.has(slugificar(t))) || i.editoria === servico.editorias[0])
+  .slice(0, 3);
+
+const faq = [
+  {
+    pergunta: 'Como se calcula o valor da hora de trabalho?',
+    resposta:
+      'Dividindo a remuneração mensal pelo divisor da jornada: quem trabalha 44 horas por semana usa o divisor 220 (44 × 5); 40 horas, divisor 200; 36 horas, divisor 180 (CLT, art. 64). Com a reforma da jornada (EC 141/2026), o divisor de quem faz 44 horas muda por data: 220 até 15/12/2026, 210 de 16/12/2026 a 15/12/2027 (jornada de 42 horas) e 200 a partir de 16/12/2027 (jornada de 40 horas) — esta calculadora aplica o divisor certo pela data de referência que você informar.',
+  },
+  {
+    pergunta: 'Quanto vale a hora extra?',
+    resposta:
+      'A hora extra vale, no mínimo, 50% a mais que a hora normal (Constituição, art. 7º, XVI) — é a hora × 1,5. Domingo ou feriado trabalhado sem folga compensatória é pago em dobro, por lei (Lei 605/1949, art. 9º; Súmula 146 do TST) — é a hora × 2. Fora dessa hipótese, hora extra a 100% só existe se a convenção coletiva da sua categoria prever. A calculadora mostra os dois valores sobre a sua hora.',
+  },
+  {
+    pergunta: 'Como funciona o adicional noturno de 20%?',
+    resposta:
+      'O trabalho entre 22h e 5h tem duas vantagens somadas (CLT, art. 73): a hora noturna é reduzida — vale 52 minutos e 30 segundos, ou seja, 7 horas noturnas contam como 8 — e sobre ela incide o adicional de no mínimo 20%. Por isso a hora noturna completa vale a hora normal × 8/7 × 1,20. Se a sua convenção prevê percentual maior, informe no campo próprio.',
+  },
+  {
+    pergunta: 'Quanto vale um dia de trabalho?',
+    resposta:
+      'Para o empregado mensalista, o dia vale a remuneração dividida por 30 (mês comercial de 30 dias), qualquer que seja o número de dias do mês. É esse valor que costuma ser descontado por dia de falta injustificada, somado à perda do descanso semanal remunerado. No salário mínimo de 2026, os valores oficiais são os do Decreto nº 12.797/2025: R$ 54,04 por dia e R$ 7,37 por hora.',
+  },
+  {
+    pergunta: 'Comissões e adicionais entram no valor da hora?',
+    resposta:
+      'Sim: a hora extra e o adicional noturno são calculados sobre a remuneração, que inclui as parcelas habituais de natureza salarial (comissões, adicional de insalubridade ou periculosidade, gratificações habituais). Informe a média mensal dessas parcelas no campo indicado.',
+  },
+  {
+    pergunta: 'A minha convenção coletiva fixa um divisor diferente. Qual vale?',
+    resposta:
+      'Vale o divisor mais favorável a você: se o da convenção produz uma hora de valor maior (divisor menor), ele prevalece sobre o automático (Portaria MTE nº 2.041/2026, art. 10, § 6º). Se o divisor informado produzir uma hora MENOR que a do divisor legal da sua jornada, o resultado oficial usa o divisor legal — e o valor com o divisor informado aparece à parte, rotulado como simulação, para você conferir a convenção.',
+  },
+];
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({
+    '@type': 'Question',
+    name: f.pergunta,
+    acceptedAnswer: { '@type': 'Answer', text: f.resposta },
+  })),
+};
+
+const linkWhats = `https://wa.me/?text=${encodeURIComponent(`${servico.nome} — descubra quanto vale a sua hora no portal A Hora da Lei: https://www.ahoradodireito.com.br/servicos/${servico.slug}/`)}`;
+---
+<Base titulo={`${servico.nome} — A Hora da Lei`} descricao={servico.descricao}>
+  <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+  <style is:global>
+    @media print{
+      header,footer,.nao-imprimir{display:none !important}
+      .calc-resultado{display:block !important}
+    }
+  </style>
+  <article class="calc">
+    <div class="calc-hero">
+      <span class="marca-agua" aria-hidden="true">
+        <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+      </span>
+      <div class="calc-hero-topo">
+        <span class="quad" style={`background:linear-gradient(165deg,color-mix(in srgb,${visual.cor} 74%,#fff) 0%,${visual.cor} 52%,color-mix(in srgb,${visual.cor} 64%,#000) 100%)`} aria-hidden="true">
+          <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+        </span>
+        <div>
+          <p class="rotulo">Serviço do portal</p>
+          <h1>{servico.pergunta}</h1>
+        </div>
+      </div>
+      <p class="linha-fina">{servico.descricao}</p>
+      <div class="calc-selos" aria-label="Características do serviço">
+        <span class="calc-selo">Grátis</span>
+        <span class="calc-selo">Sem cadastro</span>
+        <span class="calc-selo">Resultado na hora</span>
+        <span class="calc-selo">Divisor automático pela data</span>
+      </div>
+      <p class="calc-precisa"><strong>Tenha em mãos:</strong> o salário bruto do holerite e a sua jornada semanal. O divisor muda com a reforma da jornada (EC 141/2026) — a data de referência decide. O cálculo roda no seu aparelho — nada é enviado nem guardado.</p>
+    </div>
+
+    <form id="form-hora" class="calc-form nao-imprimir">
+      <section class="calc-passo" aria-labelledby="passo1-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">1</span>
+          <h2 class="calc-passo-titulo" id="passo1-titulo" style="margin:0">Sua remuneração mensal</h2>
+          <span class="calc-passo-pos">Passo 1 de 3</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="h-salario">Salário bruto mensal (R$)</label>
+            <input id="h-salario" type="text" inputmode="decimal" placeholder="Ex.: 3.000,00" required />
+          </div>
+          <div>
+            <label for="h-media">Média mensal de comissões/adicionais (R$, se houver)</label>
+            <input id="h-media" type="text" inputmode="decimal" placeholder="Ex.: 250,00" />
+            <p class="ajuda">As parcelas habituais entram na base da hora extra e do adicional noturno.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo2-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">2</span>
+          <h2 class="calc-passo-titulo" id="passo2-titulo" style="margin:0">Jornada e data de referência</h2>
+          <span class="calc-passo-pos">Passo 2 de 3</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="h-jornada">Jornada semanal</label>
+            <select id="h-jornada">
+              <option value="44" selected>44 horas (padrão atual)</option>
+              <option value="42">42 horas</option>
+              <option value="40">40 horas</option>
+              <option value="36">36 horas</option>
+              <option value="30">30 horas</option>
+              <option value="25">25 horas</option>
+              <option value="20">20 horas</option>
+            </select>
+            <p class="ajuda">Para 44 horas, o divisor é 220 até 15/12/2026, 210 de 16/12/2026 a 15/12/2027 e 200 de 16/12/2027 em diante (EC 141/2026).</p>
+          </div>
+          <div>
+            <label for="h-data">Data de referência</label>
+            <input id="h-data" type="date" required />
+          </div>
+        </div>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo3-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">3</span>
+          <h2 class="calc-passo-titulo" id="passo3-titulo" style="margin:0">Ajustes da sua categoria (se houver)</h2>
+          <span class="calc-passo-pos">Passo 3 de 3</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="h-divisor">Divisor da convenção coletiva (se houver)</label>
+            <input id="h-divisor" type="number" min="1" max="744" step="1" placeholder="Automático" />
+            <p class="ajuda">Se a sua norma coletiva fixa um divisor menor (mais favorável), ele prevalece sobre o automático. Um divisor maior que o legal da jornada não reduz a sua hora oficial: ele aparece só como simulação.</p>
+          </div>
+          <div>
+            <label for="h-noturno">Adicional noturno da categoria (%)</label>
+            <input id="h-noturno" type="text" inputmode="decimal" value="20" />
+            <p class="ajuda">O mínimo legal é 20% (CLT, art. 73); a convenção da sua categoria pode prever percentual maior.</p>
+          </div>
+        </div>
+      </section>
+
+      <p class="aviso-simulacao"><strong>Simulação informativa.</strong> Os valores são brutos (antes de INSS e imposto de renda) e servem para conferir o holerite e planejar — jornada rural e regimes especiais têm regras próprias e não são cobertos aqui.</p>
+      <button class="calc-botao" type="submit">Calcular o valor da minha hora</button>
+      <div class="erro" id="h-erro" role="alert"></div>
+    </form>
+
+    <div class="calc-resultado" id="h-resultado" aria-live="polite">
+      <div class="calc-painel">
+        <div class="calc-painel-grade">
+          <div>
+            <span class="rotulo-liquido">Sua hora normal vale</span><span class="selo-estimativa">Valor bruto</span>
+            <div class="valor-liquido" id="h-valor-hora"></div>
+            <div class="bruto-linha" id="h-resumo"></div>
+            <div class="quando" id="h-quando"></div>
+          </div>
+          <div class="calc-grafico">
+            <span id="h-donut" role="img"></span>
+            <ul class="calc-legenda" id="h-donut-legenda"></ul>
+          </div>
+        </div>
+      </div>
+
+      <h3>Os valores da sua hora</h3>
+      <table id="h-tabela-valores"></table>
+      <h3>Demonstrativo — como cada valor é formado</h3>
+      <table id="h-tabela"></table>
+      <div class="sinais" id="h-sinais"></div>
+      <div class="calc-acoes nao-imprimir">
+        <button class="principal" type="button" id="h-imprimir">Imprimir o resultado</button>
+        <a href={linkWhats} target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+        <button type="button" id="btn-copiar-link">Copiar o link desta ferramenta</button>
+        <button type="button" id="h-ajustar">Ajustar os dados</button>
+      </div>
+    </div>
+
+    <h2>O que o serviço entrega</h2>
+    <ul class="lista">{servico.entrega.map((e) => <li>{e}</li>)}</ul>
+
+    <h2>Documentos para conferir o valor da sua hora</h2>
+    <ul class="lista">
+      <li>Holerite atual (salário bruto e adicionais habituais)</li>
+      <li>Convenção ou acordo coletivo da categoria (divisor e percentual noturno, se forem mais favoráveis)</li>
+      <li>Contrato de trabalho ou ficha de registro (jornada contratada)</li>
+    </ul>
+
+    <h2>Perguntas frequentes</h2>
+    {faq.map((f) => (
+      <>
+        <h3 style="color:var(--marinho);font-size:1.1rem;margin:1.1rem 0 .4rem">{f.pergunta}</h3>
+        <p>{f.resposta}</p>
+      </>
+    ))}
+
+    {relacionados.length > 0 && (
+      <>
+        <h2>Conteúdos relacionados</h2>
+        <div class="grade-relacionados">
+          {relacionados.map((item) => <CardConteudo item={item} />)}
+        </div>
+      </>
+    )}
+
+    <NewsletterBox />
+  </article>
+
+  <script>
+    import { calcularValorHora } from '../../lib/calculadoras/valorHora';
+
+    const fmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
+
+    function lerDinheiro(id: string): number {
+      const bruto = $(id).value.trim().replace(/\./g, '').replace(',', '.');
+      const v = Number(bruto);
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    }
+
+    function linhaHtml(l: { nome: string; valor: number; baseLegal: string; detalhe?: string }): string {
+      const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      return `<tr><td>${esc(l.nome)}<span class="detalhe">${l.detalhe ? esc(l.detalhe) : ''}</span><span class="base-legal">Base legal: ${esc(l.baseLegal)}</span></td><td class="valor">${fmt.format(l.valor)}</td></tr>`;
+    }
+
+    const reduzMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const pctFmt = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
+
+    // Data de referência padrão: hoje.
+    const agora0 = new Date();
+    const p2 = (n: number) => String(n).padStart(2, '0');
+    $('h-data').value = `${agora0.getFullYear()}-${p2(agora0.getMonth() + 1)}-${p2(agora0.getDate())}`;
+
+    function animarValor(el: HTMLElement, valor: number) {
+      if (reduzMovimento || !Number.isFinite(valor)) {
+        el.textContent = fmt.format(valor);
+        return;
+      }
+      const dur = 900;
+      const ini = performance.now();
+      const passo = (agora: number) => {
+        const t = Math.min(1, (agora - ini) / dur);
+        const ease = 1 - Math.pow(1 - t, 3);
+        el.textContent = fmt.format(Math.round(valor * ease * 100) / 100);
+        if (t < 1) requestAnimationFrame(passo);
+        else el.textContent = fmt.format(valor);
+      };
+      requestAnimationFrame(passo);
+    }
+
+    // Donut: do que é feita a hora noturna completa.
+    function montarDonut(r: { valorHora: number; valorHoraNoturna: number; percentualNoturno: number }) {
+      const caixa = $('h-donut') as unknown as HTMLSpanElement;
+      const legenda = $('h-donut-legenda') as unknown as HTMLUListElement;
+      caixa.innerHTML = '';
+      legenda.innerHTML = '';
+      if (r.valorHoraNoturna <= 0) {
+        caixa.removeAttribute('aria-label');
+        return;
+      }
+      const base = r.valorHora;
+      const conversao = r.valorHora / 7; // 52min30s: 8/7 − 1 = 1/7
+      const adicional = (r.valorHora * 8 / 7) * (r.percentualNoturno / 100);
+      const segmentos = [
+        { nome: 'Hora normal', valor: base, cor: '#35568c' },
+        { nome: 'Conversão da hora reduzida (52min30s)', valor: conversao, cor: '#8ba3c2' },
+        { nome: `Adicional noturno de ${r.percentualNoturno}%`, valor: adicional, cor: '#c9a227' },
+      ].filter((s) => s.valor > 0);
+      const total = r.valorHoraNoturna;
+      const R = 71;
+      const C = 2 * Math.PI * R;
+      let acumulado = 0;
+      const circulos = segmentos
+        .map((s) => {
+          const fracao = s.valor / total;
+          const comp = Math.max(0, fracao * C - (segmentos.length > 1 ? 2 : 0));
+          const el = `<circle cx="84" cy="84" r="${R}" fill="none" stroke="${s.cor}" stroke-width="26" stroke-dasharray="${comp.toFixed(1)} ${(C - comp).toFixed(1)}" stroke-dashoffset="${(-acumulado * C).toFixed(1)}" transform="rotate(-90 84 84)"/>`;
+          acumulado += fracao;
+          return el;
+        })
+        .join('');
+      caixa.innerHTML =
+        `<svg width="168" height="168" viewBox="0 0 168 168" aria-hidden="true">` +
+        `<circle cx="84" cy="84" r="${R}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="26"/>` +
+        circulos +
+        `<text x="84" y="80" text-anchor="middle" fill="#ffffff" font-family="Arial,Helvetica,sans-serif" font-size="19" font-weight="700">${fmt.format(total)}</text>` +
+        `<text x="84" y="102" text-anchor="middle" fill="#b9c7da" font-family="Arial,Helvetica,sans-serif" font-size="11.5">a hora noturna</text>` +
+        `</svg>`;
+      caixa.setAttribute(
+        'aria-label',
+        `Gráfico da composição da hora noturna: de um total de ${fmt.format(total)}, ${fmt.format(base)} são a hora normal, ${fmt.format(conversao)} vêm da conversão da hora reduzida e ${fmt.format(adicional)} são o adicional noturno. O detalhamento completo está nas tabelas abaixo.`,
+      );
+      legenda.innerHTML = segmentos
+        .map(
+          (s) =>
+            `<li><span class="ponto" style="background:${s.cor}"></span><span class="nome">${s.nome}</span><span class="val">${fmt.format(s.valor)}</span><span class="pct">${pctFmt.format(s.valor / total)}</span></li>`,
+        )
+        .join('');
+    }
+
+    document.getElementById('form-hora')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const erro = $('h-erro') as unknown as HTMLDivElement;
+      erro.style.display = 'none';
+      const salario = lerDinheiro('h-salario');
+      if (salario <= 0) {
+        erro.textContent = 'Informe o salário bruto mensal para fazer a conta.';
+        erro.style.display = 'block';
+        return;
+      }
+      const divisorManual = Number($('h-divisor').value);
+      const noturnoTxt = $('h-noturno').value.trim().replace(',', '.');
+      const noturno = Number(noturnoTxt);
+      const r = calcularValorHora({
+        salarioBruto: salario,
+        mediaVariaveis: lerDinheiro('h-media'),
+        jornadaSemanal: Number(($('h-jornada') as unknown as HTMLSelectElement).value),
+        divisor: Number.isFinite(divisorManual) && divisorManual > 0 ? divisorManual : undefined,
+        dataReferencia: $('h-data').value || undefined,
+        percentualNoturno: Number.isFinite(noturno) && noturno >= 0 ? noturno : 20,
+      });
+      animarValor($('h-valor-hora'), r.valorHora);
+      $('h-resumo').innerHTML =
+        `Remuneração de <strong>${fmt.format(r.remuneracao)}</strong> ÷ divisor <strong>${r.divisor}</strong> (${r.divisorOrigem === 'manual' ? 'informado por você — norma coletiva' : 'automático pela data de referência'}). Um dia de trabalho vale <strong>${fmt.format(r.valorDia)}</strong>.`;
+      const agora = new Date();
+      $('h-quando').textContent = `Calculado em ${p2(agora.getDate())}/${p2(agora.getMonth() + 1)}/${agora.getFullYear()} às ${p2(agora.getHours())}h${p2(agora.getMinutes())}.`;
+      montarDonut(r);
+      const valores: { nome: string; valor: number; baseLegal: string; detalhe?: string }[] = [
+        { nome: 'Hora extra de 50%', valor: r.horaExtra50, baseLegal: 'Constituição, art. 7º, XVI', detalhe: 'Hora normal × 1,5' },
+        { nome: 'Hora extra de 100%', valor: r.horaExtra100, baseLegal: 'Lei 605/1949, art. 9º, e Súmula 146 do TST', detalhe: 'Domingo/feriado trabalhado sem folga compensatória: em dobro, por lei. Outras horas a 100%: só se a convenção coletiva prever.' },
+        { nome: 'Só o adicional noturno (por hora de relógio)', valor: r.adicionalNoturnoPorHora, baseLegal: 'CLT, art. 73', detalhe: 'O que se soma à hora já convertida' },
+        { nome: 'Hora noturna legal (52min30s = 1 hora)', valor: r.valorHoraNoturnaLegal, baseLegal: 'CLT, art. 73, caput e § 1º', detalhe: 'Hora normal × (1 + adicional) — a hora legal, sem conversão' },
+        { nome: '60 minutos de relógio à noite', valor: r.valorHoraNoturna, baseLegal: 'CLT, art. 73, caput e § 1º', detalhe: 'Hora × 8/7 × (1 + adicional)' },
+        { nome: 'Um dia de trabalho', valor: r.valorDia, baseLegal: 'Salário-dia do mensalista (mês comercial de 30 dias); no mínimo, Decreto nº 12.797/2025', detalhe: 'Remuneração ÷ 30; no salário mínimo, o dia oficial é R$ 54,04' },
+      ];
+      $('h-tabela-valores').innerHTML =
+        valores.map(linhaHtml).join('') +
+        `<tr class="total"><td>Hora normal</td><td class="valor">${fmt.format(r.valorHora)}</td></tr>`;
+      $('h-tabela').innerHTML = r.linhas.map(linhaHtml).join('');
+      $('h-sinais').innerHTML = r.sinais.map((s) => `<p>${s}</p>`).join('');
+      const res = $('h-resultado') as unknown as HTMLDivElement;
+      res.style.display = 'block';
+      res.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+
+    document.getElementById('h-imprimir')?.addEventListener('click', () => window.print());
+    document.getElementById('h-ajustar')?.addEventListener('click', () => {
+      document.getElementById('form-hora')?.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+    document.getElementById('btn-copiar-link')?.addEventListener('click', async (ev) => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        (ev.currentTarget as HTMLButtonElement).textContent = 'Link copiado!';
+      } catch {
+        (ev.currentTarget as HTMLButtonElement).textContent = window.location.href;
+      }
+    });
+  </script>
+</Base>

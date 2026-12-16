@@ -1,0 +1,478 @@
+---
+// Calculadora de 13º Salário — página própria do serviço (Lote 2).
+// Motor em src/lib/calculadoras/decimoTerceiro.ts, construído sobre a
+// especificação do item 20 do backlog (seção 3, casos D1–D3) e sobre
+// as tabelas de 2026 de src/lib/calculadoras/tabelas2026.ts.
+//
+// Estado da validação: ⚠️ a página só pode ser PUBLICADA (deploy)
+// depois da validação expressa da dupla jurídica (Work × Claude).
+// Pendência nominal: o caso D3 da especificação está marcado
+// [VALIDAR] — o tratamento dos meses de afastamento previdenciário
+// NÃO é presumido pelo motor; a página só exclui os meses que o
+// próprio leitor declara no campo de afastamento, com o aviso
+// correspondente no formulário e no resultado.
+//
+// Visual: mesmo molde "painel de bordo premium" da Calculadora de
+// Rescisão (src/styles/calculadora-premium.css), sem duplicar CSS.
+import Base from '../../layouts/Base.astro';
+import NewsletterBox from '../../components/NewsletterBox.astro';
+import CardConteudo from '../../components/CardConteudo.astro';
+import { servicoPorSlug, visualDoServico } from '../../lib/servicos';
+import { todosConteudos, slugificar } from '../../lib/portal';
+import '../../styles/calculadora-premium.css';
+
+const servico = servicoPorSlug('calculadora-de-decimo-terceiro')!;
+const visual = visualDoServico(servico.slug);
+
+const temas = new Set(servico.temas);
+const relacionados = (await todosConteudos())
+  .filter((i) => (i.tags ?? []).some((t) => temas.has(slugificar(t))) || i.editoria === servico.editorias[0])
+  .slice(0, 3);
+
+const faq = [
+  {
+    pergunta: 'Como a calculadora de 13º salário faz a conta?',
+    resposta:
+      'Ela conta os avos do ano civil mês a mês, a partir da sua admissão: cada mês com 15 dias ou mais trabalhados vale 1/12 do 13º (Lei 4.090/1962). O total é dividido em duas parcelas: a primeira é metade do valor devido, paga sem desconto nenhum; a segunda recebe os descontos do 13º inteiro — INSS e imposto de renda, apurados em base própria, separados do salário do mês. O cálculo roda no seu aparelho: nenhum dado é enviado nem guardado pelo portal.',
+  },
+  {
+    pergunta: 'Por que a segunda parcela é bem menor que a primeira?',
+    resposta:
+      'Porque a primeira parcela é um adiantamento sem descontos (Lei 4.749/1965) e todos os descontos do 13º — INSS progressivo de 2026 e imposto de renda com tributação exclusiva, já com a redução da Lei 15.270/2025 — são cobrados de uma só vez na segunda parcela. Por isso a comparação certa é pelo total líquido do ano, que a calculadora mostra em destaque.',
+  },
+  {
+    pergunta: 'Quais são os prazos do 13º em 2026?',
+    resposta:
+      'A primeira parcela deve ser paga até 30 de novembro de 2026. A segunda tem prazo legal de 20 de dezembro — mas em 2026 o dia 20/12 cai em um domingo, então o pagamento deve ser antecipado para o último dia útil anterior: sexta-feira, 18 de dezembro de 2026.',
+  },
+  {
+    pergunta: 'Fui admitido no meio do ano. Como fica o meu 13º?',
+    resposta:
+      'Ele é proporcional: vale 1/12 da remuneração por mês trabalhado no ano. A fração de mês com 15 dias ou mais conta como mês inteiro; com menos de 15 dias, aquele mês não gera avo. Exemplo: quem foi admitido em 20 de junho trabalhou 11 dias em junho — junho não conta, e o 13º daquele ano é de 6/12 (julho a dezembro).',
+  },
+  {
+    pergunta: 'Fiquei afastado pelo INSS durante o ano. Isso muda o 13º?',
+    resposta:
+      'Pode mudar: os meses em benefício por doença no INSS (acima de 15 dias) não contam para o 13º, e a empresa e o INSS dividem o pagamento do período. Já o afastamento por acidente de trabalho não reduz o 13º (Súmula 46 do TST) e a licença-maternidade também não. Nesta calculadora, nenhum afastamento é presumido: ela só exclui os meses que você declarar no campo de afastamentos — declare apenas os meses sem direito, conforme o seu tipo de afastamento.',
+  },
+  {
+    pergunta: 'Comissões e adicionais entram no 13º?',
+    resposta:
+      'Sim: quem recebe comissões ou adicionais habituais tem o 13º calculado sobre a remuneração, com a média das variáveis. Informe a média mensal no campo indicado e guarde os holerites do ano para conferir a média que a empresa usar.',
+  },
+];
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({
+    '@type': 'Question',
+    name: f.pergunta,
+    acceptedAnswer: { '@type': 'Answer', text: f.resposta },
+  })),
+};
+
+const linkWhats = `https://wa.me/?text=${encodeURIComponent(`${servico.nome} — calcule o seu 13º salário no portal A Hora da Lei: https://www.ahoradodireito.com.br/servicos/${servico.slug}/`)}`;
+---
+<Base titulo={`${servico.nome} — A Hora da Lei`} descricao={servico.descricao}>
+  <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+  <style is:global>
+    @media print{
+      header,footer,.nao-imprimir{display:none !important}
+      .calc-resultado{display:block !important}
+    }
+  </style>
+  <article class="calc">
+    <div class="calc-hero">
+      <span class="marca-agua" aria-hidden="true">
+        <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+      </span>
+      <div class="calc-hero-topo">
+        <span class="quad" style={`background:linear-gradient(165deg,color-mix(in srgb,${visual.cor} 74%,#fff) 0%,${visual.cor} 52%,color-mix(in srgb,${visual.cor} 64%,#000) 100%)`} aria-hidden="true">
+          <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+        </span>
+        <div>
+          <p class="rotulo">Serviço do portal</p>
+          <h1>{servico.pergunta}</h1>
+        </div>
+      </div>
+      <p class="linha-fina">{servico.descricao}</p>
+      <div class="calc-selos" aria-label="Características do serviço">
+        <span class="calc-selo">Grátis</span>
+        <span class="calc-selo">Sem cadastro</span>
+        <span class="calc-selo">Resultado na hora</span>
+        <span class="calc-selo">Tabelas de 2026</span>
+      </div>
+      <p class="calc-precisa"><strong>Tenha em mãos:</strong> a data de admissão e o salário bruto. A 2ª parcela de 2026 vence em <strong>18/12/2026</strong> (o prazo legal, 20/12, cai em domingo). O cálculo roda no seu aparelho — nada é enviado nem guardado.</p>
+    </div>
+
+    <form id="form-decimo" class="calc-form nao-imprimir">
+      <section class="calc-passo" aria-labelledby="passo1-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">1</span>
+          <h2 class="calc-passo-titulo" id="passo1-titulo" style="margin:0">Admissão e ano do 13º</h2>
+          <span class="calc-passo-pos">Passo 1 de 3</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="d-admissao">Data de admissão</label>
+            <input id="d-admissao" type="date" required />
+          </div>
+          <div>
+            <label for="d-ano">Ano do 13º (ano de referência)</label>
+            <input id="d-ano" type="number" min="2000" max="2100" step="1" value="2026" required />
+          </div>
+        </div>
+        <p class="ajuda">A contagem de avos percorre o ano civil de janeiro a dezembro: fração de mês com 15 dias ou mais trabalhados conta o mês inteiro (Lei 4.090/1962).</p>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo2-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">2</span>
+          <h2 class="calc-passo-titulo" id="passo2-titulo" style="margin:0">Remuneração e dependentes</h2>
+          <span class="calc-passo-pos">Passo 2 de 3</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="d-salario">Salário bruto mensal (R$)</label>
+            <input id="d-salario" type="text" inputmode="decimal" placeholder="Ex.: 3.000,00" required />
+          </div>
+          <div>
+            <label for="d-media">Média mensal de comissões/adicionais (R$, se houver)</label>
+            <input id="d-media" type="text" inputmode="decimal" placeholder="Ex.: 250,00" />
+            <p class="ajuda">No 13º, a média das variáveis é a dos meses do próprio ano de referência — some as comissões/adicionais do ano e divida pelos meses.</p>
+          </div>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="d-dependentes">Dependentes para o imposto de renda</label>
+            <input id="d-dependentes" type="number" min="0" max="20" step="1" value="0" />
+          </div>
+          <div>
+            <label for="d-pensao">Pensão alimentícia judicial/escritura (R$, se houver)</label>
+            <input id="d-pensao" type="text" inputmode="decimal" placeholder="Ex.: 500,00" />
+            <p class="ajuda">A pensão por decisão judicial ou escritura também deduz da base do imposto de renda do 13º (Lei 9.250/1995, art. 4º, II). Quem recebe a pensão como alimentando não entra também como dependente do mesmo título.</p>
+          </div>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="d-primeira-recebida">Valor da 1ª parcela já recebida (R$, se já recebeu)</label>
+            <input id="d-primeira-recebida" type="text" inputmode="decimal" placeholder="Ex.: 1.500,00" />
+            <p class="ajuda">Se você já recebeu o adiantamento, informe o valor: ele prevalece e não é recalculado.</p>
+          </div>
+          <div>
+            <label for="d-salario-anterior">Salário do mês anterior ao adiantamento (R$, se era diferente)</label>
+            <input id="d-salario-anterior" type="text" inputmode="decimal" placeholder="Ex.: 3.000,00" />
+            <p class="ajuda">A 1ª parcela é metade da remuneração do mês anterior ao adiantamento (Lei 4.749/1965, art. 2º). Se o salário subiu depois, informe aqui o valor da época.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo3-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">3</span>
+          <h2 class="calc-passo-titulo" id="passo3-titulo" style="margin:0">Afastamentos no ano</h2>
+          <span class="calc-passo-pos">Passo 3 de 3</span>
+        </div>
+        <label for="d-afastamento">Meses de afastamento sem direito ao 13º no ano (se houve)</label>
+        <input id="d-afastamento" type="number" min="0" max="12" step="1" value="0" />
+        <p class="ajuda">A contagem é de 1/12 por mês civil com pelo menos 15 dias computáveis, e a calculadora só exclui os meses que você declarar aqui — nada é presumido. Oriente-se pelo tipo de afastamento: <strong>doença com benefício do INSS por mais de 15 dias</strong> — os meses em benefício não contam; <strong>acidente de trabalho</strong> — não reduz o 13º (Súmula 46 do TST), deixe 0; <strong>licença-maternidade</strong> — não reduz, deixe 0; <strong>faltas injustificadas</strong> — o mês com menos de 15 dias trabalhados não conta. Deixe 0 se você trabalhou o ano todo.</p>
+      </section>
+
+      <p class="aviso-simulacao"><strong>Simulação informativa.</strong> O resultado é uma estimativa com as tabelas de 2026 — serve para você conferir o holerite, mas não substitui o informe de rendimentos nem a orientação de um profissional.</p>
+      <button class="calc-botao" type="submit">Calcular o 13º salário</button>
+      <div class="erro" id="d-erro" role="alert"></div>
+    </form>
+
+    <div class="calc-resultado" id="d-resultado" aria-live="polite">
+      <div class="calc-painel">
+        <div class="calc-painel-grade">
+          <div>
+            <span class="rotulo-liquido">Total líquido do 13º no ano</span><span class="selo-estimativa">Estimativa</span>
+            <div class="valor-liquido" id="d-liquido"></div>
+            <div class="bruto-linha" id="d-bruto-linha"></div>
+            <div class="quando" id="d-quando"></div>
+          </div>
+          <div class="calc-grafico">
+            <span id="d-donut" role="img"></span>
+            <ul class="calc-legenda" id="d-donut-legenda"></ul>
+          </div>
+        </div>
+        <div class="calc-linha-tempo" id="d-linha-tempo" hidden>
+          <p class="calc-lt-titulo">Prazos de pagamento</p>
+          <div class="calc-lt-trilho" id="d-lt-trilho"></div>
+          <p class="calc-lt-nota" id="d-lt-nota"></p>
+        </div>
+      </div>
+
+      <div class="calc-barras" id="d-barras-bloco" hidden>
+        <p class="calc-barras-titulo">Do que é feito o 13º (sobre o total bruto)</p>
+        <div class="calc-barra" id="d-barras" aria-hidden="true"></div>
+        <ul class="calc-legenda" id="d-barras-legenda"></ul>
+      </div>
+
+      <h3>Parcelas do 13º</h3>
+      <table id="d-tabela-parcelas"></table>
+      <h3>Descontos (cobrados na 2ª parcela)</h3>
+      <table id="d-tabela-descontos"></table>
+      <div class="sinais" id="d-sinais"></div>
+      <div class="calc-acoes nao-imprimir">
+        <button class="principal" type="button" id="d-imprimir">Imprimir o resultado</button>
+        <a href={linkWhats} target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+        <button type="button" id="btn-copiar-link">Copiar o link desta ferramenta</button>
+        <button type="button" id="d-ajustar">Ajustar os dados</button>
+      </div>
+    </div>
+
+    <h2>O que o serviço entrega</h2>
+    <ul class="lista">{servico.entrega.map((e) => <li>{e}</li>)}</ul>
+
+    <h2>Documentos para conferir o 13º</h2>
+    <ul class="lista">
+      <li>Holerite de novembro (1ª parcela) e de dezembro (2ª parcela, com os descontos)</li>
+      <li>Informe de rendimentos da empresa, para conferir o 13º na declaração do imposto de renda</li>
+      <li>Holerites do ano, se o salário tem comissões ou adicionais habituais (para conferir a média)</li>
+      <li>Carteira de trabalho ou contrato, para confirmar a data de admissão usada na contagem dos avos</li>
+    </ul>
+
+    <h2>Perguntas frequentes</h2>
+    {faq.map((f) => (
+      <>
+        <h3 style="color:var(--marinho);font-size:1.1rem;margin:1.1rem 0 .4rem">{f.pergunta}</h3>
+        <p>{f.resposta}</p>
+      </>
+    ))}
+
+    {relacionados.length > 0 && (
+      <>
+        <h2>Conteúdos relacionados</h2>
+        <div class="grade-relacionados">
+          {relacionados.map((item) => <CardConteudo item={item} />)}
+        </div>
+      </>
+    )}
+
+    <NewsletterBox />
+  </article>
+
+  <script>
+    import { calcularDecimoTerceiro } from '../../lib/calculadoras/decimoTerceiro';
+
+    const fmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
+
+    function lerDinheiro(id: string): number {
+      const bruto = $(id).value.trim().replace(/\./g, '').replace(',', '.');
+      const v = Number(bruto);
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    }
+
+    function linhaHtml(l: { nome: string; valor: number; baseLegal: string; detalhe?: string }): string {
+      const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      return `<tr><td>${esc(l.nome)}<span class="detalhe">${l.detalhe ? esc(l.detalhe) : ''}</span><span class="base-legal">Base legal: ${esc(l.baseLegal)}</span></td><td class="valor">${fmt.format(l.valor)}</td></tr>`;
+    }
+
+    // ================= camada visual do resultado =================
+    // Nada aqui recalcula: só apresenta o que o motor devolveu.
+    const reduzMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const CORES_DESCONTO = ['#8ba3c2', '#a8bdd3'];
+    const CORES_COMPOSICAO = ['#0a1f3d', '#35568c', '#8ba3c2', '#a8bdd3'];
+    const pctFmt = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
+
+    function animarLiquido(valor: number) {
+      const el = $('d-liquido');
+      if (reduzMovimento || !Number.isFinite(valor)) {
+        el.textContent = fmt.format(valor);
+        return;
+      }
+      const dur = 900;
+      const ini = performance.now();
+      const passo = (agora: number) => {
+        const t = Math.min(1, (agora - ini) / dur);
+        const ease = 1 - Math.pow(1 - t, 3);
+        el.textContent = fmt.format(Math.round(valor * ease * 100) / 100);
+        if (t < 1) requestAnimationFrame(passo);
+        else el.textContent = fmt.format(valor);
+      };
+      requestAnimationFrame(passo);
+    }
+
+    function composicao(r: { totalBruto: number; primeiraParcela: number; segundaParcelaLiquida: number; linhasDescontos: { nome: string; valor: number }[] }) {
+      return [
+        { nome: '1ª parcela (sem descontos)', valor: r.primeiraParcela, cor: '#c9a227' },
+        { nome: '2ª parcela (líquida)', valor: Math.max(0, r.segundaParcelaLiquida), cor: '#35568c' },
+        ...r.linhasDescontos
+          .filter((l) => l.valor > 0)
+          .map((l, i) => ({ nome: l.nome.replace(' sobre o 13º salário', ''), valor: l.valor, cor: CORES_DESCONTO[i % CORES_DESCONTO.length] })),
+      ];
+    }
+
+    function montarDonut(r: { totalBruto: number; totalLiquido: number }) {
+      const caixa = $('d-donut') as unknown as HTMLSpanElement;
+      const legenda = $('d-donut-legenda') as unknown as HTMLUListElement;
+      caixa.innerHTML = '';
+      legenda.innerHTML = '';
+      if (r.totalBruto <= 0) {
+        caixa.removeAttribute('aria-label');
+        return;
+      }
+      const segmentos = composicao(r as never);
+      const R = 71;
+      const C = 2 * Math.PI * R;
+      let acumulado = 0;
+      const circulos = segmentos
+        .map((s) => {
+          const fracao = s.valor / r.totalBruto;
+          const comp = Math.max(0, fracao * C - (segmentos.length > 1 ? 2 : 0));
+          const el = `<circle cx="84" cy="84" r="${R}" fill="none" stroke="${s.cor}" stroke-width="26" stroke-dasharray="${comp.toFixed(1)} ${(C - comp).toFixed(1)}" stroke-dashoffset="${(-acumulado * C).toFixed(1)}" transform="rotate(-90 84 84)"/>`;
+          acumulado += fracao;
+          return el;
+        })
+        .join('');
+      const pctLiquido = pctFmt.format(r.totalLiquido / r.totalBruto);
+      caixa.innerHTML =
+        `<svg width="168" height="168" viewBox="0 0 168 168" aria-hidden="true">` +
+        `<circle cx="84" cy="84" r="${R}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="26"/>` +
+        circulos +
+        `<text x="84" y="80" text-anchor="middle" fill="#ffffff" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="700">${pctLiquido}</text>` +
+        `<text x="84" y="102" text-anchor="middle" fill="#b9c7da" font-family="Arial,Helvetica,sans-serif" font-size="11.5">do bruto é seu</text>` +
+        `</svg>`;
+      caixa.setAttribute(
+        'aria-label',
+        `Gráfico da composição do 13º: de um total bruto de ${fmt.format(r.totalBruto)}, ${fmt.format(r.totalLiquido)} (${pctLiquido}) ficam com você e o restante são os descontos da 2ª parcela. O detalhamento completo está nas tabelas abaixo.`,
+      );
+      legenda.innerHTML = segmentos
+        .map(
+          (s) =>
+            `<li><span class="ponto" style="background:${s.cor}"></span><span class="nome">${s.nome}</span><span class="val">${fmt.format(s.valor)}</span><span class="pct">${pctFmt.format(s.valor / r.totalBruto)}</span></li>`,
+        )
+        .join('');
+    }
+
+    function montarBarras(r: { totalBruto: number }) {
+      const bloco = $('d-barras-bloco') as unknown as HTMLDivElement;
+      const barra = $('d-barras') as unknown as HTMLDivElement;
+      const legenda = $('d-barras-legenda') as unknown as HTMLUListElement;
+      const segmentos = composicao(r as never).filter((s) => s.valor > 0);
+      if (r.totalBruto <= 0 || segmentos.length === 0) {
+        bloco.hidden = true;
+        return;
+      }
+      bloco.hidden = false;
+      barra.innerHTML = segmentos
+        .map((l, i) => {
+          const cor = CORES_COMPOSICAO[i % CORES_COMPOSICAO.length];
+          const pct = Math.max(0.6, (l.valor / r.totalBruto) * 100);
+          return `<span style="background:${cor};width:${reduzMovimento ? pct : 0}%" data-alvo="${pct}" title="${l.nome}: ${fmt.format(l.valor)}"></span>`;
+        })
+        .join('');
+      legenda.innerHTML = segmentos
+        .map(
+          (l, i) =>
+            `<li><span class="ponto" style="background:${CORES_COMPOSICAO[i % CORES_COMPOSICAO.length]}"></span><span class="nome">${l.nome}</span><span class="val">${fmt.format(l.valor)}</span><span class="pct">${pctFmt.format(l.valor / r.totalBruto)}</span></li>`,
+        )
+        .join('');
+      if (!reduzMovimento) {
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            barra.querySelectorAll('span').forEach((s) => {
+              (s as HTMLSpanElement).style.width = `${s.getAttribute('data-alvo')}%`;
+            });
+          }),
+        );
+      }
+    }
+
+    function montarLinhaTempo(r: {
+      prazoPrimeiraParcela: string;
+      prazoSegundaParcelaLegal: string;
+      prazoSegundaParcelaOperacional: string;
+      segundaParcelaAntecipada: boolean;
+    }) {
+      const bloco = $('d-linha-tempo') as unknown as HTMLDivElement;
+      const trilho = $('d-lt-trilho') as unknown as HTMLDivElement;
+      const nota = $('d-lt-nota') as unknown as HTMLParagraphElement;
+      const item = (data: string, rotulo: string, destaque = false) =>
+        `<div class="calc-lt-item${destaque ? ' destaque' : ''}"><span class="calc-lt-ponto"></span><span class="calc-lt-data">${data}</span><span class="calc-lt-rotulo">${rotulo}</span></div>`;
+      const dataLegal = r.prazoSegundaParcelaLegal.split(' (')[0];
+      const dataOperacional = r.prazoSegundaParcelaOperacional.split(' (')[0];
+      trilho.innerHTML =
+        item(r.prazoPrimeiraParcela, 'Prazo da 1ª parcela (adiantamento, sem descontos)') +
+        item(dataLegal, 'Prazo legal da 2ª parcela (Lei 4.749/1965)') +
+        (r.segundaParcelaAntecipada ? item(dataOperacional, 'Pagamento antecipado: último dia útil anterior', true) : '');
+      nota.textContent = r.segundaParcelaAntecipada
+        ? `O prazo legal da 2ª parcela é ${r.prazoSegundaParcelaLegal} — como cai em fim de semana, o pagamento deve ser antecipado para ${r.prazoSegundaParcelaOperacional}.`
+        : `A 2ª parcela, já com os descontos, deve ser paga até ${r.prazoSegundaParcelaLegal}.`;
+      bloco.hidden = false;
+    }
+
+    document.getElementById('form-decimo')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const erro = $('d-erro') as unknown as HTMLDivElement;
+      erro.style.display = 'none';
+      const admissao = $('d-admissao').value;
+      const ano = Number($('d-ano').value);
+      const salario = lerDinheiro('d-salario');
+      if (!admissao || !Number.isFinite(ano) || ano < 2000 || ano > 2100) {
+        erro.textContent = 'Confira a data de admissão e o ano do 13º.';
+        erro.style.display = 'block';
+        return;
+      }
+      if (admissao > `${ano}-12-31`) {
+        erro.textContent = `A admissão é posterior ao ano de referência (${ano}): não há 13º nesse ano. Confira as datas.`;
+        erro.style.display = 'block';
+        return;
+      }
+      if (salario <= 0) {
+        erro.textContent = 'Informe o salário bruto mensal para fazer a conta.';
+        erro.style.display = 'block';
+        return;
+      }
+      const r = calcularDecimoTerceiro({
+        admissao,
+        anoReferencia: ano,
+        salarioBruto: salario,
+        mediaVariaveis: lerDinheiro('d-media'),
+        dependentes: Number($('d-dependentes').value) || 0,
+        pensaoAlimenticia: lerDinheiro('d-pensao'),
+        primeiraParcelaRecebida: lerDinheiro('d-primeira-recebida'),
+        salarioAnteriorAdiantamento: lerDinheiro('d-salario-anterior'),
+        mesesAfastamentoSemDireito: Number($('d-afastamento').value) || 0,
+      });
+      animarLiquido(r.totalLiquido);
+      $('d-bruto-linha').innerHTML = `13º bruto total: <strong>${fmt.format(r.totalBruto)}</strong> (${r.avos}/12 avos) · Descontos na 2ª parcela: <strong>${fmt.format(r.totalDescontos)}</strong>`;
+      const agora = new Date();
+      const p2 = (n: number) => String(n).padStart(2, '0');
+      $('d-quando').textContent = `Calculado em ${p2(agora.getDate())}/${p2(agora.getMonth() + 1)}/${agora.getFullYear()} às ${p2(agora.getHours())}h${p2(agora.getMinutes())}, com as tabelas de 2026.`;
+      montarDonut(r);
+      montarLinhaTempo(r);
+      montarBarras(r);
+      $('d-tabela-parcelas').innerHTML =
+        r.linhasParcelas.map(linhaHtml).join('') +
+        `<tr class="total"><td>Total líquido do 13º no ano (1ª parcela + 2ª parcela líquida)</td><td class="valor">${fmt.format(r.totalLiquido)}</td></tr>`;
+      $('d-tabela-descontos').innerHTML =
+        (r.linhasDescontos.length > 0
+          ? r.linhasDescontos.map(linhaHtml).join('')
+          : '<tr><td>Sem descontos — o 13º calculado é zero.</td><td class="valor">R$ 0,00</td></tr>') +
+        `<tr class="total"><td>Total de descontos</td><td class="valor">− ${fmt.format(r.totalDescontos)}</td></tr>` +
+        `<tr class="total"><td>2ª parcela líquida (a receber até ${r.segundaParcelaAntecipada ? r.prazoSegundaParcelaOperacional : r.prazoSegundaParcelaLegal})</td><td class="valor">${fmt.format(r.segundaParcelaLiquida)}</td></tr>`;
+      $('d-sinais').innerHTML = r.sinais.map((s) => `<p>${s}</p>`).join('');
+      const res = $('d-resultado') as unknown as HTMLDivElement;
+      res.style.display = 'block';
+      res.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+
+    document.getElementById('d-imprimir')?.addEventListener('click', () => window.print());
+    document.getElementById('d-ajustar')?.addEventListener('click', () => {
+      document.getElementById('form-decimo')?.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+    document.getElementById('btn-copiar-link')?.addEventListener('click', async (ev) => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        (ev.currentTarget as HTMLButtonElement).textContent = 'Link copiado!';
+      } catch {
+        (ev.currentTarget as HTMLButtonElement).textContent = window.location.href;
+      }
+    });
+  </script>
+</Base>

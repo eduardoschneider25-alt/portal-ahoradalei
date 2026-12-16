@@ -1,0 +1,492 @@
+---
+// Calculadora de Férias + 1/3 — página própria do serviço (Lote 2).
+// Motor em src/lib/calculadoras/ferias.ts, construído sobre a
+// especificação do item 20 do backlog (seção 2, casos F1–F3) e o
+// benchmark em ~/workspace/portal/benchmark-ferias-2026-12-13.md.
+//
+// Estado da validação: motor e tela prontos sobre as tabelas de 2026
+// (importadas de src/lib/calculadoras/tabelas2026.ts). ⚠️ A página só
+// pode ser PUBLICADA (deploy) depois da validação da dupla jurídica —
+// em especial o critério da isenção do 1/3 do abono (a RFB tem posição
+// divergente: Solução de Consulta Cosit nº 209/2021), registrado no
+// motor e no benchmark.
+//
+// Visual: "painel de bordo premium" de
+// src/styles/calculadora-premium.css — o MOLDE herdado da Calculadora
+// de Rescisão. Só a camada visual é compartilhada; o motor e os
+// resultados são os desta calculadora.
+import Base from '../../layouts/Base.astro';
+import NewsletterBox from '../../components/NewsletterBox.astro';
+import CardConteudo from '../../components/CardConteudo.astro';
+import { servicoPorSlug, visualDoServico } from '../../lib/servicos';
+import { todosConteudos, slugificar } from '../../lib/portal';
+import '../../styles/calculadora-premium.css';
+
+const servico = servicoPorSlug('calculadora-de-ferias')!;
+const visual = visualDoServico(servico.slug);
+
+const temas = new Set(servico.temas);
+const relacionados = (await todosConteudos())
+  .filter((i) => (i.tags ?? []).some((t) => temas.has(slugificar(t))) || i.editoria === servico.editorias[0])
+  .slice(0, 3);
+
+const faq = [
+  {
+    pergunta: 'Como a calculadora de férias faz a conta?',
+    resposta:
+      'A partir do salário, da média de variáveis e dos dias que você informa, ela calcula a remuneração das férias (salário ÷ 30 × dias de gozo), soma o terço constitucional, acrescenta o abono pecuniário se você vender dias e desconta o INSS e o imposto de renda — mostrando a base legal de cada item. O cálculo roda no seu aparelho: nenhum dado é enviado nem guardado pelo portal.',
+  },
+  {
+    pergunta: 'Quem vende dias de férias paga INSS e imposto de renda sobre a venda?',
+    resposta:
+      'Sobre o abono pecuniário (os dias vendidos) e sobre o terço dele, esta calculadora não desconta INSS nem imposto de renda: o abono tem natureza indenizatória (CLT, art. 143), entendimento consolidado no STJ. Os descontos incidem só sobre as férias gozadas e o terço delas. Atenção: a Receita Federal tem uma posição divergente sobre o terço do abono (Solução de Consulta Cosit nº 209/2021), e algumas empresas o tributam — por isso o resultado é uma estimativa, e o ponto está sinalizado no demonstrativo.',
+  },
+  {
+    pergunta: 'Quando as férias têm de ser pagas?',
+    resposta:
+      'Até 2 dias antes do início do descanso (CLT, art. 145). Se você informar a data de início, a calculadora mostra a data limite exata. Se ela cair em fim de semana ou feriado, a lei não define um ajuste nesta calculadora — na prática, as empresas costumam antecipar o pagamento.',
+  },
+  {
+    pergunta: 'Posso dividir as férias em mais de um período?',
+    resposta:
+      'Sim: com a sua concordância, as férias podem ser divididas em até 3 períodos — um deles com pelo menos 14 dias e os outros com pelo menos 5 dias cada (CLT, art. 134, § 1º). A calculadora soma os períodos e faz a conta sobre o total de dias de gozo, que é o mesmo valor do período completo.',
+  },
+];
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({
+    '@type': 'Question',
+    name: f.pergunta,
+    acceptedAnswer: { '@type': 'Answer', text: f.resposta },
+  })),
+};
+
+const linkWhats = `https://wa.me/?text=${encodeURIComponent(`${servico.nome} — calcule as suas férias no portal A Hora da Lei: https://www.ahoradodireito.com.br/servicos/${servico.slug}/`)}`;
+---
+<Base titulo={`${servico.nome} — A Hora da Lei`} descricao={servico.descricao}>
+  <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+  <style is:global>
+    @media print{
+      header,footer,.nao-imprimir{display:none !important}
+      .calc-resultado{display:block !important}
+    }
+  </style>
+  <article class="calc">
+    <div class="calc-hero">
+      <span class="marca-agua" aria-hidden="true">
+        <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+      </span>
+      <div class="calc-hero-topo">
+        <span class="quad" style={`background:linear-gradient(165deg,color-mix(in srgb,${visual.cor} 74%,#fff) 0%,${visual.cor} 52%,color-mix(in srgb,${visual.cor} 64%,#000) 100%)`} aria-hidden="true">
+          <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+        </span>
+        <div>
+          <p class="rotulo">Serviço do portal</p>
+          <h1>{servico.pergunta}</h1>
+        </div>
+      </div>
+      <p class="linha-fina">{servico.descricao}</p>
+      <div class="calc-selos" aria-label="Características do serviço">
+        <span class="calc-selo">Grátis</span>
+        <span class="calc-selo">Sem cadastro</span>
+        <span class="calc-selo">Resultado na hora</span>
+        <span class="calc-selo">Tabelas de 2026</span>
+      </div>
+      <p class="calc-precisa"><strong>Tenha em mãos:</strong> o salário bruto, a média de comissões ou adicionais habituais (se tiver) e a data de início das férias, se já estiver marcada. O cálculo roda no seu aparelho — nada é enviado nem guardado.</p>
+    </div>
+
+    <form id="form-ferias" class="calc-form nao-imprimir">
+      <section class="calc-passo" aria-labelledby="passo1-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">1</span>
+          <h2 class="calc-passo-titulo" id="passo1-titulo" style="margin:0">Remuneração</h2>
+          <span class="calc-passo-pos">Passo 1 de 3</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="f-salario">Salário bruto mensal (R$)</label>
+            <input id="f-salario" type="text" inputmode="decimal" placeholder="Ex.: 3.000,00" required />
+          </div>
+          <div>
+            <label for="f-media">Média mensal de comissões/adicionais (R$, se houver)</label>
+            <input id="f-media" type="text" inputmode="decimal" placeholder="Ex.: 250,00" />
+            <p class="ajuda">Nas férias, a média das variáveis é a do período aquisitivo — os 12 meses anteriores à concessão (CLT, art. 142, § 5º).</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo2-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">2</span>
+          <h2 class="calc-passo-titulo" id="passo2-titulo" style="margin:0">Dias de férias e venda de dias</h2>
+          <span class="calc-passo-pos">Passo 2 de 3</span>
+        </div>
+        <label for="f-modo">Como você vai tirar as férias?</label>
+        <select id="f-modo">
+          <option value="unico">Em um período só</option>
+          <option value="fracionado">Fracionadas em 2 ou 3 períodos</option>
+        </select>
+        <div id="f-unico">
+          <label for="f-dias">Dias de gozo</label>
+          <select id="f-dias">
+            <option value="30">30 dias</option>
+            <option value="20">20 dias</option>
+            <option value="15">15 dias</option>
+            <option value="10">10 dias</option>
+          </select>
+        </div>
+        <div id="f-periodos" hidden>
+          <div class="duas">
+            <div>
+              <label for="f-p1">1º período (dias)</label>
+              <input id="f-p1" type="number" min="1" max="30" step="1" value="20" />
+            </div>
+            <div>
+              <label for="f-p2">2º período (dias)</label>
+              <input id="f-p2" type="number" min="1" max="30" step="1" value="10" />
+            </div>
+          </div>
+          <div class="duas">
+            <div>
+              <label for="f-p3">3º período (dias, se houver)</label>
+              <input id="f-p3" type="number" min="0" max="30" step="1" value="0" />
+            </div>
+            <div></div>
+          </div>
+          <p class="ajuda">Pela lei (CLT, art. 134, § 1º), o fracionamento vai até 3 períodos: um de pelo menos 14 dias e os demais de pelo menos 5 dias cada. A conta usa a soma dos períodos.</p>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="f-vendidos">Dias vendidos (abono pecuniário)</label>
+            <select id="f-vendidos">
+              <option value="0">Não vou vender dias</option>
+              <option value="5">5 dias</option>
+              <option value="10">10 dias (o máximo em 30 dias de direito)</option>
+            </select>
+          </div>
+          <div>
+            <label for="f-dependentes">Dependentes para o imposto de renda</label>
+            <input id="f-dependentes" type="number" min="0" max="20" step="1" value="0" />
+          </div>
+        </div>
+        <div>
+          <label for="f-pensao">Pensão alimentícia judicial/escritura (R$, se houver)</label>
+          <input id="f-pensao" type="text" inputmode="decimal" placeholder="Ex.: 500,00" />
+          <p class="ajuda">A pensão por decisão judicial ou escritura também deduz da base do imposto de renda das férias (Lei 9.250/1995, art. 4º, II).</p>
+        </div>
+        <p class="ajuda">O abono é a conversão de até 1/3 das férias em dinheiro (CLT, art. 143): você descansa os demais dias e trabalha os vendidos. O abono em si entra sem desconto de INSS nem de imposto de renda; já o terço sobre o abono é tributado durante o contrato, pela regra da Receita Federal (Solução de Consulta Cosit nº 209/2021) — o STJ tem linha divergente, pela isenção, registrada no resultado como nota de divergência.</p>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo3-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">3</span>
+          <h2 class="calc-passo-titulo" id="passo3-titulo" style="margin:0">Data de início (opcional)</h2>
+          <span class="calc-passo-pos">Passo 3 de 3</span>
+        </div>
+        <label for="f-inicio">Data de início do gozo</label>
+        <input id="f-inicio" type="date" />
+        <p class="ajuda">Com a data de início, a calculadora mostra a data limite de pagamento: até 2 dias antes do início das férias (CLT, art. 145).</p>
+      </section>
+
+      <p class="aviso-simulacao"><strong>Simulação informativa.</strong> O resultado é uma estimativa com as tabelas de 2026 — serve para você conferir o seu recibo de férias, mas não substitui o holerite nem a orientação de um profissional.</p>
+      <button class="calc-botao" type="submit">Calcular as férias</button>
+      <div class="erro" id="f-erro" role="alert"></div>
+    </form>
+
+    <div class="calc-resultado" id="f-resultado" aria-live="polite">
+      <div class="calc-painel">
+        <div class="calc-painel-grade">
+          <div>
+            <span class="rotulo-liquido">Líquido estimado das férias</span><span class="selo-estimativa">Estimativa</span>
+            <div class="valor-liquido" id="f-liquido"></div>
+            <div class="bruto-linha" id="f-bruto-linha"></div>
+            <div class="quando" id="f-quando"></div>
+          </div>
+          <div class="calc-grafico">
+            <span id="f-donut" role="img"></span>
+            <ul class="calc-legenda" id="f-donut-legenda"></ul>
+          </div>
+        </div>
+        <div class="calc-linha-tempo" id="f-linha-tempo" hidden>
+          <p class="calc-lt-titulo">Pagamento e início do descanso</p>
+          <div class="calc-lt-trilho" id="f-lt-trilho"></div>
+          <p class="calc-lt-nota" id="f-lt-nota"></p>
+        </div>
+      </div>
+
+      <div class="calc-barras" id="f-barras-verbas-bloco" hidden>
+        <p class="calc-barras-titulo">Do que é feito o valor das férias (valores brutos)</p>
+        <div class="calc-barra" id="f-barras-verbas" aria-hidden="true"></div>
+        <ul class="calc-legenda" id="f-barras-verbas-legenda"></ul>
+      </div>
+
+      <h3>Valores a receber</h3>
+      <table id="f-tabela-valores"></table>
+      <h3>Descontos</h3>
+      <table id="f-tabela-descontos"></table>
+      <div class="sinais" id="f-sinais"></div>
+      <div class="calc-acoes nao-imprimir">
+        <button class="principal" type="button" id="f-imprimir">Imprimir o resultado</button>
+        <a href={linkWhats} target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+        <button type="button" id="btn-copiar-link">Copiar o link desta ferramenta</button>
+        <button type="button" id="f-ajustar">Ajustar os dados</button>
+      </div>
+    </div>
+
+    <h2>O que o serviço entrega</h2>
+    <ul class="lista">{servico.entrega.map((e) => <li>{e}</li>)}</ul>
+
+    <h2>Documentos para conferir as férias</h2>
+    <ul class="lista">
+      <li>Recibo de férias, com cada verba em uma linha (férias, terço, abono e descontos)</li>
+      <li>Aviso de férias, que a empresa entrega por escrito com pelo menos 30 dias de antecedência (CLT, art. 135)</li>
+      <li>Últimos holerites, se o salário teve comissões ou adicionais habituais</li>
+      <li>Pedido de abono pecuniário, se você vendeu dias (feito até 15 dias antes do fim do período aquisitivo)</li>
+    </ul>
+
+    <h2>Perguntas frequentes</h2>
+    {faq.map((f) => (
+      <>
+        <h3 style="color:var(--marinho);font-size:1.1rem;margin:1.1rem 0 .4rem">{f.pergunta}</h3>
+        <p>{f.resposta}</p>
+      </>
+    ))}
+
+    {relacionados.length > 0 && (
+      <>
+        <h2>Conteúdos relacionados</h2>
+        <div class="grade-relacionados">
+          {relacionados.map((item) => <CardConteudo item={item} />)}
+        </div>
+      </>
+    )}
+
+    <NewsletterBox />
+  </article>
+
+  <script>
+    import { calcularFerias } from '../../lib/calculadoras/ferias';
+
+    const fmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
+
+    function lerDinheiro(id: string): number {
+      const bruto = $(id).value.trim().replace(/\./g, '').replace(',', '.');
+      const v = Number(bruto);
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    }
+
+    const modoEl = $('f-modo') as unknown as HTMLSelectElement;
+    function atualizarModo() {
+      const frac = modoEl.value === 'fracionado';
+      ($('f-unico') as unknown as HTMLDivElement).hidden = frac;
+      ($('f-periodos') as unknown as HTMLDivElement).hidden = !frac;
+    }
+    modoEl.addEventListener('change', atualizarModo);
+    atualizarModo();
+
+    function linhaHtml(l: { nome: string; valor: number; baseLegal: string; detalhe?: string }): string {
+      const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      return `<tr><td>${esc(l.nome)}<span class="detalhe">${l.detalhe ? esc(l.detalhe) : ''}</span><span class="base-legal">Base legal: ${esc(l.baseLegal)}</span></td><td class="valor">${fmt.format(l.valor)}</td></tr>`;
+    }
+
+    // ================= camada visual do resultado =================
+    // Nada aqui recalcula: só apresenta o que o motor devolveu.
+    const reduzMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const CORES_DESCONTO = ['#8ba3c2', '#a8bdd3', '#5b7ba3', '#d5dfeb'];
+    const CORES_VERBAS = ['#0a1f3d', '#1d3f73', '#35568c', '#5b7ba3', '#8ba3c2', '#b9c9dc'];
+    const pctFmt = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
+
+    function animarLiquido(valor: number) {
+      const el = $('f-liquido');
+      if (reduzMovimento || !Number.isFinite(valor)) {
+        el.textContent = fmt.format(valor);
+        return;
+      }
+      const dur = 900;
+      const ini = performance.now();
+      const passo = (agora: number) => {
+        const t = Math.min(1, (agora - ini) / dur);
+        const ease = 1 - Math.pow(1 - t, 3);
+        el.textContent = fmt.format(Math.round(valor * ease * 100) / 100);
+        if (t < 1) requestAnimationFrame(passo);
+        else el.textContent = fmt.format(valor);
+      };
+      requestAnimationFrame(passo);
+    }
+
+    function montarDonut(r: { totalBruto: number; totalLiquido: number; totalDescontos: number; linhasDescontos: { nome: string; valor: number }[] }) {
+      const caixa = $('f-donut') as unknown as HTMLSpanElement;
+      const legenda = $('f-donut-legenda') as unknown as HTMLUListElement;
+      caixa.innerHTML = '';
+      legenda.innerHTML = '';
+      if (r.totalBruto <= 0 || r.totalLiquido < 0) {
+        caixa.removeAttribute('aria-label');
+        return;
+      }
+      const segmentos = [
+        { nome: 'Fica com você (líquido)', valor: r.totalLiquido, cor: '#c9a227' },
+        ...r.linhasDescontos
+          .filter((l) => l.valor > 0)
+          .map((l, i) => ({ nome: l.nome, valor: l.valor, cor: CORES_DESCONTO[i % CORES_DESCONTO.length] })),
+      ];
+      const R = 71;
+      const C = 2 * Math.PI * R;
+      let acumulado = 0;
+      const circulos = segmentos
+        .map((s) => {
+          const fracao = s.valor / r.totalBruto;
+          const comp = Math.max(0, fracao * C - (segmentos.length > 1 ? 2 : 0));
+          const el = `<circle cx="84" cy="84" r="${R}" fill="none" stroke="${s.cor}" stroke-width="26" stroke-dasharray="${comp.toFixed(1)} ${(C - comp).toFixed(1)}" stroke-dashoffset="${(-acumulado * C).toFixed(1)}" transform="rotate(-90 84 84)"/>`;
+          acumulado += fracao;
+          return el;
+        })
+        .join('');
+      const pctLiquido = pctFmt.format(r.totalLiquido / r.totalBruto);
+      caixa.innerHTML =
+        `<svg width="168" height="168" viewBox="0 0 168 168" aria-hidden="true">` +
+        `<circle cx="84" cy="84" r="${R}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="26"/>` +
+        circulos +
+        `<text x="84" y="80" text-anchor="middle" fill="#ffffff" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="700">${pctLiquido}</text>` +
+        `<text x="84" y="102" text-anchor="middle" fill="#b9c7da" font-family="Arial,Helvetica,sans-serif" font-size="11.5">do bruto é seu</text>` +
+        `</svg>`;
+      caixa.setAttribute(
+        'aria-label',
+        `Gráfico da composição das férias: de um total bruto de ${fmt.format(r.totalBruto)}, ${fmt.format(r.totalLiquido)} (${pctLiquido}) ficam com você e ${fmt.format(r.totalDescontos)} são descontos. O detalhamento completo está nas tabelas abaixo.`,
+      );
+      legenda.innerHTML = segmentos
+        .map(
+          (s) =>
+            `<li><span class="ponto" style="background:${s.cor}"></span><span class="nome">${s.nome}</span><span class="val">${fmt.format(s.valor)}</span><span class="pct">${pctFmt.format(s.valor / r.totalBruto)}</span></li>`,
+        )
+        .join('');
+    }
+
+    function montarBarras(
+      barraId: string,
+      legendaId: string,
+      blocoId: string,
+      linhas: { nome: string; valor: number }[],
+      total: number,
+      cores: string[],
+    ) {
+      const bloco = $(blocoId) as unknown as HTMLDivElement;
+      const barra = $(barraId) as unknown as HTMLDivElement;
+      const legenda = $(legendaId) as unknown as HTMLUListElement;
+      const positivas = linhas.filter((l) => l.valor > 0);
+      if (total <= 0 || positivas.length === 0) {
+        bloco.hidden = true;
+        return;
+      }
+      bloco.hidden = false;
+      barra.innerHTML = positivas
+        .map((l, i) => {
+          const cor = cores[i % cores.length];
+          const pct = Math.max(0.6, (l.valor / total) * 100);
+          return `<span style="background:${cor};width:${reduzMovimento ? pct : 0}%" data-alvo="${pct}" title="${l.nome}: ${fmt.format(l.valor)}"></span>`;
+        })
+        .join('');
+      legenda.innerHTML = positivas
+        .map(
+          (l, i) =>
+            `<li><span class="ponto" style="background:${cores[i % cores.length]}"></span><span class="nome">${l.nome}</span><span class="val">${fmt.format(l.valor)}</span><span class="pct">${pctFmt.format(l.valor / total)}</span></li>`,
+        )
+        .join('');
+      if (!reduzMovimento) {
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            barra.querySelectorAll('span').forEach((s) => {
+              (s as HTMLSpanElement).style.width = `${s.getAttribute('data-alvo')}%`;
+            });
+          }),
+        );
+      }
+    }
+
+    function montarLinhaTempo(r: { dataInicio: string | null; dataLimitePagamento: string | null }) {
+      const bloco = $('f-linha-tempo') as unknown as HTMLDivElement;
+      const trilho = $('f-lt-trilho') as unknown as HTMLDivElement;
+      const nota = $('f-lt-nota') as unknown as HTMLParagraphElement;
+      if (!r.dataInicio || !r.dataLimitePagamento) {
+        bloco.hidden = true;
+        return;
+      }
+      const item = (data: string, rotulo: string, destaque = false) =>
+        `<div class="calc-lt-item${destaque ? ' destaque' : ''}"><span class="calc-lt-ponto"></span><span class="calc-lt-data">${data}</span><span class="calc-lt-rotulo">${rotulo}</span></div>`;
+      trilho.innerHTML =
+        item(r.dataLimitePagamento, 'Data limite do pagamento', true) +
+        item(r.dataInicio, 'Início do gozo das férias');
+      nota.textContent = `A remuneração das férias deve ser paga até 2 dias antes do início do gozo (CLT, art. 145) — neste caso, até ${r.dataLimitePagamento}.`;
+      bloco.hidden = false;
+    }
+
+    document.getElementById('form-ferias')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const erro = $('f-erro') as unknown as HTMLDivElement;
+      erro.style.display = 'none';
+      const salario = lerDinheiro('f-salario');
+      if (salario <= 0) {
+        erro.textContent = 'Informe o salário bruto mensal para fazer a conta.';
+        erro.style.display = 'block';
+        return;
+      }
+      let diasGozo: number | undefined;
+      let periodosGozo: number[] | undefined;
+      if (modoEl.value === 'fracionado') {
+        periodosGozo = [Number($('f-p1').value) || 0, Number($('f-p2').value) || 0, Number($('f-p3').value) || 0].filter((d) => d > 0);
+        const soma = periodosGozo.reduce((s, d) => s + d, 0);
+        if (periodosGozo.length < 2 || soma <= 0 || soma > 30) {
+          erro.textContent = 'No fracionamento, informe 2 ou 3 períodos somando no máximo 30 dias de gozo.';
+          erro.style.display = 'block';
+          return;
+        }
+      } else {
+        diasGozo = Number(($('f-dias') as unknown as HTMLSelectElement).value) || 30;
+      }
+      const r = calcularFerias({
+        salarioBruto: salario,
+        mediaVariaveis: lerDinheiro('f-media'),
+        diasGozo,
+        periodosGozo,
+        diasVendidos: Number(($('f-vendidos') as unknown as HTMLSelectElement).value) || 0,
+        dependentes: Number($('f-dependentes').value) || 0,
+        pensaoAlimenticia: lerDinheiro('f-pensao'),
+        dataInicio: $('f-inicio').value || undefined,
+      });
+      animarLiquido(r.totalLiquido);
+      $('f-bruto-linha').innerHTML = `Total bruto das férias: <strong>${fmt.format(r.totalBruto)}</strong> · Descontos: <strong>${fmt.format(r.totalDescontos)}</strong>`;
+      const agora = new Date();
+      const p2 = (n: number) => String(n).padStart(2, '0');
+      $('f-quando').textContent = `Calculado em ${p2(agora.getDate())}/${p2(agora.getMonth() + 1)}/${agora.getFullYear()} às ${p2(agora.getHours())}h${p2(agora.getMinutes())}, com as tabelas de 2026.`;
+      montarDonut(r);
+      montarLinhaTempo(r);
+      montarBarras('f-barras-verbas', 'f-barras-verbas-legenda', 'f-barras-verbas-bloco', r.linhas, r.totalBruto, CORES_VERBAS);
+      $('f-tabela-valores').innerHTML =
+        r.linhas.map(linhaHtml).join('') +
+        `<tr class="total"><td>Total bruto das férias</td><td class="valor">${fmt.format(r.totalBruto)}</td></tr>`;
+      $('f-tabela-descontos').innerHTML =
+        r.linhasDescontos.map(linhaHtml).join('') +
+        `<tr class="total"><td>Total de descontos</td><td class="valor">− ${fmt.format(r.totalDescontos)}</td></tr>` +
+        `<tr class="total"><td>Líquido estimado das férias</td><td class="valor">${fmt.format(r.totalLiquido)}</td></tr>`;
+      $('f-sinais').innerHTML = r.sinais.map((s) => `<p>${s}</p>`).join('');
+      const res = $('f-resultado') as unknown as HTMLDivElement;
+      res.style.display = 'block';
+      res.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+
+    document.getElementById('f-imprimir')?.addEventListener('click', () => window.print());
+    document.getElementById('f-ajustar')?.addEventListener('click', () => {
+      document.getElementById('form-ferias')?.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+    document.getElementById('btn-copiar-link')?.addEventListener('click', async (ev) => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        (ev.currentTarget as HTMLButtonElement).textContent = 'Link copiado!';
+      } catch {
+        (ev.currentTarget as HTMLButtonElement).textContent = window.location.href;
+      }
+    });
+  </script>
+</Base>

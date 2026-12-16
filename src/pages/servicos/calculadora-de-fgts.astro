@@ -1,0 +1,400 @@
+---
+// Calculadora de FGTS + Multa — página própria do serviço (Lote 2).
+// Motor em src/lib/calculadoras/fgts.ts, construído sobre a
+// especificação do item 20 do backlog (seção 4, casos G1–G3) e a
+// decisão da dupla da rescisão: EXIBIÇÃO DUPLA da multa — principal
+// pelo critério do TST (Tema 255) e referência pelo critério do
+// FGTS Digital.
+//
+// ⚠️ A página só pode ser PUBLICADA (deploy) depois da validação
+// final das regras pela dupla (Work × Claude) — motor e tela prontos,
+// aguardando o portão. Visual: molde "painel premium" da rescisão
+// (src/styles/calculadora-premium.css).
+import Base from '../../layouts/Base.astro';
+import NewsletterBox from '../../components/NewsletterBox.astro';
+import CardConteudo from '../../components/CardConteudo.astro';
+import { servicoPorSlug, visualDoServico } from '../../lib/servicos';
+import { todosConteudos, slugificar } from '../../lib/portal';
+import '../../styles/calculadora-premium.css';
+
+const servico = servicoPorSlug('calculadora-de-fgts')!;
+const visual = visualDoServico(servico.slug);
+
+const temas = new Set(servico.temas);
+const relacionados = (await todosConteudos())
+  .filter((i) => (i.tags ?? []).some((t) => temas.has(slugificar(t))) || i.editoria === servico.editorias[0])
+  .slice(0, 3);
+
+const faq = [
+  {
+    pergunta: 'Como a calculadora de FGTS faz a conta?',
+    resposta:
+      'Ela estima o depósito mensal (8% da remuneração, Lei 8.036/1990, art. 15), soma os depósitos do contrato sem juros nem atualização e calcula a multa sobre a base discriminada linha a linha: o saldo (informado ou estimado) mais o FGTS do saldo de salário e do 13º proporcional do mês da rescisão. O cálculo roda no seu aparelho: nenhum dado é enviado nem guardado pelo portal.',
+  },
+  {
+    pergunta: 'Por que aparecem dois valores de multa?',
+    resposta:
+      'Porque há dois critérios para a base da multa quando o aviso-prévio é indenizado. O valor principal segue a jurisprudência do TST (Tema 255, que reafirma a OJ 42, II, da SDI-1): a multa não incide sobre o FGTS do aviso-prévio indenizado. Como referência, mostramos também o valor pelo critério do FGTS Digital, que inclui essa parcela na base — é o valor que pode aparecer na guia. A diferença entre os dois vem só desse critério de base.',
+  },
+  {
+    pergunta: 'Preciso do saldo do extrato para calcular?',
+    resposta:
+      'Não é obrigatório: sem o saldo, a ferramenta estima os depósitos (8% da remuneração por mês de contrato, sem juros nem atualização da Caixa). Com o saldo do extrato, a multa é calculada sobre o valor real — e a calculadora mostra a diferença entre a estimativa e o saldo informado, que pode indicar atualização da Caixa, saques anteriores ou depósitos em falta.',
+  },
+  {
+    pergunta: 'Quanto é a multa do FGTS em cada tipo de saída?',
+    resposta:
+      'Na dispensa sem justa causa e na rescisão indireta, 40% (Lei 8.036/1990, art. 18, § 1º). No acordo entre empregado e empresa, 20% (CLT, art. 484-A), com saque de até 80% do saldo. No pedido de demissão, na justa causa e no fim de contrato a prazo, não há multa.',
+  },
+];
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({
+    '@type': 'Question',
+    name: f.pergunta,
+    acceptedAnswer: { '@type': 'Answer', text: f.resposta },
+  })),
+};
+
+const linkWhats = `https://wa.me/?text=${encodeURIComponent(`${servico.nome} — calcule o seu FGTS e a multa no portal A Hora da Lei: https://www.ahoradodireito.com.br/servicos/${servico.slug}/`)}`;
+---
+<Base titulo={`${servico.nome} — A Hora da Lei`} descricao={servico.descricao}>
+  <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+  <style is:global>
+    @media print{
+      header,footer,.nao-imprimir{display:none !important}
+      .calc-resultado{display:block !important}
+    }
+  </style>
+  <article class="calc">
+    <div class="calc-hero">
+      <span class="marca-agua" aria-hidden="true">
+        <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+      </span>
+      <div class="calc-hero-topo">
+        <span class="quad" style={`background:linear-gradient(165deg,color-mix(in srgb,${visual.cor} 74%,#fff) 0%,${visual.cor} 52%,color-mix(in srgb,${visual.cor} 64%,#000) 100%)`} aria-hidden="true">
+          <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+        </span>
+        <div>
+          <p class="rotulo">Serviço do portal</p>
+          <h1>{servico.pergunta}</h1>
+        </div>
+      </div>
+      <p class="linha-fina">{servico.descricao}</p>
+      <div class="calc-selos" aria-label="Características do serviço">
+        <span class="calc-selo">Grátis</span>
+        <span class="calc-selo">Sem cadastro</span>
+        <span class="calc-selo">Resultado na hora</span>
+        <span class="calc-selo">Base legal em cada linha</span>
+      </div>
+      <p class="calc-precisa"><strong>Tenha em mãos:</strong> as datas de admissão e de desligamento, o salário bruto e, se tiver, o extrato do FGTS. O cálculo roda no seu aparelho — nada é enviado nem guardado.</p>
+    </div>
+
+    <form id="form-fgts" class="calc-form nao-imprimir">
+      <section class="calc-passo" aria-labelledby="passo1-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">1</span>
+          <h2 class="calc-passo-titulo" id="passo1-titulo" style="margin:0">Dados do contrato</h2>
+          <span class="calc-passo-pos">Passo 1 de 3</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="f-admissao">Data de admissão</label>
+            <input id="f-admissao" type="date" required />
+          </div>
+          <div>
+            <label for="f-desligamento">Data do desligamento</label>
+            <input id="f-desligamento" type="date" required />
+          </div>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="f-salario">Salário bruto mensal (R$)</label>
+            <input id="f-salario" type="text" inputmode="decimal" placeholder="Ex.: 3.000,00" required />
+          </div>
+          <div>
+            <label for="f-media">Média mensal de comissões/adicionais (R$, se houver)</label>
+            <input id="f-media" type="text" inputmode="decimal" placeholder="Ex.: 250,00" />
+          </div>
+        </div>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo2-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">2</span>
+          <h2 class="calc-passo-titulo" id="passo2-titulo" style="margin:0">Tipo de desligamento</h2>
+          <span class="calc-passo-pos">Passo 2 de 3</span>
+        </div>
+        <label for="f-tipo">Tipo de desligamento</label>
+        <select id="f-tipo">
+          <option value="sem-justa-causa">Dispensa sem justa causa</option>
+          <option value="pedido-demissao">Pedido de demissão</option>
+          <option value="acordo">Acordo entre empregado e empresa (art. 484-A)</option>
+          <option value="justa-causa">Dispensa por justa causa</option>
+          <option value="fim-contrato-prazo">Fim de contrato por prazo determinado</option>
+          <option value="rescisao-indireta">Rescisão indireta (falta grave da empresa)</option>
+        </select>
+        <label for="f-aviso">O aviso-prévio foi indenizado (pago sem você trabalhar)?</label>
+        <select id="f-aviso">
+          <option value="nao">Não — trabalhei o aviso ou não houve aviso</option>
+          <option value="sim">Sim — aviso-prévio indenizado</option>
+        </select>
+        <p class="ajuda" id="f-aviso-ajuda">Com o aviso indenizado, a multa aparece em dois critérios: o do TST (principal) e o do FGTS Digital (referência).</p>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo3-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">3</span>
+          <h2 class="calc-passo-titulo" id="passo3-titulo" style="margin:0">Saldo do FGTS</h2>
+          <span class="calc-passo-pos">Passo 3 de 3</span>
+        </div>
+        <label for="f-saldo">Saldo do FGTS no extrato da Caixa (R$, se souber)</label>
+        <input id="f-saldo" type="text" inputmode="decimal" placeholder="Opcional — sem ele, estimamos os depósitos" />
+        <p class="ajuda">Sem o saldo, os depósitos são estimados (8% × remuneração × meses, sem juros e correção) e a multa sai como estimativa.</p>
+      </section>
+
+      <p class="aviso-simulacao"><strong>Simulação informativa.</strong> O resultado é uma estimativa — serve para você conferir o extrato e a guia da multa, mas não substitui o extrato oficial do FGTS nem a orientação de um profissional.</p>
+      <button class="calc-botao" type="submit">Calcular o FGTS e a multa</button>
+      <div class="erro" id="f-erro" role="alert"></div>
+    </form>
+
+    <div class="calc-resultado" id="f-resultado" aria-live="polite">
+      <div class="calc-painel">
+        <div class="calc-painel-grade">
+          <div>
+            <span class="rotulo-liquido">Saldo + multa (critério do TST)</span><span class="selo-estimativa">Estimativa</span>
+            <div class="valor-liquido" id="f-total"></div>
+            <div class="bruto-linha" id="f-resumo-linha"></div>
+            <div class="quando" id="f-quando"></div>
+          </div>
+          <div class="calc-grafico">
+            <span id="f-donut" role="img"></span>
+            <ul class="calc-legenda" id="f-donut-legenda"></ul>
+          </div>
+        </div>
+        <div class="calc-linha-tempo" id="f-linha-tempo" hidden>
+          <p class="calc-lt-titulo">Linha do tempo do contrato</p>
+          <div class="calc-lt-trilho" id="f-lt-trilho"></div>
+          <p class="calc-lt-nota" id="f-lt-nota"></p>
+        </div>
+      </div>
+
+      <h3>Demonstrativo do FGTS e da multa</h3>
+      <p class="nota-fgts">O saldo e a multa do FGTS são pagos pela Caixa, em bloco separado das verbas do acerto. Quando o aviso-prévio é indenizado, a multa aparece nos dois critérios: o <strong>principal</strong> é o valor devido pela jurisprudência do TST (Tema 255); o de <strong>referência</strong> é o valor que pode aparecer na guia do FGTS Digital.</p>
+      <div class="calc-barras" id="f-barras-bloco" hidden style="margin-top:.4rem">
+        <div class="calc-barra" id="f-barras" aria-hidden="true"></div>
+        <ul class="calc-legenda" id="f-barras-legenda"></ul>
+      </div>
+      <table id="f-tabela"></table>
+      <div class="sinais" id="f-sinais"></div>
+      <div class="calc-acoes nao-imprimir">
+        <button class="principal" type="button" id="f-imprimir">Imprimir o resultado</button>
+        <a href={linkWhats} target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+        <button type="button" id="btn-copiar-link">Copiar o link desta ferramenta</button>
+        <button type="button" id="f-ajustar">Ajustar os dados</button>
+      </div>
+    </div>
+
+    <h2>O que o serviço entrega</h2>
+    <ul class="lista">{servico.entrega.map((e) => <li>{e}</li>)}</ul>
+
+    <h2>Documentos para conferir o FGTS</h2>
+    <ul class="lista">
+      <li>Extrato do FGTS da Caixa (aplicativo FGTS), com os depósitos mês a mês do contrato</li>
+      <li>Guia da multa do FGTS Digital, para comparar com os dois critérios mostrados aqui</li>
+      <li>Termo de rescisão do contrato de trabalho (TRCT)</li>
+      <li>Últimos holerites, se o salário teve comissões ou adicionais habituais</li>
+    </ul>
+
+    <h2>Perguntas frequentes</h2>
+    {faq.map((f) => (
+      <>
+        <h3 style="color:var(--marinho);font-size:1.1rem;margin:1.1rem 0 .4rem">{f.pergunta}</h3>
+        <p>{f.resposta}</p>
+      </>
+    ))}
+
+    {relacionados.length > 0 && (
+      <>
+        <h2>Conteúdos relacionados</h2>
+        <div class="grade-relacionados">
+          {relacionados.map((item) => <CardConteudo item={item} />)}
+        </div>
+      </>
+    )}
+
+    <NewsletterBox />
+  </article>
+
+  <script>
+    import { calcularFgts } from '../../lib/calculadoras/fgts';
+
+    const fmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
+
+    function lerDinheiro(id: string): number {
+      const bruto = $(id).value.trim().replace(/\./g, '').replace(',', '.');
+      const v = Number(bruto);
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    }
+    function parseDataUTC(iso: string): Date {
+      const [a, m, d] = iso.split('-').map(Number);
+      return new Date(Date.UTC(a, m - 1, d));
+    }
+    function formatarBR(dt: Date): string {
+      const p = (n: number) => String(n).padStart(2, '0');
+      return `${p(dt.getUTCDate())}/${p(dt.getUTCMonth() + 1)}/${dt.getUTCFullYear()}`;
+    }
+    function linhaHtml(l: { nome: string; valor: number; baseLegal: string; detalhe?: string }): string {
+      const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      return `<tr><td>${esc(l.nome)}<span class="detalhe">${l.detalhe ? esc(l.detalhe) : ''}</span><span class="base-legal">Base legal: ${esc(l.baseLegal)}</span></td><td class="valor">${fmt.format(l.valor)}</td></tr>`;
+    }
+
+    const reduzMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const CORES_FGTS = ['#c9a227', '#e8c766', '#8a6d14', '#0e7c86', '#35568c'];
+    const pctFmt = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
+
+    function animarTotal(valor: number) {
+      const el = $('f-total');
+      if (reduzMovimento || !Number.isFinite(valor)) { el.textContent = fmt.format(valor); return; }
+      const dur = 900; const ini = performance.now();
+      const passo = (agora: number) => {
+        const t = Math.min(1, (agora - ini) / dur);
+        const ease = 1 - Math.pow(1 - t, 3);
+        el.textContent = fmt.format(Math.round(valor * ease * 100) / 100);
+        if (t < 1) requestAnimationFrame(passo); else el.textContent = fmt.format(valor);
+      };
+      requestAnimationFrame(passo);
+    }
+
+    function montarDonut(r: { saldoUsado: number; multaTst: number; totalPrincipal: number }) {
+      const caixa = $('f-donut') as unknown as HTMLSpanElement;
+      const legenda = $('f-donut-legenda') as unknown as HTMLUListElement;
+      caixa.innerHTML = ''; legenda.innerHTML = '';
+      if (r.totalPrincipal <= 0) { caixa.removeAttribute('aria-label'); return; }
+      const segmentos = [
+        { nome: 'Saldo do FGTS', valor: r.saldoUsado, cor: '#c9a227' },
+        { nome: 'Multa (critério do TST)', valor: r.multaTst, cor: '#5b7ba3' },
+      ].filter((s) => s.valor > 0);
+      const R = 71; const C = 2 * Math.PI * R;
+      let acumulado = 0;
+      const circulos = segmentos.map((s) => {
+        const fracao = s.valor / r.totalPrincipal;
+        const comp = Math.max(0, fracao * C - (segmentos.length > 1 ? 2 : 0));
+        const el = `<circle cx="84" cy="84" r="${R}" fill="none" stroke="${s.cor}" stroke-width="26" stroke-dasharray="${comp.toFixed(1)} ${(C - comp).toFixed(1)}" stroke-dashoffset="${(-acumulado * C).toFixed(1)}" transform="rotate(-90 84 84)"/>`;
+        acumulado += fracao; return el;
+      }).join('');
+      const pctSaldo = pctFmt.format(r.saldoUsado / r.totalPrincipal);
+      caixa.innerHTML =
+        `<svg width="168" height="168" viewBox="0 0 168 168" aria-hidden="true">` +
+        `<circle cx="84" cy="84" r="${R}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="26"/>` + circulos +
+        `<text x="84" y="80" text-anchor="middle" fill="#ffffff" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="700">${pctSaldo}</text>` +
+        `<text x="84" y="102" text-anchor="middle" fill="#b9c7da" font-family="Arial,Helvetica,sans-serif" font-size="11.5">é o saldo</text></svg>`;
+      caixa.setAttribute('aria-label', `Gráfico: do total de ${fmt.format(r.totalPrincipal)} no FGTS (critério do TST), ${fmt.format(r.saldoUsado)} (${pctSaldo}) são o saldo e ${fmt.format(r.multaTst)} são a multa. O detalhamento completo está na tabela abaixo.`);
+      legenda.innerHTML = segmentos.map((s) =>
+        `<li><span class="ponto" style="background:${s.cor}"></span><span class="nome">${s.nome}</span><span class="val">${fmt.format(s.valor)}</span><span class="pct">${pctFmt.format(s.valor / r.totalPrincipal)}</span></li>`).join('');
+    }
+
+    function montarBarras(r: { linhas: { nome: string; valor: number }[]; totalPrincipal: number }) {
+      const bloco = $('f-barras-bloco') as unknown as HTMLDivElement;
+      const barra = $('f-barras') as unknown as HTMLDivElement;
+      const legenda = $('f-barras-legenda') as unknown as HTMLUListElement;
+      const chave = r.linhas.filter((l) => l.valor > 0 && (l.nome.startsWith('Saldo do FGTS') || l.nome.startsWith('Total de depósitos') || l.nome.includes('valor devido pela jurisprudência')));
+      if (r.totalPrincipal <= 0 || chave.length === 0) { bloco.hidden = true; return; }
+      bloco.hidden = false;
+      barra.innerHTML = chave.map((l, i) => {
+        const pct = Math.max(0.6, (l.valor / r.totalPrincipal) * 100);
+        return `<span style="background:${CORES_FGTS[i % CORES_FGTS.length]};width:${reduzMovimento ? pct : 0}%" data-alvo="${pct}" title="${l.nome}: ${fmt.format(l.valor)}"></span>`;
+      }).join('');
+      legenda.innerHTML = chave.map((l, i) =>
+        `<li><span class="ponto" style="background:${CORES_FGTS[i % CORES_FGTS.length]}"></span><span class="nome">${l.nome}</span><span class="val">${fmt.format(l.valor)}</span></li>`).join('');
+      if (!reduzMovimento) {
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          barra.querySelectorAll('span').forEach((s) => { (s as HTMLSpanElement).style.width = `${s.getAttribute('data-alvo')}%`; });
+        }));
+      }
+    }
+
+    function montarLinhaTempo(r: { dataProjetadaFim: string; diasAvisoDevidos: number; avisoIndenizadoAplicado: boolean }) {
+      const bloco = $('f-linha-tempo') as unknown as HTMLDivElement;
+      const trilho = $('f-lt-trilho') as unknown as HTMLDivElement;
+      const nota = $('f-lt-nota') as unknown as HTMLParagraphElement;
+      const admIso = $('f-admissao').value; const deslIso = $('f-desligamento').value;
+      if (!admIso || !deslIso) { bloco.hidden = true; return; }
+      const adm = parseDataUTC(admIso); const desl = parseDataUTC(deslIso);
+      const deslBR = formatarBR(desl);
+      const temProjecao = r.avisoIndenizadoAplicado && r.dataProjetadaFim !== deslBR;
+      const item = (d: string, rotulo: string, destaque = false) =>
+        `<div class="calc-lt-item${destaque ? ' destaque' : ''}"><span class="calc-lt-ponto"></span><span class="calc-lt-data">${d}</span><span class="calc-lt-rotulo">${rotulo}</span></div>`;
+      trilho.innerHTML = item(formatarBR(adm), 'Admissão') + item(deslBR, 'Desligamento') +
+        (temProjecao ? item(r.dataProjetadaFim, 'Fim projetado do aviso-prévio', true) : '');
+      nota.textContent = temProjecao
+        ? `O aviso-prévio indenizado de ${r.diasAvisoDevidos} dias projeta o fim do contrato para ${r.dataProjetadaFim} — esse período conta para o 13º proporcional, mas o FGTS dele não entra na base principal da multa (TST, Tema 255).`
+        : '';
+      bloco.hidden = false;
+    }
+
+    document.getElementById('form-fgts')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const erro = $('f-erro') as unknown as HTMLDivElement;
+      erro.style.display = 'none';
+      const admissao = $('f-admissao').value;
+      const desligamento = $('f-desligamento').value;
+      const salario = lerDinheiro('f-salario');
+      if (!admissao || !desligamento || desligamento < admissao) {
+        erro.textContent = 'Confira as datas: o desligamento precisa ser depois da admissão.';
+        erro.style.display = 'block'; return;
+      }
+      if (salario <= 0) {
+        erro.textContent = 'Informe o salário bruto mensal para fazer a conta.';
+        erro.style.display = 'block'; return;
+      }
+      const r = calcularFgts({
+        admissao,
+        desligamento,
+        salarioBruto: salario,
+        mediaVariaveis: lerDinheiro('f-media'),
+        tipo: ($('f-tipo') as unknown as HTMLSelectElement).value as never,
+        saldoFgtsInformado: lerDinheiro('f-saldo'),
+        avisoIndenizado: ($('f-aviso') as unknown as HTMLSelectElement).value === 'sim',
+      });
+      animarTotal(r.totalPrincipal);
+      const ref = r.avisoIndenizadoAplicado && r.percentualMulta > 0
+        ? ` · Referência pelo FGTS Digital: saldo + multa de <strong>${fmt.format(r.totalReferenciaDigital)}</strong> (multa de ${fmt.format(r.multaDigital)})`
+        : '';
+      $('f-resumo-linha').innerHTML =
+        `Saldo usado: <strong>${fmt.format(r.saldoUsado)}</strong>${r.saldoInformado === null ? ' (estimativa, sem juros e correção)' : ' (informado por você)'} · Multa pelo TST (Tema 255): <strong>${fmt.format(r.multaTst)}</strong>${ref}`;
+      const agora = new Date();
+      const p2 = (n: number) => String(n).padStart(2, '0');
+      $('f-quando').textContent = `Calculado em ${p2(agora.getDate())}/${p2(agora.getMonth() + 1)}/${agora.getFullYear()} às ${p2(agora.getHours())}h${p2(agora.getMinutes())}.`;
+      montarDonut(r);
+      montarLinhaTempo(r);
+      montarBarras(r);
+      $('f-tabela').innerHTML =
+        r.linhas.map(linhaHtml).join('') +
+        `<tr class="total"><td>Total no FGTS pelo critério do TST (saldo + multa) — bloco separado</td><td class="valor">${fmt.format(r.totalPrincipal)}</td></tr>` +
+        (r.avisoIndenizadoAplicado && r.percentualMulta > 0
+          ? `<tr class="total"><td>Total de referência pelo critério do FGTS Digital (saldo + multa)</td><td class="valor">${fmt.format(r.totalReferenciaDigital)}</td></tr>`
+          : '');
+      $('f-sinais').innerHTML = r.sinais.map((s) => `<p>${s}</p>`).join('');
+      const res = $('f-resultado') as unknown as HTMLDivElement;
+      res.style.display = 'block';
+      res.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+
+    document.getElementById('f-imprimir')?.addEventListener('click', () => window.print());
+    document.getElementById('f-ajustar')?.addEventListener('click', () => {
+      document.getElementById('form-fgts')?.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+    document.getElementById('btn-copiar-link')?.addEventListener('click', async (ev) => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        (ev.currentTarget as HTMLButtonElement).textContent = 'Link copiado!';
+      } catch {
+        (ev.currentTarget as HTMLButtonElement).textContent = window.location.href;
+      }
+    });
+  </script>
+</Base>

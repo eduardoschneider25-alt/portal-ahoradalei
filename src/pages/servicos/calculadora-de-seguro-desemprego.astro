@@ -1,0 +1,356 @@
+---
+// Calculadora de Seguro-Desemprego — página própria do serviço
+// (Lote 2). Motor em src/lib/calculadoras/seguroDesemprego.ts,
+// construído sobre a especificação do item 20 do backlog (seção 8,
+// casos S1–S3) e a tabela oficial do MTE de 2026.
+//
+// Estado da validação: regras conferidas em fonte oficial em
+// 13/12/2026 (Lei 7.998/1990 com a Lei 13.134/2015; tabela do MTE
+// vigente desde 11/01/2026; salário mínimo do Decreto 12.797/2025).
+// ⚠️ A página só pode ser PUBLICADA (deploy) depois da validação
+// expressa da dupla jurídica (Work × Claude) — inclusive o critério
+// aberto do arredondamento da parcela, registrado no motor.
+//
+// Visual: mesmo "painel de bordo premium" da Calculadora de Rescisão
+// (src/styles/calculadora-premium.css, o MOLDE das calculadoras).
+import Base from '../../layouts/Base.astro';
+import NewsletterBox from '../../components/NewsletterBox.astro';
+import CardConteudo from '../../components/CardConteudo.astro';
+import { servicoPorSlug, visualDoServico } from '../../lib/servicos';
+import { todosConteudos, slugificar } from '../../lib/portal';
+import '../../styles/calculadora-premium.css';
+
+const servico = servicoPorSlug('calculadora-de-seguro-desemprego')!;
+const visual = visualDoServico(servico.slug);
+
+const temas = new Set(servico.temas);
+const relacionados = (await todosConteudos())
+  .filter((i) => (i.tags ?? []).some((t) => temas.has(slugificar(t))) || i.editoria === servico.editorias[0])
+  .slice(0, 3);
+
+const faq = [
+  {
+    pergunta: 'Como a calculadora de seguro-desemprego faz a conta?',
+    resposta:
+      'Ela apura a média dos seus 3 últimos salários e aplica a tabela do Ministério do Trabalho e Emprego vigente desde 11 de janeiro de 2026: média até R$ 2.222,17 recebe 80% da média; de R$ 2.222,18 a R$ 3.703,99, R$ 1.777,74 mais metade do que passar de R$ 2.222,17; acima disso, o teto fixo de R$ 2.518,65. Nenhuma parcela fica abaixo do salário mínimo de 2026, R$ 1.621,00. O número de parcelas sai dos meses trabalhados nos últimos 36 meses e de qual solicitação é a sua, pelas faixas da Lei 7.998/1990. O cálculo roda no seu aparelho: nenhum dado é enviado nem guardado pelo portal.',
+  },
+  {
+    pergunta: 'Quem tem direito ao seguro-desemprego?',
+    resposta:
+      'Quem foi dispensado sem justa causa (incluída a rescisão indireta) ou chegou ao fim de um contrato por prazo determinado, está desempregado, não tem renda própria suficiente e cumpre a carência: na 1ª solicitação, salários em pelo menos 12 meses nos últimos 18; na 2ª, 9 meses nos últimos 12; da 3ª em diante, salário em cada um dos 6 meses imediatamente anteriores à dispensa. Pedido de demissão, dispensa por justa causa e o acordo do art. 484-A da CLT não dão direito ao benefício.',
+  },
+  {
+    pergunta: 'Qual é o prazo para pedir o seguro-desemprego?',
+    resposta:
+      'Do 7º ao 120º dia contados da data da dispensa, pelo aplicativo Carteira de Trabalho Digital, pelo portal gov.br ou numa unidade do Sine ou da Superintendência do Trabalho. A calculadora mostra as duas datas a partir da sua data de dispensa. Quem perde o prazo de 120 dias perde o benefício daquela dispensa.',
+  },
+  {
+    pergunta: 'O resultado da calculadora garante o benefício?',
+    resposta:
+      'Não. É uma estimativa com as regras e a tabela oficiais de 2026. Quem decide o direito, o número de parcelas e o valor é o Ministério do Trabalho e Emprego, na análise do requerimento, com os dados dos seus vínculos registrados nos sistemas do governo.',
+  },
+];
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({
+    '@type': 'Question',
+    name: f.pergunta,
+    acceptedAnswer: { '@type': 'Answer', text: f.resposta },
+  })),
+};
+
+const linkWhats = `https://wa.me/?text=${encodeURIComponent(`${servico.nome} — calcule as parcelas e o valor do seu seguro-desemprego no portal A Hora da Lei: https://www.ahoradodireito.com.br/servicos/${servico.slug}/`)}`;
+---
+<Base titulo={`${servico.nome} — A Hora da Lei`} descricao={servico.descricao}>
+  <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+  <style is:global>
+    @media print{
+      header,footer,.nao-imprimir{display:none !important}
+      .calc-resultado{display:block !important}
+    }
+  </style>
+  <article class="calc">
+    <div class="calc-hero">
+      <span class="marca-agua" aria-hidden="true">
+        <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+      </span>
+      <div class="calc-hero-topo">
+        <span class="quad" style={`background:linear-gradient(165deg,color-mix(in srgb,${visual.cor} 74%,#fff) 0%,${visual.cor} 52%,color-mix(in srgb,${visual.cor} 64%,#000) 100%)`} aria-hidden="true">
+          <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+        </span>
+        <div>
+          <p class="rotulo">Serviço do portal</p>
+          <h1>{servico.pergunta}</h1>
+        </div>
+      </div>
+      <p class="linha-fina">{servico.descricao}</p>
+      <div class="calc-selos" aria-label="Características do serviço">
+        <span class="calc-selo">Grátis</span>
+        <span class="calc-selo">Sem cadastro</span>
+        <span class="calc-selo">Resultado na hora</span>
+        <span class="calc-selo">Tabelas de 2026</span>
+      </div>
+      <p class="calc-precisa"><strong>Tenha em mãos:</strong> os seus 3 últimos salários (estão nos holerites ou no termo de rescisão), o tempo trabalhado nos últimos 3 anos e a data da dispensa. O cálculo roda no seu aparelho — nada é enviado nem guardado.</p>
+    </div>
+
+    <form id="form-seguro" class="calc-form nao-imprimir">
+      <section class="calc-passo" aria-labelledby="passo1-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">1</span>
+          <h2 class="calc-passo-titulo" id="passo1-titulo" style="margin:0">Últimos salários</h2>
+          <span class="calc-passo-pos">Passo 1 de 3</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="s-sal1">Salário de 3 meses atrás (R$)</label>
+            <input id="s-sal1" type="text" inputmode="decimal" placeholder="Ex.: 2.800,00" />
+          </div>
+          <div>
+            <label for="s-sal2">Salário de 2 meses atrás (R$)</label>
+            <input id="s-sal2" type="text" inputmode="decimal" placeholder="Ex.: 2.900,00" />
+          </div>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="s-sal3">Último salário (R$)</label>
+            <input id="s-sal3" type="text" inputmode="decimal" placeholder="Ex.: 3.000,00" />
+          </div>
+          <div>
+            <label for="s-media">Ou informe direto a média dos 3 salários (R$)</label>
+            <input id="s-media" type="text" inputmode="decimal" placeholder="Opcional — substitui os 3 salários" />
+          </div>
+        </div>
+        <p class="ajuda">A parcela é calculada sobre a média dos 3 últimos salários de contribuição antes da dispensa (Lei 7.998/1990, art. 5º).</p>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo2-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">2</span>
+          <h2 class="calc-passo-titulo" id="passo2-titulo" style="margin:0">Tempo de trabalho e solicitação</h2>
+          <span class="calc-passo-pos">Passo 2 de 3</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="s-solicitacao">Qual solicitação do benefício é esta?</label>
+            <select id="s-solicitacao">
+              <option value="1">1ª solicitação (nunca recebi)</option>
+              <option value="2">2ª solicitação</option>
+              <option value="3">3ª solicitação ou mais</option>
+            </select>
+          </div>
+          <div>
+            <label for="s-meses36">Meses trabalhados nos últimos 36 meses</label>
+            <input id="s-meses36" type="number" min="0" max="36" step="1" placeholder="Ex.: 24" required />
+          </div>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="s-carencia">Meses com salário na janela da carência (se souber)</label>
+            <input id="s-carencia" type="number" min="0" max="18" step="1" placeholder="Opcional" />
+          </div>
+          <div>
+            <p class="ajuda" id="s-carencia-ajuda"></p>
+          </div>
+        </div>
+        <p class="ajuda">A carência muda por solicitação: 1ª — 12 meses de salário nos últimos 18; 2ª — 9 nos últimos 12; 3ª ou mais — cada um dos 6 meses anteriores à dispensa. Sem o campo preenchido, a calculadora presume a carência a partir dos meses trabalhados e avisa no resultado.</p>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo3-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">3</span>
+          <h2 class="calc-passo-titulo" id="passo3-titulo" style="margin:0">Desligamento</h2>
+          <span class="calc-passo-pos">Passo 3 de 3</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="s-tipo">Tipo de desligamento</label>
+            <select id="s-tipo">
+              <option value="sem-justa-causa">Dispensa sem justa causa</option>
+              <option value="rescisao-indireta">Rescisão indireta (falta grave da empresa)</option>
+              <option value="fim-contrato-prazo">Fim de contrato por prazo determinado</option>
+              <option value="pedido-demissao">Pedido de demissão</option>
+              <option value="justa-causa">Dispensa por justa causa</option>
+              <option value="acordo">Acordo entre empregado e empresa (art. 484-A)</option>
+            </select>
+          </div>
+          <div>
+            <label for="s-dispensa">Data da dispensa</label>
+            <input id="s-dispensa" type="date" required />
+          </div>
+        </div>
+        <p class="ajuda" id="s-tipo-ajuda"></p>
+      </section>
+
+      <p class="aviso-simulacao"><strong>Simulação informativa.</strong> O resultado é uma estimativa com a tabela do MTE de 2026 — quem decide o direito, o número de parcelas e o valor é o Ministério do Trabalho e Emprego, na análise do requerimento.</p>
+      <button class="calc-botao" type="submit">Calcular o seguro-desemprego</button>
+      <div class="erro" id="s-erro" role="alert"></div>
+    </form>
+
+    <div class="calc-resultado" id="s-resultado" aria-live="polite">
+      <div class="calc-painel">
+        <div class="calc-painel-grade">
+          <div>
+            <span class="rotulo-liquido" id="s-rotulo-parcela">Valor estimado de cada parcela</span><span class="selo-estimativa">Estimativa</span>
+            <div class="valor-liquido" id="s-parcela"></div>
+            <div class="bruto-linha" id="s-resumo-linha"></div>
+            <div class="quando" id="s-quando"></div>
+          </div>
+        </div>
+      </div>
+
+      <h3>Elegibilidade estimada</h3>
+      <table id="s-tabela-elegibilidade"></table>
+      <h3>Como sai o valor da parcela</h3>
+      <table id="s-tabela-calculo"></table>
+      <div class="sinais" id="s-sinais"></div>
+      <div class="calc-acoes nao-imprimir">
+        <button class="principal" type="button" id="s-imprimir">Imprimir o resultado</button>
+        <a href={linkWhats} target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+        <button type="button" id="btn-copiar-link">Copiar o link desta ferramenta</button>
+        <button type="button" id="s-ajustar">Ajustar os dados</button>
+      </div>
+    </div>
+
+    <h2>O que o serviço entrega</h2>
+    <ul class="lista">{servico.entrega.map((e) => <li>{e}</li>)}</ul>
+
+    <h2>Documentos para pedir o benefício</h2>
+    <ul class="lista">
+      <li>Requerimento do seguro-desemprego (guia entregue pela empresa na dispensa)</li>
+      <li>Termo de rescisão do contrato de trabalho (TRCT)</li>
+      <li>Documento de identificação com foto e CPF</li>
+      <li>Carteira de trabalho (física ou digital, pelo aplicativo)</li>
+    </ul>
+
+    <h2>Perguntas frequentes</h2>
+    {faq.map((f) => (
+      <>
+        <h3 style="color:var(--marinho);font-size:1.1rem;margin:1.1rem 0 .4rem">{f.pergunta}</h3>
+        <p>{f.resposta}</p>
+      </>
+    ))}
+
+    {relacionados.length > 0 && (
+      <>
+        <h2>Conteúdos relacionados</h2>
+        <div class="grade-relacionados">
+          {relacionados.map((item) => <CardConteudo item={item} />)}
+        </div>
+      </>
+    )}
+
+    <NewsletterBox />
+  </article>
+
+  <script>
+    import { calcularSeguroDesemprego } from '../../lib/calculadoras/seguroDesemprego';
+
+    const fmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
+
+    function lerDinheiro(id: string): number {
+      const bruto = $(id).value.trim().replace(/\./g, '').replace(',', '.');
+      const v = Number(bruto);
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    }
+
+    const AJUDA_TIPO: Record<string, string> = {
+      'sem-justa-causa': 'A dispensa sem justa causa dá direito ao benefício, cumprida a carência.',
+      'rescisao-indireta': 'Reconhecida a rescisão indireta, o tratamento é o da dispensa sem justa causa.',
+      'fim-contrato-prazo': 'O fim do contrato a termo (inclusive experiência) dá direito ao benefício, cumprida a carência.',
+      'pedido-demissao': 'Pedido de demissão NÃO dá direito ao seguro-desemprego.',
+      'justa-causa': 'Dispensa por justa causa NÃO dá direito ao seguro-desemprego.',
+      acordo: 'O acordo do art. 484-A da CLT NÃO dá direito ao seguro-desemprego (a lei do acordo exclui o benefício).',
+    };
+    const AJUDA_CARENCIA: Record<string, string> = {
+      '1': 'Na 1ª solicitação, conte os meses com salário nos últimos 18 meses antes da dispensa (precisa de 12).',
+      '2': 'Na 2ª solicitação, conte os meses com salário nos últimos 12 meses antes da dispensa (precisa de 9).',
+      '3': 'Da 3ª solicitação em diante, conte os 6 meses imediatamente anteriores à dispensa (precisa de salário em todos os 6).',
+    };
+
+    const tipoEl = $('s-tipo') as unknown as HTMLSelectElement;
+    const solEl = $('s-solicitacao') as unknown as HTMLSelectElement;
+    function atualizarAjudas() {
+      $('s-tipo-ajuda').textContent = AJUDA_TIPO[tipoEl.value] ?? '';
+      $('s-carencia-ajuda').textContent = AJUDA_CARENCIA[solEl.value] ?? '';
+    }
+    tipoEl.addEventListener('change', atualizarAjudas);
+    solEl.addEventListener('change', atualizarAjudas);
+    atualizarAjudas();
+
+    function linhaHtml(l: { nome: string; valor: number; baseLegal: string; detalhe?: string }): string {
+      const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      return `<tr><td>${esc(l.nome)}<span class="detalhe">${l.detalhe ? esc(l.detalhe) : ''}</span><span class="base-legal">Base legal: ${esc(l.baseLegal)}</span></td><td class="valor">${l.valor > 0 ? fmt.format(l.valor) : '—'}</td></tr>`;
+    }
+
+    const reduzMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    document.getElementById('form-seguro')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const erro = $('s-erro') as unknown as HTMLDivElement;
+      erro.style.display = 'none';
+      const salarios = [lerDinheiro('s-sal1'), lerDinheiro('s-sal2'), lerDinheiro('s-sal3')].filter((v) => v > 0);
+      const media = lerDinheiro('s-media');
+      const meses36 = Number($('s-meses36').value);
+      const dispensa = $('s-dispensa').value;
+      if (media <= 0 && salarios.length === 0) {
+        erro.textContent = 'Informe ao menos um dos últimos salários, ou a média dos 3 salários.';
+        erro.style.display = 'block';
+        return;
+      }
+      if (!Number.isFinite(meses36) || meses36 < 0) {
+        erro.textContent = 'Informe os meses trabalhados nos últimos 36 meses.';
+        erro.style.display = 'block';
+        return;
+      }
+      if (!dispensa) {
+        erro.textContent = 'Informe a data da dispensa para calcular a janela de requerimento.';
+        erro.style.display = 'block';
+        return;
+      }
+      const carenciaBruta = $('s-carencia').value.trim();
+      const r = calcularSeguroDesemprego({
+        salarios,
+        mediaInformada: media,
+        mesesTrabalhados36: meses36,
+        mesesCarencia: carenciaBruta === '' ? undefined : Number(carenciaBruta),
+        solicitacao: Number(solEl.value) as 1 | 2 | 3,
+        tipo: tipoEl.value as never,
+        dataDispensa: dispensa,
+      });
+      $('s-rotulo-parcela').textContent = r.elegivel
+        ? 'Valor estimado de cada parcela'
+        : 'Resultado da estimativa';
+      $('s-parcela').textContent = r.elegivel ? fmt.format(r.valorParcela) : 'Sem direito estimado';
+      $('s-resumo-linha').innerHTML = r.elegivel
+        ? `<strong>${r.numeroParcelas} parcelas</strong> de ${fmt.format(r.valorParcela)} · Total estimado: <strong>${fmt.format(r.valorTotal)}</strong> · Média salarial: ${fmt.format(r.mediaSalarial)}`
+        : `${r.fundamentoElegibilidade}<br />Média salarial apurada: <strong>${fmt.format(r.mediaSalarial)}</strong> · Carência: <strong>${r.carenciaApurada} × ${r.carenciaExigida} meses</strong>.`;
+      $('s-quando').textContent = `Janela para pedir o benefício: de ${r.janelaInicio} a ${r.janelaFim} (do 7º ao 120º dia após a dispensa).`;
+      $('s-tabela-elegibilidade').innerHTML = r.linhasElegibilidade.map(linhaHtml).join('');
+      $('s-tabela-calculo').innerHTML =
+        r.linhasCalculo.map(linhaHtml).join('') +
+        (r.elegivel
+          ? `<tr class="total"><td>Total estimado (${r.numeroParcelas} parcelas)</td><td class="valor">${fmt.format(r.valorTotal)}</td></tr>`
+          : '');
+      $('s-sinais').innerHTML = r.sinais.map((s) => `<p>${s}</p>`).join('');
+      const res = $('s-resultado') as unknown as HTMLDivElement;
+      res.style.display = 'block';
+      res.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+
+    document.getElementById('s-imprimir')?.addEventListener('click', () => window.print());
+    document.getElementById('s-ajustar')?.addEventListener('click', () => {
+      document.getElementById('form-seguro')?.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+    document.getElementById('btn-copiar-link')?.addEventListener('click', async (ev) => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        (ev.currentTarget as HTMLButtonElement).textContent = 'Link copiado!';
+      } catch {
+        (ev.currentTarget as HTMLButtonElement).textContent = window.location.href;
+      }
+    });
+  </script>
+</Base>

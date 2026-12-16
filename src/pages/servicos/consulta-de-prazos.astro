@@ -1,0 +1,429 @@
+---
+// Consulta de Prazos — página própria do serviço (Lote 2, item 22).
+// Motor em src/lib/calculadoras/prazos.ts. Natureza DIFERENTE das
+// calculadoras: conta prazos trabalhistas de direito material e
+// devolve DATAS — só com fundamento legal expresso, conferido no
+// texto oficial. O que não tem fundamento expresso está FORA e
+// listado como pendente de validação da dupla jurídica (Work ×
+// Claude), na página e no cabeçalho do motor.
+//
+// ⚠️ PONTO SENSÍVEL: a prorrogação do vencimento em dia não útil é
+// regra PROCESSUAL (CPC, art. 224, § 1º; CLT, art. 775) e NÃO é
+// aplicada automaticamente aos prazos materiais: a página exibe a
+// data nominal e o aviso, com o ponto marcado como pendente.
+//
+// ⚠️ A página só pode ser PUBLICADA (deploy) depois da validação da
+// dupla jurídica, como as demais ferramentas do Lote 2.
+//
+// Visual: molde "painel de bordo premium" de
+// src/styles/calculadora-premium.css (o mesmo da rescisão), sem
+// editar o CSS.
+import Base from '../../layouts/Base.astro';
+import NewsletterBox from '../../components/NewsletterBox.astro';
+import CardConteudo from '../../components/CardConteudo.astro';
+import { servicoPorSlug, visualDoServico } from '../../lib/servicos';
+import { todosConteudos, slugificar } from '../../lib/portal';
+import '../../styles/calculadora-premium.css';
+
+const servico = servicoPorSlug('consulta-de-prazos')!;
+const visual = visualDoServico(servico.slug);
+
+const temas = new Set(servico.temas);
+const relacionados = (await todosConteudos())
+  .filter((i) => (i.tags ?? []).some((t) => temas.has(slugificar(t))) || i.editoria === servico.editorias[0])
+  .slice(0, 3);
+
+const faq = [
+  {
+    pergunta: 'Como a consulta de prazos faz a contagem?',
+    resposta:
+      'Em dias corridos, excluindo o dia do começo e incluindo o dia do vencimento — a regra geral de contagem de prazos (Código Civil, art. 132). Para cada prazo, a ferramenta mostra a data-base, a data final com o dia da semana, o demonstrativo resumido da contagem e a base legal. O cálculo roda no seu aparelho: nenhum dado é enviado nem guardado pelo portal.',
+  },
+  {
+    pergunta: 'Se o prazo vence num sábado, domingo ou feriado, ele passa para o próximo dia útil?',
+    resposta:
+      'Nos prazos de PROCESSO (audiência, recurso), sim: é a regra do CPC, art. 224, e da CLT, art. 775. Mas os prazos desta consulta são de DIREITO MATERIAL (pagamento da rescisão, pedido do seguro-desemprego, prescrição), e para eles a prorrogação NÃO é automática. Por isso a ferramenta mostra a data nominal e um aviso destacado quando ela cai em dia não útil — esse ponto está em validação pela revisão jurídica do portal. A conduta segura é cumprir o prazo até o último dia útil anterior. Um exemplo real: no 13º de 2026, o TST orientou pagar a 2ª parcela até sexta, 18/12, porque o dia 20/12 cai num domingo — pagar na segunda, dia 21, já é atraso.',
+  },
+  {
+    pergunta: 'A consulta considera feriados da minha cidade?',
+    resposta:
+      'Não. A contagem usa apenas os feriados NACIONAIS (em 2026, os da Portaria MGI nº 11.460/2025). Feriados estaduais e municipais ficam de fora — se houver feriado local perto do vencimento, o resultado prático pode mudar. Confira o calendário oficial do seu município.',
+  },
+  {
+    pergunta: 'Quais prazos a consulta ainda não cobre?',
+    resposta:
+      'Nesta versão, só os prazos com fundamento legal expresso: pagamento das verbas rescisórias, janela do seguro-desemprego do trabalhador formal, prescrição bienal e quinquenal, aviso-prévio proporcional, parcelas do 13º e os dois prazos de férias (pagamento e período concessivo). Prazos de processo (audiência, contestação, recurso), estabilidades, a janela do seguro-desemprego do empregado doméstico e efeitos como a multa do art. 477 e a dobra de férias (apenas sinalizados) aguardam a validação da revisão jurídica do portal.',
+  },
+  {
+    pergunta: 'A data mostrada substitui a orientação de um profissional?',
+    resposta:
+      'Não. A consulta é uma referência informativa, calculada da data que você informa e das regras citadas. Prazos podem ser afetados por fatos que a ferramenta não vê (acordo, norma coletiva, feriado local, suspensão ou interrupção da prescrição). Em caso de dúvida — principalmente perto do vencimento — confirme com a empresa, o sindicato ou um advogado.',
+  },
+];
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({
+    '@type': 'Question',
+    name: f.pergunta,
+    acceptedAnswer: { '@type': 'Answer', text: f.resposta },
+  })),
+};
+
+const linkWhats = `https://wa.me/?text=${encodeURIComponent(`${servico.nome} — consulte os prazos trabalhistas no portal A Hora da Lei: https://www.ahoradodireito.com.br/servicos/${servico.slug}/`)}`;
+---
+<Base titulo={`${servico.nome} — A Hora da Lei`} descricao={servico.descricao}>
+  <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+  <style is:global>
+    @media print{
+      header,footer,.nao-imprimir{display:none !important}
+      .calc-resultado{display:block !important}
+    }
+    /* painel escuro: a linha da base legal quebra em vez de vazar
+       (correção da conferência visual de 13/12/2026) */
+    #p-res-resumo li{flex-wrap:wrap}
+    #p-res-resumo .val{white-space:normal;overflow-wrap:break-word}
+  </style>
+  <article class="calc">
+    <div class="calc-hero">
+      <span class="marca-agua" aria-hidden="true">
+        <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+      </span>
+      <div class="calc-hero-topo">
+        <span class="quad" style={`background:linear-gradient(165deg,color-mix(in srgb,${visual.cor} 74%,#fff) 0%,${visual.cor} 52%,color-mix(in srgb,${visual.cor} 64%,#000) 100%)`} aria-hidden="true">
+          <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+        </span>
+        <div>
+          <p class="rotulo">Serviço do portal</p>
+          <h1>{servico.pergunta}</h1>
+        </div>
+      </div>
+      <p class="linha-fina">{servico.descricao}</p>
+      <div class="calc-selos" aria-label="Características do serviço">
+        <span class="calc-selo">Grátis</span>
+        <span class="calc-selo">Sem cadastro</span>
+        <span class="calc-selo">Resultado na hora</span>
+        <span class="calc-selo">Feriados nacionais de 2026</span>
+      </div>
+      <p class="calc-precisa"><strong>Tenha em mãos:</strong> a data do fato (desligamento, dispensa, início das férias). A contagem é em dias corridos, com os feriados nacionais — feriados da sua cidade não entram na conta. O cálculo roda no seu aparelho — nada é enviado nem guardado.</p>
+    </div>
+
+    <form id="form-prazos" class="calc-form nao-imprimir">
+      <section class="calc-passo" aria-labelledby="passo1-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">1</span>
+          <h2 class="calc-passo-titulo" id="passo1-titulo" style="margin:0">Qual prazo você quer consultar?</h2>
+          <span class="calc-passo-pos">Passo 1 de 2</span>
+        </div>
+        <label for="p-tipo">Tipo de prazo</label>
+        <select id="p-tipo">
+          <option value="verbas-rescisorias">Pagamento das verbas rescisórias (10 dias — CLT, art. 477)</option>
+          <option value="seguro-desemprego">Pedir o seguro-desemprego (do 7º ao 120º dia)</option>
+          <option value="prescricao">Reclamar na Justiça do Trabalho (prescrição de 2 e 5 anos)</option>
+          <option value="aviso-previo">Aviso-prévio proporcional — data final projetada</option>
+          <option value="decimo-terceiro">13º salário — prazos das parcelas do ano</option>
+          <option value="ferias-pagamento">Férias — prazo para a empresa pagar</option>
+          <option value="ferias-concessivo">Férias — fim do período concessivo</option>
+        </select>
+        <p class="ajuda" id="p-tipo-ajuda"></p>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo2-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">2</span>
+          <h2 class="calc-passo-titulo" id="passo2-titulo" style="margin:0">A data do fato</h2>
+          <span class="calc-passo-pos">Passo 2 de 2</span>
+        </div>
+        <div id="p-campo-data">
+          <label for="p-data" id="p-data-rotulo">Data do desligamento (término do contrato)</label>
+          <input id="p-data" type="date" />
+          <p class="ajuda" id="p-data-ajuda"></p>
+        </div>
+        <div id="p-campo-admissao" hidden>
+          <label for="p-admissao">Data de admissão</label>
+          <input id="p-admissao" type="date" />
+          <p class="ajuda">Os anos completos de casa definem o tamanho do aviso: 30 dias + 3 por ano, até 90 (Lei nº 12.506/2011).</p>
+        </div>
+        <div id="p-campo-ano" hidden>
+          <label for="p-ano">Ano do 13º salário</label>
+          <input id="p-ano" type="number" min="2000" max="2100" step="1" value="2026" />
+          <p class="ajuda">As parcelas têm data fixa na lei: 1ª até 30/11 e 2ª até 20/12 do ano.</p>
+        </div>
+      </section>
+
+      <p class="aviso-simulacao"><strong>Consulta informativa.</strong> As datas são contadas em dias corridos a partir da data que você informa, com os feriados nacionais. Se o vencimento cair em sábado, domingo ou feriado, a ferramenta mostra a data nominal <strong>e</strong> a data ajustada: nos prazos de <strong>pagamento da empresa</strong> (verbas, 13º, férias), o pagamento é <strong>antecipado</strong> para o último dia útil anterior; nos prazos <strong>para você agir</strong> (prescrição), vale a <strong>prorrogação</strong> para o primeiro dia útil seguinte (Código Civil, art. 132, § 1º).</p>
+      <button class="calc-botao" type="submit">Consultar o prazo</button>
+      <div class="erro" id="p-erro" role="alert"></div>
+    </form>
+
+    <div class="calc-resultado" id="p-resultado" aria-live="polite">
+      <div class="calc-painel">
+        <div class="calc-painel-grade">
+          <div>
+            <span class="rotulo-liquido" id="p-res-titulo">Prazo</span><span class="selo-estimativa">Data nominal</span>
+            <div class="valor-liquido" id="p-res-data" style="font-size:2.2rem"></div>
+            <div class="bruto-linha" id="p-res-linha"></div>
+            <div class="quando" id="p-res-quando"></div>
+          </div>
+          <div class="calc-grafico">
+            <ul class="calc-legenda" id="p-res-resumo"></ul>
+          </div>
+        </div>
+      </div>
+
+      <h3>Datas do prazo</h3>
+      <table id="p-tabela-datas" class="tabela-empilhavel"></table>
+      <h3>Demonstrativo da contagem (resumo)</h3>
+      <table id="p-tabela-contagem" class="tabela-empilhavel"></table>
+      <div class="sinais" id="p-sinais"></div>
+      <div class="calc-acoes nao-imprimir">
+        <button class="principal" type="button" id="p-imprimir">Imprimir o resultado</button>
+        <a href={linkWhats} target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+        <button type="button" id="btn-copiar-link">Copiar o link desta ferramenta</button>
+        <button type="button" id="p-ajustar">Ajustar os dados</button>
+      </div>
+    </div>
+
+    <h2>O que o serviço entrega</h2>
+    <ul class="lista">{servico.entrega.map((e) => <li>{e}</li>)}</ul>
+
+    <h2>Como a contagem funciona</h2>
+    <ul class="lista">
+      <li><strong>Dias corridos:</strong> sábados, domingos e feriados contam. Exclui-se o dia do começo e inclui-se o do vencimento (Código Civil, art. 132).</li>
+      <li><strong>Dias úteis</strong> aparecem só como referência comparativa em alguns prazos — o prazo legal desta consulta é o de dias corridos.</li>
+      <li><strong>Vencimento em dia não útil:</strong> a data nominal é sempre exibida, junto da data ajustada — nos prazos de pagamento da empresa, a antecipação para o último dia útil anterior; nos prazos para o trabalhador agir (prescrição), a prorrogação para o primeiro dia útil seguinte (Código Civil, art. 132, § 1º).</li>
+      <li><strong>Feriados:</strong> só os nacionais. Em 2026: 1º/1, 3/4, 21/4, 1º/5, 7/9, 12/10, 2/11, 15/11, 20/11 e 25/12 (Portaria MGI nº 11.460/2025). Carnaval e Corpus Christi são pontos facultativos federais, não feriados — não entram na conta.</li>
+    </ul>
+
+    <h2>Prazos que esta consulta ainda não cobre</h2>
+    <ul class="lista">
+      <li>Prazos de processo: audiência, contestação, recursos e demais atos na Justiça do Trabalho (contagem própria, em dias úteis — CLT, art. 775)</li>
+      <li>Seguro-desemprego do empregado doméstico (janela própria, do 7º ao 90º dia)</li>
+      <li>Estabilidades e seus marcos (gestante, CIPA, acidente de trabalho)</li>
+      <li>Multa do art. 477, § 8º, da CLT e dobra de férias do art. 137 — aqui apenas sinalizadas, sem cálculo de valor</li>
+      <li>Interrupção e suspensão da prescrição e o efeito da projeção do aviso-prévio indenizado sobre o início do biênio</li>
+      <li>Prazos administrativos (FGTS, CTPS, eSocial e homologações)</li>
+    </ul>
+    <p>Esses pontos aguardam a validação da revisão jurídica do portal antes de entrarem na ferramenta.</p>
+
+    <h2>Perguntas frequentes</h2>
+    {faq.map((f) => (
+      <>
+        <h3 style="color:var(--marinho);font-size:1.1rem;margin:1.1rem 0 .4rem">{f.pergunta}</h3>
+        <p>{f.resposta}</p>
+      </>
+    ))}
+
+    {relacionados.length > 0 && (
+      <>
+        <h2>Conteúdos relacionados</h2>
+        <div class="grade-relacionados">
+          {relacionados.map((item) => <CardConteudo item={item} />)}
+        </div>
+      </>
+    )}
+
+    <NewsletterBox />
+  </article>
+
+  <script>
+    import { consultarPrazo, type TipoPrazo } from '../../lib/calculadoras/prazos';
+
+    const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
+    const reduzMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    interface ConfigTipo {
+      ajuda: string;
+      rotuloData: string;
+      ajudaData: string;
+      admissao?: boolean;
+      ano?: boolean;
+    }
+    const CONFIG: Record<string, ConfigTipo> = {
+      'verbas-rescisorias': {
+        ajuda: 'A empresa tem até 10 dias corridos, contados do término do contrato, para pagar as verbas e entregar os documentos (CLT, art. 477, § 6º).',
+        rotuloData: 'Data do desligamento (término do contrato)',
+        ajudaData: 'É o último dia do contrato — com aviso trabalhado, o último dia do aviso; com aviso indenizado, o dia do afastamento.',
+      },
+      'seguro-desemprego': {
+        ajuda: 'O pedido do trabalhador formal pode ser feito do 7º ao 120º dia depois da dispensa.',
+        rotuloData: 'Data da dispensa',
+        ajudaData: 'A data em que o contrato foi rescindido (dispensa sem justa causa).',
+      },
+      'prescricao': {
+        ajuda: 'Depois do fim do contrato, há 2 anos para ajuizar a reclamação, que alcança os créditos dos 5 anos anteriores ao ajuizamento (CLT, art. 11).',
+        rotuloData: 'Data do fim do contrato',
+        ajudaData: 'Se o aviso-prévio foi indenizado, a jurisprudência conta o biênio do fim da projeção do aviso — nesse caso, informe a data projetada (use a consulta de aviso-prévio aqui mesmo).',
+      },
+      'aviso-previo': {
+        ajuda: 'Aviso dado pela empresa: 30 dias + 3 por ano completo de serviço, até 90 (Lei nº 12.506/2011). A ferramenta projeta a data final.',
+        rotuloData: 'Data da comunicação do desligamento',
+        ajudaData: 'O dia em que a dispensa foi comunicada — é dele que a projeção parte.',
+        admissao: true,
+      },
+      'decimo-terceiro': {
+        ajuda: '1ª parcela até 30/11 e 2ª parcela até 20/12 do ano (Lei nº 4.749/1965). Se o dia 20 não for útil, a ferramenta mostra a data operacional antecipada.',
+        rotuloData: '',
+        ajudaData: '',
+        ano: true,
+      },
+      'ferias-pagamento': {
+        ajuda: 'A empresa deve pagar as férias (com o terço) até 2 dias antes do início do descanso (CLT, art. 145).',
+        rotuloData: 'Data de início das férias (primeiro dia de gozo)',
+        ajudaData: 'O primeiro dia de descanso — o limite de pagamento é 2 dias antes dele.',
+      },
+      'ferias-concessivo': {
+        ajuda: 'A empresa tem os 12 meses seguintes ao fim do período aquisitivo para conceder as férias (CLT, art. 134). Passou disso, a remuneração é em dobro (art. 137).',
+        rotuloData: 'Data do fim do período aquisitivo',
+        ajudaData: 'Em geral, a véspera do aniversário de admissão. Ex.: admitido em 01/03/2025 → aquisitivo termina em 28/02/2026.',
+      },
+    };
+
+    const tipoEl = $('p-tipo') as unknown as HTMLSelectElement;
+    function atualizarCampos() {
+      const cfg = CONFIG[tipoEl.value];
+      $('p-tipo-ajuda').textContent = cfg.ajuda;
+      ($('p-campo-data') as unknown as HTMLDivElement).hidden = !!cfg.ano;
+      ($('p-campo-admissao') as unknown as HTMLDivElement).hidden = !cfg.admissao;
+      ($('p-campo-ano') as unknown as HTMLDivElement).hidden = !cfg.ano;
+      if (!cfg.ano) {
+        $('p-data-rotulo').textContent = cfg.rotuloData;
+        $('p-data-ajuda').textContent = cfg.ajudaData;
+      }
+    }
+    tipoEl.addEventListener('change', atualizarCampos);
+    atualizarCampos();
+
+    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+    document.getElementById('form-prazos')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const erro = $('p-erro') as unknown as HTMLDivElement;
+      erro.style.display = 'none';
+      const tipo = tipoEl.value as TipoPrazo;
+      const cfg = CONFIG[tipo];
+      const entrada: { tipo: TipoPrazo; dataBase?: string; admissao?: string; ano?: number } = { tipo };
+      if (cfg.ano) {
+        const ano = Number($('p-ano').value);
+        if (!Number.isFinite(ano) || ano < 2000 || ano > 2100) {
+          erro.textContent = 'Informe o ano do 13º (entre 2000 e 2100).';
+          erro.style.display = 'block';
+          return;
+        }
+        entrada.ano = ano;
+      } else {
+        const dataBase = $('p-data').value;
+        if (!dataBase) {
+          erro.textContent = 'Informe a data do fato para fazer a contagem.';
+          erro.style.display = 'block';
+          return;
+        }
+        entrada.dataBase = dataBase;
+        if (cfg.admissao) {
+          const adm = $('p-admissao').value;
+          if (!adm || adm > dataBase) {
+            erro.textContent = 'Informe a data de admissão (anterior à comunicação do desligamento).';
+            erro.style.display = 'block';
+            return;
+          }
+          entrada.admissao = adm;
+        }
+      }
+      const r = consultarPrazo(entrada);
+
+      // Painel principal: a DATA em destaque.
+      $('p-res-titulo').textContent = r.titulo;
+      const ehDecimo = r.tipo === 'decimo-terceiro';
+      const dataDestaque = ehDecimo && r.dataOperacional && r.dataOperacional !== r.dataFinal ? r.dataOperacionalComSemana : r.dataFinalComSemana;
+      $('p-res-data').textContent = dataDestaque ?? r.dataFinalComSemana;
+      let linha = '';
+      if (r.tipo === 'seguro-desemprego') {
+        linha = `Você pode requerer de <strong>${r.dataInicialComSemana}</strong> até <strong>${r.dataFinalComSemana}</strong> — janela de 120 dias corridos a partir da dispensa de ${r.dataBase}.`;
+      } else if (ehDecimo) {
+        linha =
+          r.dataOperacional !== r.dataFinal
+            ? `Prazo legal da 2ª parcela: <strong>${r.dataFinalComSemana}</strong>. Como essa data não é dia útil, o pagamento deve ser ANTECIPADO para <strong>${r.dataOperacionalComSemana}</strong>.`
+            : `2ª parcela até <strong>${r.dataFinalComSemana}</strong> (dia útil — sem antecipação neste ano).`;
+      } else if (r.tipo === 'ferias-pagamento') {
+        linha = `Para férias que começam em <strong>${r.dataBase}</strong>, o pagamento deve ser feito até <strong>${r.dataFinalComSemana}</strong>.`;
+      } else if (r.tipo === 'prescricao') {
+        linha = `Contrato encerrado em <strong>${r.dataBase}</strong>: ajuíze até <strong>${r.dataFinalComSemana}</strong>. Corte quinquenal (se ajuizar no último dia): <strong>${r.corteQuinquenalComSemana}</strong>.`;
+      } else if (r.tipo === 'aviso-previo') {
+        linha = `Comunicação em <strong>${r.dataBase}</strong>, com ${r.anosCompletosServico} ano(s) completo(s): aviso de <strong>${r.diasAvisoDevidos} dias</strong>, com fim projetado em <strong>${r.dataFinalComSemana}</strong>.`;
+      } else {
+        linha = `Contado de <strong>${r.dataBase}</strong>: o prazo termina em <strong>${r.dataFinalComSemana}</strong>.`;
+      }
+      if (r.vencimentoDiaNaoUtil && !ehDecimo) {
+        linha += ` <strong>Atenção:</strong> o vencimento cai em ${esc(r.motivoDiaNaoUtil ?? 'dia não útil')} — veja o aviso abaixo antes de contar com qualquer prorrogação.`;
+      }
+      $('p-res-linha').innerHTML = linha;
+      const agora = new Date();
+      const p2 = (n: number) => String(n).padStart(2, '0');
+      $('p-res-quando').textContent = `Consultado em ${p2(agora.getDate())}/${p2(agora.getMonth() + 1)}/${agora.getFullYear()} às ${p2(agora.getHours())}h${p2(agora.getMinutes())}, com os feriados nacionais de 2026.`;
+
+      // Resumo lateral do painel
+      const resumo: { nome: string; val: string }[] = [];
+      if (r.tipo !== 'decimo-terceiro' && r.tipo !== 'ferias-pagamento') {
+        resumo.push({ nome: 'Dias corridos contados', val: String(r.diasCorridos) });
+        resumo.push({ nome: 'Dias úteis no intervalo', val: String(r.diasUteisNoIntervalo) });
+      }
+      if (r.dataReferenciaDiasUteis) {
+        resumo.push({ nome: 'Se fosse em dias úteis (só referência)', val: r.dataReferenciaDiasUteis.split(' — ')[0] });
+      }
+      if (r.dataAjustada) {
+        resumo.push({
+          nome: r.tipoAjuste === 'antecipacao' ? 'Data antecipada (pagamento)' : 'Data prorrogada (para agir)',
+          val: r.dataAjustada,
+        });
+      }
+      resumo.push({ nome: 'Base legal', val: r.baseLegal });
+      $('p-res-resumo').innerHTML = resumo
+        .map((s) => `<li><span class="nome">${esc(s.nome)}</span><span class="val">${esc(s.val)}</span></li>`)
+        .join('');
+
+      const linhaAjuste = r.dataAjustada
+        ? `<tr><td>Data ajustada — ${r.tipoAjuste === 'antecipacao' ? 'antecipação para o último dia útil anterior' : 'prorrogação para o primeiro dia útil seguinte'}<span class="base-legal">${r.tipoAjuste === 'antecipacao' ? 'Prazo de pagamento a cargo do empregador: vencendo em dia não útil, o pagamento é antecipado (a data nominal continua exibida acima)' : 'Código Civil, art. 132, § 1º: o prazo para agir que termina em dia não útil se prorroga até o dia útil subsequente'}</span></td><td class="valor">${esc(r.dataAjustadaComSemana ?? r.dataAjustada)}</td></tr>`
+        : '';
+      $('p-tabela-datas').innerHTML =
+        r.linhas
+          .map(
+            (l) =>
+              `<tr><td>${esc(l.nome)}<span class="detalhe">${l.detalhe ? esc(l.detalhe) : ''}</span><span class="base-legal">Base legal: ${esc(l.baseLegal)}</span></td><td class="valor">${esc(l.dataFinalComSemana)}</td></tr>`,
+          )
+          .join('') +
+        linhaAjuste +
+        `<tr class="total"><td colspan="2">Base legal do prazo<span class="base-legal">${esc(r.baseLegal)}</span></td></tr>`;
+
+      const contagemBloco = $('p-tabela-contagem') as unknown as HTMLTableElement;
+      if (r.contagem.length > 0) {
+        contagemBloco.innerHTML = r.contagem
+          .map((m) => `<tr><td>${esc(m.rotulo)}</td><td class="valor">${esc(m.dataComSemana)}</td></tr>`)
+          .join('');
+        (contagemBloco.previousElementSibling as HTMLElement).hidden = false;
+        contagemBloco.hidden = false;
+      } else {
+        (contagemBloco.previousElementSibling as HTMLElement).hidden = true;
+        contagemBloco.hidden = true;
+      }
+
+      $('p-sinais').innerHTML = r.sinais.map((s) => `<p>${esc(s)}</p>`).join('');
+      const res = $('p-resultado') as unknown as HTMLDivElement;
+      res.style.display = 'block';
+      res.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+
+    document.getElementById('p-imprimir')?.addEventListener('click', () => window.print());
+    document.getElementById('p-ajustar')?.addEventListener('click', () => {
+      document.getElementById('form-prazos')?.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+    document.getElementById('btn-copiar-link')?.addEventListener('click', async (ev) => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        (ev.currentTarget as HTMLButtonElement).textContent = 'Link copiado!';
+      } catch {
+        (ev.currentTarget as HTMLButtonElement).textContent = window.location.href;
+      }
+    });
+  </script>
+</Base>

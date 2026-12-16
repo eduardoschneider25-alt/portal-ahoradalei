@@ -1,0 +1,652 @@
+---
+// Calculadora de Rescisão — página própria do serviço (Lote 2).
+// Motor em src/lib/calculadoras/rescisao.ts, construído sobre a
+// especificação do item 20 do backlog (casos R1–R6).
+//
+// Estado da validação: o motor de descontos (INSS/IRRF em duas bases,
+// líquido como resultado principal) foi implementado conforme o
+// parecer do Claude (2ª instância da dupla) de 13/12/2026, com as
+// tabelas de 2026 conferidas em fonte oficial. A conferência final da
+// dupla (Work + Claude) foi concluída em 13/12/2026, com o pacote de
+// ajustes aplicado (truncamento do INSS por faixa, teto do redutor,
+// fronteira das férias e base da multa com exibição dupla TST × FGTS
+// Digital). Publicação (deploy) é etapa separada do CEO.
+//
+// Visual (13/12/2026): redesign "painel de bordo premium" — o desenho
+// vive em src/styles/calculadora-premium.css, que é o MOLDE das
+// próximas calculadoras. Só a camada visual mudou; o motor e os
+// resultados são os mesmos.
+import Base from '../../layouts/Base.astro';
+import NewsletterBox from '../../components/NewsletterBox.astro';
+import CardConteudo from '../../components/CardConteudo.astro';
+import { servicoPorSlug, visualDoServico } from '../../lib/servicos';
+import { todosConteudos, slugificar } from '../../lib/portal';
+import '../../styles/calculadora-premium.css';
+
+const servico = servicoPorSlug('calculadora-de-rescisao')!;
+const visual = visualDoServico(servico.slug);
+
+const temas = new Set(servico.temas);
+const relacionados = (await todosConteudos())
+  .filter((i) => (i.tags ?? []).some((t) => temas.has(slugificar(t))) || i.editoria === servico.editorias[0])
+  .slice(0, 3);
+
+const faq = [
+  {
+    pergunta: 'Como a calculadora de rescisão faz a conta?',
+    resposta:
+      'A partir das datas, do salário e do tipo de desligamento que você informa, ela monta as verbas uma a uma — saldo de salário, aviso-prévio, 13º proporcional, férias vencidas e proporcionais com o terço e a multa do FGTS — mostrando a base legal de cada item. O cálculo roda no seu aparelho: nenhum dado é enviado nem guardado pelo portal.',
+  },
+  {
+    pergunta: 'O resultado da calculadora substitui a conferência do acerto?',
+    resposta:
+      'Não. O serviço é uma estimativa para você conferir o termo de rescisão (TRCT) e o extrato do FGTS; divergências devem ser tratadas com a empresa, o sindicato ou um advogado. O valor principal mostrado é o líquido estimado: do total bruto são descontados o INSS (tabela progressiva de 2026, apurado em separado sobre o saldo de salário e sobre o 13º) e o imposto de renda (com a redução da Lei 15.270/2025). O aviso-prévio indenizado e as férias indenizadas não sofrem esses descontos, e o FGTS (saldo e multa) fica em bloco separado, fora do líquido do acerto.',
+  },
+  {
+    pergunta: 'Preciso do saldo do FGTS para calcular?',
+    resposta:
+      'Não é obrigatório: sem o valor, a ferramenta estima os depósitos (8% da remuneração por mês de contrato, sem juros nem atualização da Caixa). Com o valor do extrato, a multa é calculada sobre a base real — e a ferramenta pergunta se esse valor já inclui os depósitos referentes à própria rescisão, para não contar duas vezes nem deixar de fora.',
+  },
+];
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({
+    '@type': 'Question',
+    name: f.pergunta,
+    acceptedAnswer: { '@type': 'Answer', text: f.resposta },
+  })),
+};
+
+const linkWhats = `https://wa.me/?text=${encodeURIComponent(`${servico.nome} — calcule a sua rescisão no portal A Hora da Lei: https://www.ahoradodireito.com.br/servicos/${servico.slug}/`)}`;
+---
+<Base titulo={`${servico.nome} — A Hora da Lei`} descricao={servico.descricao}>
+  <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+  <style is:global>
+    @media print{
+      header,footer,.nao-imprimir{display:none !important}
+      .calc-resultado{display:block !important}
+    }
+  </style>
+  <article class="calc">
+    <div class="calc-hero">
+      <span class="marca-agua" aria-hidden="true">
+        <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+      </span>
+      <div class="calc-hero-topo">
+        <span class="quad" style={`background:linear-gradient(165deg,color-mix(in srgb,${visual.cor} 74%,#fff) 0%,${visual.cor} 52%,color-mix(in srgb,${visual.cor} 64%,#000) 100%)`} aria-hidden="true">
+          <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+        </span>
+        <div>
+          <p class="rotulo">Serviço do portal</p>
+          <h1>{servico.pergunta}</h1>
+        </div>
+      </div>
+      <p class="linha-fina">{servico.descricao}</p>
+      <div class="calc-selos" aria-label="Características do serviço">
+        <span class="calc-selo">Grátis</span>
+        <span class="calc-selo">Sem cadastro</span>
+        <span class="calc-selo">Resultado na hora</span>
+        <span class="calc-selo">Tabelas de 2026</span>
+      </div>
+      <p class="calc-precisa"><strong>Tenha em mãos:</strong> as datas de admissão e de desligamento, o salário bruto e, se tiver, o extrato do FGTS. O cálculo roda no seu aparelho — nada é enviado nem guardado.</p>
+    </div>
+
+    <form id="form-rescisao" class="calc-form nao-imprimir">
+      <section class="calc-passo" aria-labelledby="passo1-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">1</span>
+          <h2 class="calc-passo-titulo" id="passo1-titulo" style="margin:0">Dados do contrato</h2>
+          <span class="calc-passo-pos">Passo 1 de 3</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="r-admissao">Data de admissão</label>
+            <input id="r-admissao" type="date" required />
+          </div>
+          <div>
+            <label for="r-desligamento">Data do desligamento</label>
+            <input id="r-desligamento" type="date" required />
+          </div>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="r-salario">Salário bruto mensal (R$)</label>
+            <input id="r-salario" type="text" inputmode="decimal" placeholder="Ex.: 3.000,00" required />
+          </div>
+          <div>
+            <label for="r-media">Média mensal de comissões/adicionais (R$, se houver)</label>
+            <input id="r-media" type="text" inputmode="decimal" placeholder="Ex.: 250,00" />
+            <p class="ajuda">Cada verba usa o seu período: no aviso-prévio, a média é a dos últimos 12 meses (CLT, art. 487, § 3º); no 13º, a dos meses do ano da rescisão; nas férias, a do período aquisitivo. Para comissões, a média é em valor.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo2-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">2</span>
+          <h2 class="calc-passo-titulo" id="passo2-titulo" style="margin:0">Tipo de desligamento</h2>
+          <span class="calc-passo-pos">Passo 2 de 3</span>
+        </div>
+        <label for="r-tipo">Tipo de desligamento</label>
+        <select id="r-tipo">
+          <option value="sem-justa-causa">Dispensa sem justa causa</option>
+          <option value="pedido-demissao">Pedido de demissão</option>
+          <option value="acordo">Acordo entre empregado e empresa (art. 484-A)</option>
+          <option value="justa-causa">Dispensa por justa causa</option>
+          <option value="fim-contrato-prazo">Fim de contrato por prazo determinado</option>
+          <option value="rescisao-indireta">Rescisão indireta (falta grave da empresa)</option>
+        </select>
+        <label for="r-aviso">Aviso-prévio</label>
+        <select id="r-aviso"></select>
+        <p class="ajuda" id="r-aviso-ajuda"></p>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo3-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">3</span>
+          <h2 class="calc-passo-titulo" id="passo3-titulo" style="margin:0">Férias e adicionais</h2>
+          <span class="calc-passo-pos">Passo 3 de 3</span>
+        </div>
+        <div id="r-periodos"></div>
+        <p class="ajuda" id="r-periodos-ajuda" hidden>Responda por cada período completo de férias: se você não gozou, elas entram no acerto — em dobro, se o prazo de concessão também já venceu.</p>
+        <div class="duas">
+          <div>
+            <label for="r-dependentes">Dependentes para o imposto de renda</label>
+            <input id="r-dependentes" type="number" min="0" max="20" step="1" value="0" />
+          </div>
+          <div>
+            <label for="r-fgts">Valor do FGTS para fins rescisórios deste contrato (R$, se souber)</label>
+            <input id="r-fgts" type="text" inputmode="decimal" placeholder="Opcional" />
+          </div>
+        </div>
+        <div>
+          <label for="r-fgts-inclui">O valor informado já inclui os depósitos referentes a esta rescisão?</label>
+          <select id="r-fgts-inclui">
+            <option value="nao-sei">Não sei</option>
+            <option value="sim">Sim, já inclui</option>
+            <option value="nao">Não inclui</option>
+          </select>
+          <p class="ajuda">Os depósitos da rescisão são o FGTS sobre o saldo de salário, o 13º proporcional e o aviso-prévio. Se o valor é o do extrato de antes da rescisão, ele ainda não inclui esses depósitos.</p>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="r-pensao-tipo">Pensão alimentícia (se houver desconto)</label>
+            <select id="r-pensao-tipo">
+              <option value="">Não tenho desconto de pensão</option>
+              <option value="percentual">Percentual sobre o líquido</option>
+              <option value="valor">Valor fixo em reais</option>
+            </select>
+          </div>
+          <div>
+            <label for="r-pensao-valor">Valor da pensão (% ou R$)</label>
+            <input id="r-pensao-valor" type="text" inputmode="decimal" placeholder="Ex.: 20 ou 500,00" />
+          </div>
+        </div>
+        <p class="ajuda">A pensão por decisão judicial ou escritura continua saindo do líquido do acerto — e agora também abate a base do imposto de renda (Lei 9.250/1995, art. 4º, II), primeiro na base do saldo de salário e o restante na base do 13º. Quem recebe a pensão como alimentando não entra também como dependente do mesmo título.</p>
+      </section>
+
+      <p class="aviso-simulacao"><strong>Simulação informativa.</strong> O resultado é uma estimativa com as tabelas de 2026 — serve para você conferir o seu acerto, mas não substitui o TRCT, o extrato oficial do FGTS nem a orientação de um profissional.</p>
+      <button class="calc-botao" type="submit">Calcular a rescisão</button>
+      <div class="erro" id="r-erro" role="alert"></div>
+    </form>
+
+    <div class="calc-resultado" id="r-resultado" aria-live="polite">
+      <div class="calc-painel">
+        <div class="calc-painel-grade">
+          <div>
+            <span class="rotulo-liquido">Total líquido estimado</span><span class="selo-estimativa">Estimativa</span>
+            <div class="valor-liquido" id="r-liquido"></div>
+            <div class="bruto-linha" id="r-bruto-linha"></div>
+            <div class="quando" id="r-quando"></div>
+          </div>
+          <div class="calc-grafico">
+            <span id="r-donut" role="img"></span>
+            <ul class="calc-legenda" id="r-donut-legenda"></ul>
+          </div>
+        </div>
+        <div class="calc-linha-tempo" id="r-linha-tempo" hidden>
+          <p class="calc-lt-titulo">Linha do tempo do contrato</p>
+          <div class="calc-lt-trilho" id="r-lt-trilho"></div>
+          <p class="calc-lt-nota" id="r-lt-nota"></p>
+        </div>
+      </div>
+
+      <div class="calc-barras" id="r-barras-verbas-bloco" hidden>
+        <p class="calc-barras-titulo">Do que é feito o acerto (verbas brutas)</p>
+        <div class="calc-barra" id="r-barras-verbas" aria-hidden="true"></div>
+        <ul class="calc-legenda" id="r-barras-verbas-legenda"></ul>
+      </div>
+
+      <h3>Verbas do acerto (valores brutos do TRCT)</h3>
+      <table id="r-tabela-acerto"></table>
+      <h3>Descontos</h3>
+      <table id="r-tabela-descontos"></table>
+      <h3>FGTS — bloco separado</h3>
+      <p class="nota-fgts">O saldo e a multa do FGTS são pagos pela Caixa e <strong>não</strong> entram no líquido do acerto acima.</p>
+      <div class="calc-barras" id="r-barras-fgts-bloco" hidden style="margin-top:.4rem">
+        <div class="calc-barra" id="r-barras-fgts" aria-hidden="true"></div>
+        <ul class="calc-legenda" id="r-barras-fgts-legenda"></ul>
+      </div>
+      <table id="r-tabela-fgts"></table>
+      <div class="sinais" id="r-sinais"></div>
+      <div class="calc-acoes nao-imprimir">
+        <button class="principal" type="button" id="r-imprimir">Imprimir o resultado</button>
+        <a href={linkWhats} target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+        <button type="button" id="btn-copiar-link">Copiar o link desta ferramenta</button>
+        <button type="button" id="r-ajustar">Ajustar os dados</button>
+      </div>
+    </div>
+
+    <h2>O que o serviço entrega</h2>
+    <ul class="lista">{servico.entrega.map((e) => <li>{e}</li>)}</ul>
+
+    <h2>Documentos para conferir o acerto</h2>
+    <ul class="lista">
+      <li>Termo de rescisão do contrato de trabalho (TRCT), com cada verba em uma linha</li>
+      <li>Extrato do FGTS da Caixa, para conferir os depósitos e a multa</li>
+      <li>Guias do seguro-desemprego, quando o tipo de saída dá direito ao benefício</li>
+      <li>Últimos holerites, se o salário teve comissões ou adicionais habituais</li>
+    </ul>
+
+    <h2>Perguntas frequentes</h2>
+    {faq.map((f) => (
+      <>
+        <h3 style="color:var(--marinho);font-size:1.1rem;margin:1.1rem 0 .4rem">{f.pergunta}</h3>
+        <p>{f.resposta}</p>
+      </>
+    ))}
+
+    {relacionados.length > 0 && (
+      <>
+        <h2>Conteúdos relacionados</h2>
+        <div class="grade-relacionados">
+          {relacionados.map((item) => <CardConteudo item={item} />)}
+        </div>
+      </>
+    )}
+
+    <NewsletterBox />
+  </article>
+
+  <script>
+    import { calcularRescisao } from '../../lib/calculadoras/rescisao';
+
+    const fmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
+
+    function lerDinheiro(id: string): number {
+      const bruto = $(id).value.trim().replace(/\./g, '').replace(',', '.');
+      const v = Number(bruto);
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    }
+
+    const OPCOES_AVISO: Record<string, { valor: string; rotulo: string; ajuda: string }[]> = {
+      'sem-justa-causa': [
+        { valor: 'indenizado', rotulo: 'Indenizado (a empresa paga e dispensa o trabalho)', ajuda: 'No aviso indenizado, o período é projetado: conta como tempo de serviço para o 13º e as férias.' },
+        { valor: 'dispensado', rotulo: 'Dispensado pela empresa (sem indenização separada)', ajuda: 'Quando a empresa dispensa o cumprimento, o tratamento é o do aviso indenizado.' },
+        { valor: 'trabalhado', rotulo: 'Trabalhado (cumpri o aviso trabalhando)', ajuda: 'No aviso trabalhado, o salário do período já foi pago no mês — não entra de novo na rescisão.' },
+      ],
+      'rescisao-indireta': [
+        { valor: 'indenizado', rotulo: 'Indenizado (a empresa paga e dispensa o trabalho)', ajuda: 'No aviso indenizado, o período é projetado: conta como tempo de serviço para o 13º e as férias.' },
+        { valor: 'dispensado', rotulo: 'Dispensado pela empresa', ajuda: 'Quando a empresa dispensa o cumprimento, o tratamento é o do aviso indenizado.' },
+        { valor: 'trabalhado', rotulo: 'Trabalhado (cumpri o aviso trabalhando)', ajuda: 'No aviso trabalhado, o salário do período já foi pago no mês — não entra de novo na rescisão.' },
+      ],
+      'acordo': [
+        { valor: 'indenizado', rotulo: 'Indenizado (pago pela metade no acordo)', ajuda: 'No acordo do art. 484-A da CLT, o aviso-prévio indenizado é pago pela metade.' },
+        { valor: 'trabalhado', rotulo: 'Trabalhado (cumpri o aviso trabalhando)', ajuda: 'No aviso trabalhado, o salário do período já foi pago no mês — não entra de novo na rescisão.' },
+      ],
+      'pedido-demissao': [
+        { valor: 'trabalhado', rotulo: 'Trabalhado (cumpri o aviso trabalhando)', ajuda: 'Quem pede demissão deve cumprir o aviso de 30 dias ou indenizar a empresa.' },
+        { valor: 'nao-cumprido', rotulo: 'Não cumpri o aviso (a empresa pode descontar)', ajuda: 'Se o aviso não é cumprido, a empresa pode descontar o valor correspondente do acerto (CLT, art. 487, § 2º).' },
+      ],
+      'justa-causa': [],
+      'fim-contrato-prazo': [],
+    };
+
+    const tipoEl = $('r-tipo') as unknown as HTMLSelectElement;
+    const avisoEl = $('r-aviso') as unknown as HTMLSelectElement;
+    function atualizarAviso() {
+      const opcoes = OPCOES_AVISO[tipoEl.value] ?? [];
+      avisoEl.innerHTML = '';
+      for (const o of opcoes) {
+        const opt = document.createElement('option');
+        opt.value = o.valor;
+        opt.textContent = o.rotulo;
+        avisoEl.appendChild(opt);
+      }
+      avisoEl.disabled = opcoes.length === 0;
+      if (opcoes.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = 'trabalhado';
+        opt.textContent = 'Não se aplica neste tipo de saída';
+        avisoEl.appendChild(opt);
+      }
+      $('r-aviso-ajuda').textContent = opcoes[0]?.ajuda ?? 'Neste tipo de saída não há aviso-prévio.';
+    }
+    tipoEl.addEventListener('change', atualizarAviso);
+    atualizarAviso();
+
+    // ----- férias por período aquisitivo completado -----
+    // Uma pergunta obrigatória por período completo: sem saber se cada
+    // período foi gozado, a conta subestima (período completado e não
+    // gozado = férias integrais + 1/3; em dobro se o prazo de concessão
+    // também venceu — o motor decide a dobra pelas datas).
+    function parseDataUTC(iso: string): Date {
+      const [a, m, d] = iso.split('-').map(Number);
+      return new Date(Date.UTC(a, m - 1, d));
+    }
+    function formatarBR(dt: Date): string {
+      const p = (n: number) => String(n).padStart(2, '0');
+      return `${p(dt.getUTCDate())}/${p(dt.getUTCMonth() + 1)}/${dt.getUTCFullYear()}`;
+    }
+    function anosCompletosJS(inicio: Date, fim: Date): number {
+      let anos = fim.getUTCFullYear() - inicio.getUTCFullYear();
+      const aniv = new Date(Date.UTC(inicio.getUTCFullYear() + anos, inicio.getUTCMonth(), inicio.getUTCDate()));
+      if (aniv > fim) anos -= 1;
+      return Math.max(0, anos);
+    }
+    function somarAnosJS(dt: Date, anos: number): Date {
+      return new Date(Date.UTC(dt.getUTCFullYear() + anos, dt.getUTCMonth(), dt.getUTCDate()));
+    }
+    const periodosEl = $('r-periodos') as unknown as HTMLDivElement;
+    const periodosAjuda = $('r-periodos-ajuda') as unknown as HTMLParagraphElement;
+    function atualizarPeriodos() {
+      const admIso = $('r-admissao').value;
+      const deslIso = $('r-desligamento').value;
+      periodosEl.innerHTML = '';
+      if (!admIso || !deslIso || deslIso < admIso) {
+        periodosAjuda.hidden = true;
+        return;
+      }
+      const adm = parseDataUTC(admIso);
+      const desl = parseDataUTC(deslIso);
+      const n = anosCompletosJS(adm, desl);
+      for (let i = 0; i < n; i++) {
+        const ini = somarAnosJS(adm, i);
+        const fim = new Date(somarAnosJS(adm, i + 1).getTime() - 86400000);
+        const div = document.createElement('div');
+        div.className = 'periodo-ferias';
+        const lab = document.createElement('label');
+        lab.htmlFor = `r-periodo-${i}`;
+        lab.textContent = `Férias do ${i + 1}º período (${formatarBR(ini)} a ${formatarBR(fim)}) — você gozou essas férias?`;
+        const sel = document.createElement('select');
+        sel.id = `r-periodo-${i}`;
+        sel.innerHTML = '<option value="">Selecione…</option><option value="sim">Sim, gozei</option><option value="nao">Não gozei</option>';
+        div.appendChild(lab);
+        div.appendChild(sel);
+        periodosEl.appendChild(div);
+      }
+      periodosAjuda.hidden = n === 0;
+    }
+    $('r-admissao').addEventListener('change', atualizarPeriodos);
+    $('r-desligamento').addEventListener('change', atualizarPeriodos);
+
+    function linhaHtml(l: { nome: string; valor: number; baseLegal: string; detalhe?: string }): string {
+      const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      return `<tr><td>${esc(l.nome)}<span class="detalhe">${l.detalhe ? esc(l.detalhe) : ''}</span><span class="base-legal">Base legal: ${esc(l.baseLegal)}</span></td><td class="valor">${fmt.format(l.valor)}</td></tr>`;
+    }
+
+    // ================= camada visual do resultado =================
+    // Nada aqui recalcula: só apresenta o que o motor devolveu.
+    const reduzMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const CORES_DESCONTO = ['#8ba3c2', '#a8bdd3', '#5b7ba3', '#d5dfeb'];
+    const CORES_VERBAS = ['#0a1f3d', '#1d3f73', '#35568c', '#5b7ba3', '#8ba3c2', '#b9c9dc'];
+    const CORES_FGTS = ['#c9a227', '#e8c766', '#8a6d14'];
+    const pctFmt = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
+
+    function animarLiquido(valor: number) {
+      const el = $('r-liquido');
+      if (reduzMovimento || !Number.isFinite(valor)) {
+        el.textContent = fmt.format(valor);
+        return;
+      }
+      const dur = 900;
+      const ini = performance.now();
+      const passo = (agora: number) => {
+        const t = Math.min(1, (agora - ini) / dur);
+        const ease = 1 - Math.pow(1 - t, 3);
+        el.textContent = fmt.format(Math.round(valor * ease * 100) / 100);
+        if (t < 1) requestAnimationFrame(passo);
+        else el.textContent = fmt.format(valor);
+      };
+      requestAnimationFrame(passo);
+    }
+
+    function montarDonut(r: { totalAcerto: number; totalLiquido: number; totalDescontos: number; linhasDescontos: { nome: string; valor: number }[] }) {
+      const caixa = $('r-donut') as unknown as HTMLSpanElement;
+      const legenda = $('r-donut-legenda') as unknown as HTMLUListElement;
+      caixa.innerHTML = '';
+      legenda.innerHTML = '';
+      if (r.totalAcerto <= 0 || r.totalLiquido < 0) {
+        caixa.removeAttribute('aria-label');
+        return;
+      }
+      const segmentos = [
+        { nome: 'Fica com você (líquido)', valor: r.totalLiquido, cor: '#c9a227' },
+        ...r.linhasDescontos
+          .filter((l) => l.valor > 0)
+          .map((l, i) => ({ nome: l.nome, valor: l.valor, cor: CORES_DESCONTO[i % CORES_DESCONTO.length] })),
+      ];
+      const R = 71;
+      const C = 2 * Math.PI * R;
+      let acumulado = 0;
+      const circulos = segmentos
+        .map((s) => {
+          const fracao = s.valor / r.totalAcerto;
+          const comp = Math.max(0, fracao * C - (segmentos.length > 1 ? 2 : 0));
+          const el = `<circle cx="84" cy="84" r="${R}" fill="none" stroke="${s.cor}" stroke-width="26" stroke-dasharray="${comp.toFixed(1)} ${(C - comp).toFixed(1)}" stroke-dashoffset="${(-acumulado * C).toFixed(1)}" transform="rotate(-90 84 84)"/>`;
+          acumulado += fracao;
+          return el;
+        })
+        .join('');
+      const pctLiquido = pctFmt.format(r.totalLiquido / r.totalAcerto);
+      caixa.innerHTML =
+        `<svg width="168" height="168" viewBox="0 0 168 168" aria-hidden="true">` +
+        `<circle cx="84" cy="84" r="${R}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="26"/>` +
+        circulos +
+        `<text x="84" y="80" text-anchor="middle" fill="#ffffff" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="700">${pctLiquido}</text>` +
+        `<text x="84" y="102" text-anchor="middle" fill="#b9c7da" font-family="Arial,Helvetica,sans-serif" font-size="11.5">do bruto é seu</text>` +
+        `</svg>`;
+      caixa.setAttribute(
+        'aria-label',
+        `Gráfico da composição do acerto: de um total bruto de ${fmt.format(r.totalAcerto)}, ${fmt.format(r.totalLiquido)} (${pctLiquido}) ficam com você e ${fmt.format(r.totalDescontos)} são descontos. O detalhamento completo está nas tabelas abaixo.`,
+      );
+      legenda.innerHTML = segmentos
+        .map(
+          (s) =>
+            `<li><span class="ponto" style="background:${s.cor}"></span><span class="nome">${s.nome}</span><span class="val">${fmt.format(s.valor)}</span><span class="pct">${pctFmt.format(s.valor / r.totalAcerto)}</span></li>`,
+        )
+        .join('');
+    }
+
+    function montarBarras(
+      barraId: string,
+      legendaId: string,
+      blocoId: string,
+      linhas: { nome: string; valor: number }[],
+      total: number,
+      cores: string[],
+    ) {
+      const bloco = $(blocoId) as unknown as HTMLDivElement;
+      const barra = $(barraId) as unknown as HTMLDivElement;
+      const legenda = $(legendaId) as unknown as HTMLUListElement;
+      const positivas = linhas.filter((l) => l.valor > 0);
+      if (total <= 0 || positivas.length === 0) {
+        bloco.hidden = true;
+        return;
+      }
+      bloco.hidden = false;
+      barra.innerHTML = positivas
+        .map((l, i) => {
+          const cor = cores[i % cores.length];
+          const pct = Math.max(0.6, (l.valor / total) * 100);
+          return `<span style="background:${cor};width:${reduzMovimento ? pct : 0}%" data-alvo="${pct}" title="${l.nome}: ${fmt.format(l.valor)}"></span>`;
+        })
+        .join('');
+      legenda.innerHTML = positivas
+        .map(
+          (l, i) =>
+            `<li><span class="ponto" style="background:${cores[i % cores.length]}"></span><span class="nome">${l.nome}</span><span class="val">${fmt.format(l.valor)}</span><span class="pct">${pctFmt.format(l.valor / total)}</span></li>`,
+        )
+        .join('');
+      if (!reduzMovimento) {
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            barra.querySelectorAll('span').forEach((s) => {
+              (s as HTMLSpanElement).style.width = `${s.getAttribute('data-alvo')}%`;
+            });
+          }),
+        );
+      }
+    }
+
+    function duracaoTexto(adm: Date, desl: Date): string {
+      let anos = anosCompletosJS(adm, desl);
+      const aniversario = somarAnosJS(adm, anos);
+      let meses = desl.getUTCFullYear() * 12 + desl.getUTCMonth() - (aniversario.getUTCFullYear() * 12 + aniversario.getUTCMonth());
+      if (desl.getUTCDate() < aniversario.getUTCDate()) meses -= 1;
+      if (meses < 0) { meses = 0; }
+      const partes: string[] = [];
+      if (anos > 0) partes.push(`${anos} ${anos === 1 ? 'ano' : 'anos'}`);
+      if (meses > 0) partes.push(`${meses} ${meses === 1 ? 'mês' : 'meses'}`);
+      return partes.length ? partes.join(' e ') : 'menos de um mês';
+    }
+
+    function montarLinhaTempo(r: { dataProjetadaFim: string; diasAvisoDevidos: number }) {
+      const bloco = $('r-linha-tempo') as unknown as HTMLDivElement;
+      const trilho = $('r-lt-trilho') as unknown as HTMLDivElement;
+      const nota = $('r-lt-nota') as unknown as HTMLParagraphElement;
+      const admIso = $('r-admissao').value;
+      const deslIso = $('r-desligamento').value;
+      if (!admIso || !deslIso) {
+        bloco.hidden = true;
+        return;
+      }
+      const adm = parseDataUTC(admIso);
+      const desl = parseDataUTC(deslIso);
+      const deslBR = formatarBR(desl);
+      const temProjecao = r.dataProjetadaFim && r.dataProjetadaFim !== deslBR;
+      const item = (data: string, rotulo: string, destaque = false) =>
+        `<div class="calc-lt-item${destaque ? ' destaque' : ''}"><span class="calc-lt-ponto"></span><span class="calc-lt-data">${data}</span><span class="calc-lt-rotulo">${rotulo}</span></div>`;
+      trilho.innerHTML =
+        item(formatarBR(adm), 'Admissão') +
+        item(deslBR, 'Desligamento') +
+        (temProjecao ? item(r.dataProjetadaFim, 'Fim projetado do aviso-prévio', true) : '');
+      nota.textContent = temProjecao
+        ? `Contrato de ${duracaoTexto(adm, desl)}. O aviso-prévio de ${r.diasAvisoDevidos} dias projeta o fim do contrato para ${r.dataProjetadaFim} — esse período conta como tempo de serviço para o 13º e as férias.`
+        : `Contrato de ${duracaoTexto(adm, desl)}.`;
+      bloco.hidden = false;
+    }
+
+    document.getElementById('form-rescisao')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const erro = $('r-erro') as unknown as HTMLDivElement;
+      erro.style.display = 'none';
+      const admissao = $('r-admissao').value;
+      const desligamento = $('r-desligamento').value;
+      const salario = lerDinheiro('r-salario');
+      if (!admissao || !desligamento || desligamento < admissao) {
+        erro.textContent = 'Confira as datas: o desligamento precisa ser depois da admissão.';
+        erro.style.display = 'block';
+        return;
+      }
+      if (salario <= 0) {
+        erro.textContent = 'Informe o salário bruto mensal para fazer a conta.';
+        erro.style.display = 'block';
+        return;
+      }
+      // férias por período: resposta obrigatória em cada período completo
+      const admD = parseDataUTC(admissao);
+      const deslD = parseDataUTC(desligamento);
+      const nPeriodos = anosCompletosJS(admD, deslD);
+      const feriasPeriodos: { gozadas: boolean }[] = [];
+      for (let i = 0; i < nPeriodos; i++) {
+        const sel = document.getElementById(`r-periodo-${i}`) as HTMLSelectElement | null;
+        if (!sel || !sel.value) {
+          erro.textContent = 'Responda, em cada período de férias, se você gozou ou não gozou — sem isso a conta fica incompleta.';
+          erro.style.display = 'block';
+          return;
+        }
+        feriasPeriodos.push({ gozadas: sel.value === 'sim' });
+      }
+      // pensão alimentícia (opcional)
+      const pensaoTipo = ($('r-pensao-tipo') as unknown as HTMLSelectElement).value;
+      let pensaoAlimenticia: { tipo: 'percentual' | 'valor'; valor: number } | undefined;
+      if (pensaoTipo) {
+        const brutoValor = $('r-pensao-valor').value.trim();
+        const valorPensao =
+          pensaoTipo === 'percentual'
+            ? Number(brutoValor.replace(/\./g, '').replace(',', '.'))
+            : lerDinheiro('r-pensao-valor');
+        if (!Number.isFinite(valorPensao) || valorPensao <= 0) {
+          erro.textContent = 'Informe o valor da pensão (percentual ou reais), ou escolha "Não tenho desconto de pensão".';
+          erro.style.display = 'block';
+          return;
+        }
+        pensaoAlimenticia = { tipo: pensaoTipo as 'percentual' | 'valor', valor: valorPensao };
+      }
+      const r = calcularRescisao({
+        admissao,
+        desligamento,
+        salarioBruto: salario,
+        mediaVariaveis: lerDinheiro('r-media'),
+        tipo: tipoEl.value as never,
+        aviso: (avisoEl.value || 'trabalhado') as never,
+        feriasPeriodos,
+        saldoFgtsInformado: lerDinheiro('r-fgts'),
+        fgtsIncluiDepositosRescisao: ($('r-fgts-inclui') as unknown as HTMLSelectElement).value as never,
+        dependentes: Number($('r-dependentes').value) || 0,
+        pensaoAlimenticia,
+      });
+      animarLiquido(r.totalLiquido);
+      $('r-bruto-linha').innerHTML = `Total bruto do acerto: <strong>${fmt.format(r.totalAcerto)}</strong> · Descontos: <strong>${fmt.format(r.totalDescontos)}</strong>`;
+      const agora = new Date();
+      const p2 = (n: number) => String(n).padStart(2, '0');
+      $('r-quando').textContent = `Calculado em ${p2(agora.getDate())}/${p2(agora.getMonth() + 1)}/${agora.getFullYear()} às ${p2(agora.getHours())}h${p2(agora.getMinutes())}, com as tabelas de 2026.`;
+      montarDonut(r);
+      montarLinhaTempo(r);
+      montarBarras('r-barras-verbas', 'r-barras-verbas-legenda', 'r-barras-verbas-bloco', r.linhasAcerto, r.totalAcerto, CORES_VERBAS);
+      montarBarras('r-barras-fgts', 'r-barras-fgts-legenda', 'r-barras-fgts-bloco', r.linhasFgts, r.totalFgts, CORES_FGTS);
+      $('r-tabela-acerto').innerHTML =
+        r.linhasAcerto.map(linhaHtml).join('') +
+        `<tr class="total"><td>Total bruto do acerto</td><td class="valor">${fmt.format(r.totalAcerto)}</td></tr>`;
+      $('r-tabela-descontos').innerHTML =
+        r.linhasDescontos.map(linhaHtml).join('') +
+        `<tr class="total"><td>Total de descontos</td><td class="valor">− ${fmt.format(r.totalDescontos)}</td></tr>` +
+        `<tr class="total"><td>Total líquido estimado</td><td class="valor">${fmt.format(r.totalLiquido)}</td></tr>`;
+      // A referência do FGTS Digital entra logo abaixo da linha da
+      // multa (principal, pela tese do TST) — menor, como referência,
+      // e fora do total.
+      const linhasFgtsHtml = r.linhasFgts
+        .map((l) => {
+          const html = linhaHtml(l);
+          return r.referenciaFgtsDigital && l.nome.includes('Multa')
+            ? html + linhaHtml(r.referenciaFgtsDigital)
+            : html;
+        })
+        .join('');
+      $('r-tabela-fgts').innerHTML =
+        linhasFgtsHtml +
+        `<tr class="total"><td>Total no FGTS (saldo + multa) — fora do líquido</td><td class="valor">${fmt.format(r.totalFgts)}</td></tr>`;
+      $('r-sinais').innerHTML = r.sinais.map((s) => `<p>${s}</p>`).join('');
+      const res = $('r-resultado') as unknown as HTMLDivElement;
+      res.style.display = 'block';
+      res.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+
+    document.getElementById('r-imprimir')?.addEventListener('click', () => window.print());
+    document.getElementById('r-ajustar')?.addEventListener('click', () => {
+      document.getElementById('form-rescisao')?.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+    document.getElementById('btn-copiar-link')?.addEventListener('click', async (ev) => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        (ev.currentTarget as HTMLButtonElement).textContent = 'Link copiado!';
+      } catch {
+        (ev.currentTarget as HTMLButtonElement).textContent = window.location.href;
+      }
+    });
+  </script>
+</Base>

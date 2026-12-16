@@ -1,0 +1,404 @@
+---
+// Calculadora de Adicional Noturno — página própria do serviço (Lote 2).
+// Motor em src/lib/calculadoras/adicionalNoturno.ts, construído sobre a
+// especificação do item 20 do backlog, seção 6 (casos N1–N3), e a CLT,
+// art. 73 (janela 22h–5h, adicional mínimo de 20%, hora noturna
+// reduzida de 52min30s — fator 8/7). Escopo: só trabalho urbano; o
+// rural (Lei 5.889/1973) é declarado fora de escopo (caso N3).
+//
+// Regras validadas pela dupla jurídica (Work + reserva) em
+// 13/12/2026, incluindo a prorrogação após as 5h: automática
+// condicionada (Súmula 60, II, do TST) e com as horas prorrogadas
+// convertidas pela hora reduzida (CLT, art. 73, § 5º). Bateria e
+// suíte de regressão em
+// ~/workspace/portal/regressao-adicional-noturno/ e relatório em
+// ~/workspace/portal/bateria-adicional-noturno-2026-12-13.md.
+//
+// Visual: "painel de bordo premium" de
+// src/styles/calculadora-premium.css (molde da Calculadora de
+// Rescisão). O coração didático da página é o comparativo lado a lado
+// "horas no relógio × horas pagas (reduzidas)".
+import Base from '../../layouts/Base.astro';
+import NewsletterBox from '../../components/NewsletterBox.astro';
+import CardConteudo from '../../components/CardConteudo.astro';
+import { servicoPorSlug, visualDoServico } from '../../lib/servicos';
+import { todosConteudos, slugificar } from '../../lib/portal';
+import '../../styles/calculadora-premium.css';
+
+const servico = servicoPorSlug('calculadora-de-adicional-noturno')!;
+const visual = visualDoServico(servico.slug);
+
+const temas = new Set(servico.temas);
+const relacionados = (await todosConteudos())
+  .filter((i) => (i.tags ?? []).some((t) => temas.has(slugificar(t))) || i.editoria === servico.editorias[0])
+  .slice(0, 3);
+
+const faq = [
+  {
+    pergunta: 'Como a calculadora de adicional noturno faz a conta?',
+    resposta:
+      'Ela cruza o seu turno com o período noturno urbano (das 22h às 5h, CLT, art. 73, § 2º), converte as horas de relógio pela hora noturna reduzida — cada 52 minutos e 30 segundos contam como 1 hora (art. 73, § 1º), por isso 7 horas de relógio viram 8 horas pagas — e aplica o percentual do adicional sobre o valor da sua hora normal. O cálculo roda no seu aparelho: nenhum dado é enviado nem guardado pelo portal.',
+  },
+  {
+    pergunta: 'O que é a hora noturna reduzida?',
+    resposta:
+      'É a regra do art. 73, § 1º, da CLT: no trabalho urbano, a hora noturna é computada como de 52 minutos e 30 segundos, e não de 60 minutos. Na prática, você recebe por mais horas do que o relógio marcou: multiplique as horas de relógio por 8/7 (60 ÷ 52,5). Quem trabalha das 22h às 5h cumpre 7 horas de relógio e recebe 8 horas noturnas.',
+  },
+  {
+    pergunta: 'Trabalho depois das 5h. Essas horas também têm adicional?',
+    resposta:
+      'Sim, automaticamente: pela Súmula 60, II, do TST, quando a jornada cobre integralmente o período noturno (22h às 5h) e continua depois das 5h, o adicional é mantido também nas horas prorrogadas — a calculadora aplica isso sozinha quando o turno informado preenche essas condições, e o demonstrativo mostra as horas prorrogadas em linha própria. E elas também são convertidas pela hora reduzida de 52min30s: o art. 73, § 5º, da CLT manda aplicar às prorrogações do trabalho noturno todas as regras do capítulo, inclusive a hora reduzida do § 1º.',
+  },
+  {
+    pergunta: 'O adicional pode ser maior que 20%?',
+    resposta:
+      'Pode. Os 20% são o mínimo da CLT (art. 73, caput) para o trabalho urbano; a convenção ou o acordo coletivo da sua categoria pode fixar um percentual maior. Por isso o percentual é editável na calculadora: se a sua norma coletiva prevê 25% ou outro valor, informe o percentual dela.',
+  },
+  {
+    pergunta: 'A calculadora serve para quem trabalha no campo (trabalho rural)?',
+    resposta:
+      'Não. Esta ferramenta cobre somente o trabalho noturno urbano. O trabalho rural tem regras próprias na Lei 5.889/1973: período noturno das 21h às 5h na lavoura e das 20h às 4h na pecuária, adicional de 25% e hora noturna sem a redução de 52 minutos e 30 segundos.',
+  },
+  {
+    pergunta: 'O resultado substitui a conferência do holerite?',
+    resposta:
+      'Não. É uma estimativa para você conferir o holerite: o reflexo do adicional no descanso semanal remunerado (DSR), por exemplo, não está incluído, porque depende dos dias úteis e dos repousos do mês. Divergências devem ser tratadas com a empresa, o sindicato ou um advogado.',
+  },
+];
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({
+    '@type': 'Question',
+    name: f.pergunta,
+    acceptedAnswer: { '@type': 'Answer', text: f.resposta },
+  })),
+};
+
+const linkWhats = `https://wa.me/?text=${encodeURIComponent(`${servico.nome} — calcule o seu adicional noturno no portal A Hora da Lei: https://www.ahoradodireito.com.br/servicos/${servico.slug}/`)}`;
+---
+<Base titulo={`${servico.nome} — A Hora da Lei`} descricao={servico.descricao}>
+  <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+  <style is:global>
+    @media print{
+      header,footer,.nao-imprimir{display:none !important}
+      .calc-resultado{display:block !important}
+    }
+    /* comparativo relógio × pagas — o coração didático da ferramenta */
+    .calc-comparativo{position:relative;display:grid;grid-template-columns:1fr auto 1fr;gap:.8rem;align-items:stretch;margin-top:1.15rem}
+    .calc-comp-caixa{border:1px solid rgba(232,199,102,.45);border-radius:12px;padding:.85rem .95rem;background:rgba(255,255,255,.04)}
+    .calc-comp-caixa.destaque{border-color:var(--dourado);background:rgba(201,162,39,.12)}
+    .calc-comp-rotulo{font-family:Arial,Helvetica,sans-serif;font-size:.72rem;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:#93a7c4}
+    .calc-comp-caixa.destaque .calc-comp-rotulo{color:var(--dourado-claro)}
+    .calc-comp-valor{font-family:Arial,Helvetica,sans-serif;font-weight:300;font-size:2rem;line-height:1.1;color:#fff;margin:.25rem 0 .15rem;font-variant-numeric:tabular-nums}
+    .calc-comp-nota{font-family:Arial,Helvetica,sans-serif;font-size:.78rem;color:#b9c7da;line-height:1.45}
+    .calc-comp-seta{align-self:center;font-family:Arial,Helvetica,sans-serif;font-size:1.3rem;color:var(--dourado)}
+    @media (max-width:560px){.calc-comparativo{grid-template-columns:1fr}.calc-comp-seta{transform:rotate(90deg);justify-self:center}}
+    @media print{.calc-comp-caixa{border-color:#666;background:#fff}.calc-comp-valor{color:#000}.calc-comp-rotulo,.calc-comp-nota{color:#222}}
+  </style>
+  <article class="calc">
+    <div class="calc-hero">
+      <span class="marca-agua" aria-hidden="true">
+        <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+      </span>
+      <div class="calc-hero-topo">
+        <span class="quad" style={`background:linear-gradient(165deg,color-mix(in srgb,${visual.cor} 74%,#fff) 0%,${visual.cor} 52%,color-mix(in srgb,${visual.cor} 64%,#000) 100%)`} aria-hidden="true">
+          <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+        </span>
+        <div>
+          <p class="rotulo">Serviço do portal</p>
+          <h1>{servico.pergunta}</h1>
+        </div>
+      </div>
+      <p class="linha-fina">{servico.descricao}</p>
+      <div class="calc-selos" aria-label="Características do serviço">
+        <span class="calc-selo">Grátis</span>
+        <span class="calc-selo">Sem cadastro</span>
+        <span class="calc-selo">Resultado na hora</span>
+        <span class="calc-selo">Hora reduzida de 52min30s</span>
+      </div>
+      <p class="calc-precisa"><strong>Tenha em mãos:</strong> o salário bruto, o horário de início e de fim do turno e quantas noites você trabalhou no mês. O cálculo roda no seu aparelho — nada é enviado nem guardado. <strong>Só trabalho urbano:</strong> o trabalho rural tem regras próprias (Lei 5.889/1973) e não é coberto aqui.</p>
+    </div>
+
+    <form id="form-noturno" class="calc-form nao-imprimir">
+      <section class="calc-passo" aria-labelledby="passo1-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">1</span>
+          <h2 class="calc-passo-titulo" id="passo1-titulo" style="margin:0">Salário e jornada</h2>
+          <span class="calc-passo-pos">Passo 1 de 2</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="n-salario">Salário bruto mensal (R$)</label>
+            <input id="n-salario" type="text" inputmode="decimal" placeholder="Ex.: 2.200,00" required />
+          </div>
+          <div>
+            <label for="n-media">Média mensal de comissões/adicionais (R$, se houver)</label>
+            <input id="n-media" type="text" inputmode="decimal" placeholder="Ex.: 250,00" />
+          </div>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="n-divisor">Jornada mensal (divisor)</label>
+            <select id="n-divisor">
+              <option value="220">220 horas (44h por semana)</option>
+              <option value="200">200 horas (40h por semana)</option>
+              <option value="180">180 horas (36h por semana)</option>
+              <option value="livre">Outro divisor…</option>
+            </select>
+          </div>
+          <div id="n-divisor-livre-caixa" hidden>
+            <label for="n-divisor-livre">Divisor da sua jornada (horas no mês)</label>
+            <input id="n-divisor-livre" type="number" min="1" max="744" step="1" placeholder="Ex.: 150" />
+          </div>
+        </div>
+        <p class="ajuda">O divisor é o número de horas da jornada mensal do contrato — é ele que transforma o salário do mês no valor da hora. Confira no seu holerite ou contrato.</p>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo2-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">2</span>
+          <h2 class="calc-passo-titulo" id="passo2-titulo" style="margin:0">O turno da noite</h2>
+          <span class="calc-passo-pos">Passo 2 de 2</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="n-inicio">Horário de início do turno</label>
+            <input id="n-inicio" type="time" required />
+          </div>
+          <div>
+            <label for="n-fim">Horário de fim do turno</label>
+            <input id="n-fim" type="time" required />
+          </div>
+        </div>
+        <p class="ajuda">Se o turno termina depois da meia-noite, informe o horário de fim normalmente (ex.: início 22:00, fim 05:00) — a calculadora entende que ele vira a noite. Informe o turno já descontado do intervalo de descanso, se houver intervalo dentro da noite.</p>
+        <div class="duas">
+          <div>
+            <label for="n-noites">Noites trabalhadas no mês</label>
+            <input id="n-noites" type="number" min="0" max="31" step="1" value="22" required />
+          </div>
+          <div>
+            <label for="n-percentual">Percentual do adicional (%)</label>
+            <input id="n-percentual" type="number" min="0" max="100" step="0.5" value="20" required />
+          </div>
+        </div>
+        <p class="ajuda">O mínimo legal urbano é 20% (CLT, art. 73). Se a convenção ou o acordo coletivo da sua categoria prevê mais, troque o percentual pelo dela.</p>
+        <div>
+          <label for="n-escala">Escala de trabalho</label>
+          <select id="n-escala">
+            <option value="comum">Escala comum (turnos regulares)</option>
+            <option value="12x36">Escala 12×36</option>
+          </select>
+          <p class="ajuda">Na escala 12×36, o trabalho noturno tem tratamento próprio (CLT, art. 59-A): o resultado traz a orientação correspondente e a conta segue a regra geral exibida no demonstrativo.</p>
+        </div>
+        <p class="aviso-simulacao" style="margin-top:1rem"><strong>Prorrogação após as 5h (automática).</strong> Quando o turno cobre integralmente o período noturno (22h às 5h) e continua depois das 5h, as horas prorrogadas também recebem o adicional (Súmula 60, II, do TST) — a calculadora aplica isso sozinha, sem você marcar nada. E elas também são convertidas pela hora reduzida de 52min30s: às prorrogações do trabalho noturno aplica-se todo o capítulo do trabalho noturno (CLT, art. 73, § 5º), inclusive a hora reduzida.</p>
+      </section>
+
+      <p class="aviso-simulacao"><strong>Simulação informativa.</strong> O resultado é uma estimativa do adicional noturno urbano (CLT, art. 73) — serve para você conferir o seu holerite, mas não substitui o holerite nem a convenção coletiva da sua categoria. O trabalho rural não é coberto: ele segue a Lei 5.889/1973, com outras janelas, percentual de 25% e hora sem redução.</p>
+      <button class="calc-botao" type="submit">Calcular o adicional noturno</button>
+      <div class="erro" id="n-erro" role="alert"></div>
+    </form>
+
+    <div class="calc-resultado" id="n-resultado" aria-live="polite">
+      <div class="calc-painel">
+        <div>
+          <span class="rotulo-liquido">Adicional noturno estimado no mês</span><span class="selo-estimativa">Estimativa</span>
+          <div class="valor-liquido" id="n-total"></div>
+          <div class="bruto-linha" id="n-resumo-linha"></div>
+          <div class="quando" id="n-quando"></div>
+        </div>
+        <div class="calc-comparativo" id="n-comparativo">
+          <div class="calc-comp-caixa">
+            <span class="calc-comp-rotulo">Horas no relógio</span>
+            <div class="calc-comp-valor" id="n-horas-relogio"></div>
+            <p class="calc-comp-nota" id="n-horas-relogio-nota"></p>
+          </div>
+          <span class="calc-comp-seta" aria-hidden="true">→</span>
+          <div class="calc-comp-caixa destaque">
+            <span class="calc-comp-rotulo">Horas pagas (reduzidas)</span>
+            <div class="calc-comp-valor" id="n-horas-pagas"></div>
+            <p class="calc-comp-nota">Hora noturna de 52min30s (CLT, art. 73, § 1º): cada hora de relógio à noite vale 8/7 de hora paga.</p>
+          </div>
+        </div>
+      </div>
+
+      <h3>Demonstrativo do cálculo</h3>
+      <table id="n-tabela"></table>
+      <div class="sinais" id="n-sinais"></div>
+      <div class="calc-acoes nao-imprimir">
+        <button class="principal" type="button" id="n-imprimir">Imprimir o resultado</button>
+        <a href={linkWhats} target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+        <button type="button" id="btn-copiar-link">Copiar o link desta ferramenta</button>
+        <button type="button" id="n-ajustar">Ajustar os dados</button>
+      </div>
+    </div>
+
+    <h2>O que o serviço entrega</h2>
+    <ul class="lista">{servico.entrega.map((e) => <li>{e}</li>)}</ul>
+
+    <h2>Como conferir no holerite</h2>
+    <ul class="lista">
+      <li>A rubrica do adicional noturno aparece separada do salário-base, com a quantidade de horas já convertida pela hora reduzida (maior que a do cartão de ponto)</li>
+      <li>Cartão de ponto ou escala do mês, para contar as noites e os horários de cada turno</li>
+      <li>Convenção ou acordo coletivo da categoria, para conferir o percentual (pode ser maior que os 20% da CLT)</li>
+      <li>Últimos holerites, se o salário teve comissões ou adicionais habituais que entram na base</li>
+    </ul>
+
+    <h2>Perguntas frequentes</h2>
+    {faq.map((f) => (
+      <>
+        <h3 style="color:var(--marinho);font-size:1.1rem;margin:1.1rem 0 .4rem">{f.pergunta}</h3>
+        <p>{f.resposta}</p>
+      </>
+    ))}
+
+    {relacionados.length > 0 && (
+      <>
+        <h2>Conteúdos relacionados</h2>
+        <div class="grade-relacionados">
+          {relacionados.map((item) => <CardConteudo item={item} />)}
+        </div>
+      </>
+    )}
+
+    <NewsletterBox />
+  </article>
+
+  <script>
+    import { calcularAdicionalNoturno } from '../../lib/calculadoras/adicionalNoturno';
+
+    const fmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const fmtH = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
+
+    function lerDinheiro(id: string): number {
+      const bruto = $(id).value.trim().replace(/\./g, '').replace(',', '.');
+      const v = Number(bruto);
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    }
+
+    const divisorEl = $('n-divisor') as unknown as HTMLSelectElement;
+    const divisorLivreCaixa = $('n-divisor-livre-caixa') as unknown as HTMLDivElement;
+    divisorEl.addEventListener('change', () => {
+      divisorLivreCaixa.hidden = divisorEl.value !== 'livre';
+    });
+
+    function divisorInformado(): number {
+      if (divisorEl.value === 'livre') {
+        const v = Number($('n-divisor-livre').value);
+        return Number.isFinite(v) && v > 0 ? v : 0;
+      }
+      return Number(divisorEl.value);
+    }
+
+    function linhaHtml(l: { nome: string; valor: number; unidade: string; baseLegal: string; detalhe?: string }): string {
+      const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const valor = l.unidade === 'horas' ? `${fmtH.format(l.valor)} h` : fmt.format(l.valor);
+      return `<tr><td>${esc(l.nome)}<span class="detalhe">${l.detalhe ? esc(l.detalhe) : ''}</span><span class="base-legal">Base legal: ${esc(l.baseLegal)}</span></td><td class="valor">${valor}</td></tr>`;
+    }
+
+    // ================= camada visual do resultado =================
+    // Nada aqui recalcula: só apresenta o que o motor devolveu.
+    const reduzMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function animarTotal(valor: number) {
+      const el = $('n-total');
+      if (reduzMovimento || !Number.isFinite(valor)) {
+        el.textContent = fmt.format(valor);
+        return;
+      }
+      const dur = 900;
+      const ini = performance.now();
+      const passo = (agora: number) => {
+        const t = Math.min(1, (agora - ini) / dur);
+        const ease = 1 - Math.pow(1 - t, 3);
+        el.textContent = fmt.format(Math.round(valor * ease * 100) / 100);
+        if (t < 1) requestAnimationFrame(passo);
+        else el.textContent = fmt.format(valor);
+      };
+      requestAnimationFrame(passo);
+    }
+
+    document.getElementById('form-noturno')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const erro = $('n-erro') as unknown as HTMLDivElement;
+      erro.style.display = 'none';
+      const salario = lerDinheiro('n-salario');
+      if (salario <= 0) {
+        erro.textContent = 'Informe o salário bruto mensal para fazer a conta.';
+        erro.style.display = 'block';
+        return;
+      }
+      const divisor = divisorInformado();
+      if (divisor <= 0) {
+        erro.textContent = 'Informe o divisor da jornada (ou escolha 220, 200 ou 180).';
+        erro.style.display = 'block';
+        return;
+      }
+      const inicio = $('n-inicio').value;
+      const fim = $('n-fim').value;
+      if (!inicio || !fim || inicio === fim) {
+        erro.textContent = 'Informe o horário de início e de fim do turno (eles precisam ser diferentes).';
+        erro.style.display = 'block';
+        return;
+      }
+      const noites = Number($('n-noites').value);
+      if (!Number.isFinite(noites) || noites < 0) {
+        erro.textContent = 'Informe quantas noites você trabalhou no mês.';
+        erro.style.display = 'block';
+        return;
+      }
+      const percentual = Number($('n-percentual').value);
+      if (!Number.isFinite(percentual) || percentual <= 0) {
+        erro.textContent = 'Informe o percentual do adicional (o mínimo legal urbano é 20%).';
+        erro.style.display = 'block';
+        return;
+      }
+      const r = calcularAdicionalNoturno({
+        salarioBruto: salario,
+        mediaVariaveis: lerDinheiro('n-media'),
+        jornadaMensal: divisor,
+        inicioTurno: inicio,
+        fimTurno: fim,
+        noitesTrabalhadas: noites,
+        percentualAdicional: percentual,
+        jornada12x36: ($('n-escala') as unknown as HTMLSelectElement).value === '12x36',
+      });
+      animarTotal(r.totalAdicionalMes);
+      $('n-resumo-linha').innerHTML =
+        `Valor da hora normal: <strong>${fmt.format(r.valorHoraNormal)}</strong> · Adicional por hora noturna: <strong>${fmt.format(r.adicionalPorHora)}</strong> (${r.percentualAdicional}%) · Adicional por noite: <strong>${fmt.format(r.adicionalPorNoite)}</strong>`;
+      const agora = new Date();
+      const p2 = (n: number) => String(n).padStart(2, '0');
+      $('n-quando').textContent = `Calculado em ${p2(agora.getDate())}/${p2(agora.getMonth() + 1)}/${agora.getFullYear()} às ${p2(agora.getHours())}h${p2(agora.getMinutes())}, pelas regras da CLT, art. 73 (trabalho noturno urbano).`;
+      $('n-horas-relogio').textContent = `${fmtH.format(r.horasRelogioPorNoite)} h`;
+      $('n-horas-relogio-nota').textContent =
+        r.minutosProrrogadosPorNoite > 0
+          ? `Por noite, dentro da janela 22h–5h e nas horas prorrogadas após as 5h (Súmula 60, II, do TST — aplicação automática). No mês: ${fmtH.format(r.horasRelogioMes)} h.`
+          : `Por noite, dentro da janela 22h–5h. No mês: ${fmtH.format(r.horasRelogioMes)} h.`;
+      $('n-horas-pagas').textContent = `${fmtH.format(r.horasReduzidasPorNoite)} h`;
+      ($('n-horas-pagas') as unknown as HTMLDivElement).nextElementSibling!.textContent =
+        `Hora noturna de 52min30s (CLT, art. 73, § 1º): cada hora de relógio à noite vale 8/7 de hora paga. No mês: ${fmtH.format(r.horasReduzidasMes)} h pagas.`;
+      $('n-tabela').innerHTML =
+        r.linhas.map(linhaHtml).join('') +
+        `<tr class="total"><td>Adicional noturno total do mês</td><td class="valor">${fmt.format(r.totalAdicionalMes)}</td></tr>`;
+      $('n-sinais').innerHTML = r.sinais.map((s) => `<p>${s}</p>`).join('');
+      const res = $('n-resultado') as unknown as HTMLDivElement;
+      res.style.display = 'block';
+      res.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+
+    document.getElementById('n-imprimir')?.addEventListener('click', () => window.print());
+    document.getElementById('n-ajustar')?.addEventListener('click', () => {
+      document.getElementById('form-noturno')?.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+    document.getElementById('btn-copiar-link')?.addEventListener('click', async (ev) => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        (ev.currentTarget as HTMLButtonElement).textContent = 'Link copiado!';
+      } catch {
+        (ev.currentTarget as HTMLButtonElement).textContent = window.location.href;
+      }
+    });
+  </script>
+</Base>

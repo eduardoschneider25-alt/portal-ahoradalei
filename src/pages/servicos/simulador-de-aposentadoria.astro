@@ -1,0 +1,434 @@
+---
+// Simulador de Aposentadoria — página própria do serviço (Lote 2).
+// Motor em src/lib/calculadoras/aposentadoria.ts, construído sobre
+// as fontes primárias: EC 103/2019 (arts. 15 a 20 e 26), Lei
+// 8.213/1991 (art. 29 — fator previdenciário), Portaria
+// Interministerial MPS/MF nº 13/2026 (teto do RGPS de R$ 8.475,55),
+// Portaria IBGE nº 2.062/2026 (Tábua Completa de Mortalidade 2025) e
+// Decreto nº 12.797/2025 (salário mínimo de 2026, R$ 1.621,00).
+//
+// Estado da validação: ⚠️ a página só pode ser PUBLICADA (deploy)
+// depois da validação expressa da dupla jurídica (Work × Claude) e
+// da verificação ampla (bateria em
+// ~/workspace/portal/regressao-simulador-de-aposentadoria/, 15/15
+// casos + 13/13 asserções + checagem de escopo verdes em
+// 13/12/2026; dossiê de regras em
+// ~/workspace/portal/servicos/regras-simulador-de-aposentadoria.md).
+// Claude (2º parecerista): APROVADO COM CORREÇÕES em 13/12/2026 —
+// correções aplicadas: alerta de direito adquirido (C3) em caixa
+// própria, campo opcional do tempo em 13/11/2019 alimentando os
+// pedágios e linha de escopo do descarte do art. 26, § 6º.
+// Work (reauditoria ancorada, 13/12/2026): correções aplicadas —
+// marco da Tábua 2025 corrigido para os benefícios REQUERIDOS a
+// partir de 27/11/2026 (art. 188-E, § 4º, do Decreto 3.048/1999;
+// Portaria IBGE 2.062/2026 confirmada na fonte) e ressalva
+// expressa de que a simulação não valida carência nem períodos.
+// Premissas declaradas do motor (contribuição contínua, tempo em
+// 13/11/2019 estimado, coeficiente por anos completos) estão no
+// dossiê e nos sinais do resultado — pontos nominais para a dupla.
+//
+// Visual: mesmo molde "painel de bordo premium" das demais
+// calculadoras (src/styles/calculadora-premium.css), sem duplicar CSS.
+import Base from '../../layouts/Base.astro';
+import NewsletterBox from '../../components/NewsletterBox.astro';
+import CardConteudo from '../../components/CardConteudo.astro';
+import { servicoPorSlug, visualDoServico } from '../../lib/servicos';
+import { todosConteudos, slugificar } from '../../lib/portal';
+import '../../styles/calculadora-premium.css';
+
+const servico = servicoPorSlug('simulador-de-aposentadoria')!;
+const visual = visualDoServico(servico.slug);
+
+const temas = new Set(servico.temas);
+const relacionados = (await todosConteudos())
+  .filter((i) => (i.tags ?? []).some((t) => temas.has(slugificar(t))) || i.editoria === servico.editorias[0])
+  .slice(0, 3);
+
+const faq = [
+  {
+    pergunta: 'Como o simulador descobre quando eu posso me aposentar?',
+    resposta:
+      'Ele projeta mês a mês, a partir de hoje, a sua idade e o seu tempo de contribuição — supondo que você continue contribuindo sem interrupção — e testa as cinco regras da reforma de 2019 (EC 103/2019): pontos, idade mínima progressiva, pedágio de 50%, pedágio de 100% e a regra permanente. Para cada regra aplicável, ele mostra a data estimada, o que ainda falta e o benefício estimado naquela data.',
+  },
+  {
+    pergunta: 'De onde sai o valor estimado do benefício?',
+    resposta:
+      'Da média que você informa (a média de 100% dos salários de contribuição desde julho de 1994, em valores de hoje), limitada ao teto do INSS de 2026 (R$ 8.475,55). Sobre ela incide o coeficiente de 60% mais 2% por ano de contribuição que passar de 15 anos (mulher) ou 20 anos (homem) — 100% no pedágio de 100%. No pedágio de 50%, em vez do coeficiente, vale o fator previdenciário. Nenhum benefício fica abaixo do salário mínimo (R$ 1.621,00 em 2026) nem acima do teto.',
+  },
+  {
+    pergunta: 'Por que o simulador estima o meu tempo de contribuição em 2019?',
+    resposta:
+      'Porque as regras de transição e os pedágios são medidos pelo tempo que você tinha em 13/11/2019, quando a reforma entrou em vigor. Como a simulação parte do tempo que você tem hoje, ela estima o tempo de 2019 supondo contribuição contínua desde então — é uma premissa declarada, mostrada nos avisos do resultado. Se você teve interrupções depois de 2019, o seu tempo na reforma era maior que o estimado, e as regras de transição podem estar mais próximas do que a simulação mostra. Se você sabe o seu tempo exato naquela data (ele sai do CNIS), informe no campo opcional do passo 2: ele substitui a estimativa e alimenta os dois pedágios.',
+  },
+  {
+    pergunta: 'O que é o fator previdenciário do pedágio de 50%?',
+    resposta:
+      'É um multiplicador que considera idade, tempo de contribuição e expectativa de sobrevida (tábua do IBGE) no momento da aposentadoria: quanto mais jovem e com menos tempo, menor o fator — ele pode reduzir bastante o benefício. Nesta simulação, o fator usa a Tábua Completa de Mortalidade 2025 do IBGE (Portaria IBGE nº 2.062/2026), aplicável aos benefícios requeridos a partir de 27/11/2026, data da publicação da Portaria — a referência é a data do requerimento (Decreto nº 3.048/1999, art. 188-E, § 4º). Para a mulher, somam-se 5 anos ao tempo de contribuição no cálculo do fator (Lei 8.213/1991, art. 29, § 9º).',
+  },
+  {
+    pergunta: 'Quem já tinha direito antes da reforma de 2019 perde esse direito?',
+    resposta:
+      'Não: quem completou os requisitos da lei antiga até 13/11/2019 tem direito adquirido e pode se aposentar pelas regras anteriores a qualquer tempo. Este simulador trabalha com as regras da EC 103/2019; se em 2019 você já somava 30 anos de contribuição (mulher) ou 35 (homem), ou já tinha a idade e o tempo da aposentadoria por idade antiga, vale a pena conferir o direito adquirido com o seu CNIS em mãos.',
+  },
+  {
+    pergunta: 'Quais aposentadorias o simulador não cobre?',
+    resposta:
+      'As regras especiais e os outros regimes: professor, atividade especial (insalubre/perigosa), pessoa com deficiência, trabalhador rural e servidor público de regime próprio (RPPS). Para essas situações, as datas e os valores são outros — o simulador cobre a aposentadoria por tempo/idade do trabalhador urbano do INSS (RGPS).',
+  },
+];
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({
+    '@type': 'Question',
+    name: f.pergunta,
+    acceptedAnswer: { '@type': 'Answer', text: f.resposta },
+  })),
+};
+
+const linkWhats = `https://wa.me/?text=${encodeURIComponent(`${servico.nome} — simule quando você pode se aposentar no portal A Hora da Lei: https://www.ahoradodireito.com.br/servicos/${servico.slug}/`)}`;
+---
+<Base titulo={`${servico.nome} — A Hora da Lei`} descricao={servico.descricao}>
+  <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+  <style is:global>
+    @media print{
+      header,footer,.nao-imprimir{display:none !important}
+      .calc-resultado{display:block !important}
+    }
+  </style>
+  <article class="calc">
+    <div class="calc-hero">
+      <span class="marca-agua" aria-hidden="true">
+        <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+      </span>
+      <div class="calc-hero-topo">
+        <span class="quad" style={`background:linear-gradient(165deg,color-mix(in srgb,${visual.cor} 74%,#fff) 0%,${visual.cor} 52%,color-mix(in srgb,${visual.cor} 64%,#000) 100%)`} aria-hidden="true">
+          <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+        </span>
+        <div>
+          <p class="rotulo">Serviço do portal</p>
+          <h1>{servico.pergunta}</h1>
+        </div>
+      </div>
+      <p class="linha-fina">{servico.descricao}</p>
+      <div class="calc-selos" aria-label="Características do serviço">
+        <span class="calc-selo">Grátis</span>
+        <span class="calc-selo">Sem cadastro</span>
+        <span class="calc-selo">Resultado na hora</span>
+        <span class="calc-selo">Regras da EC 103/2019</span>
+      </div>
+      <p class="calc-precisa"><strong>Tenha em mãos:</strong> sua data de nascimento, o tempo total de contribuição (o CNIS, no Meu INSS, mostra todos os vínculos) e uma estimativa da sua média salarial. O cálculo roda no seu aparelho — nada é enviado nem guardado.</p>
+    </div>
+
+    <form id="form-aposentadoria" class="calc-form nao-imprimir">
+      <section class="calc-passo" aria-labelledby="passo1-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">1</span>
+          <h2 class="calc-passo-titulo" id="passo1-titulo" style="margin:0">Quem é você</h2>
+          <span class="calc-passo-pos">Passo 1 de 3</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="s-sexo">Sexo (as regras são diferentes)</label>
+            <select id="s-sexo">
+              <option value="F" selected>Mulher</option>
+              <option value="M">Homem</option>
+            </select>
+          </div>
+          <div>
+            <label for="s-nascimento">Data de nascimento</label>
+            <input id="s-nascimento" type="date" required />
+          </div>
+        </div>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo2-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">2</span>
+          <h2 class="calc-passo-titulo" id="passo2-titulo" style="margin:0">Sua contribuição até hoje</h2>
+          <span class="calc-passo-pos">Passo 2 de 3</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="s-anos">Tempo de contribuição já cumprido — anos</label>
+            <input id="s-anos" type="number" min="0" max="60" step="1" placeholder="Ex.: 32" required />
+          </div>
+          <div>
+            <label for="s-meses">E os meses restantes (0 a 11)</label>
+            <input id="s-meses" type="number" min="0" max="11" step="1" value="0" />
+            <p class="ajuda">Some todos os períodos do CNIS: empregos, contribuições como autônomo e períodos reconhecidos.</p>
+          </div>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="s-anos-ec">Tempo que você tinha em 13/11/2019 — anos (opcional)</label>
+            <input id="s-anos-ec" type="number" min="0" max="60" step="1" placeholder="Só se você souber" />
+          </div>
+          <div>
+            <label for="s-meses-ec">E os meses (0 a 11, opcional)</label>
+            <input id="s-meses-ec" type="number" min="0" max="11" step="1" placeholder="Só se você souber" />
+            <p class="ajuda">É o tempo que você tinha quando a reforma entrou em vigor — ele decide os pedágios de 50% e de 100%. Se você informar (o CNIS, no Meu INSS, mostra o histórico), ele substitui a estimativa automática; deixando em branco, o simulador estima supondo contribuição contínua desde 2019.</p>
+          </div>
+        </div>
+        <div>
+          <label for="s-media">Média salarial estimada (R$)</label>
+          <input id="s-media" type="text" inputmode="decimal" placeholder="Ex.: 3.000,00" required />
+          <p class="ajuda">É a média de 100% dos salários de contribuição desde julho de 1994, em valores de hoje — o simulador oficial do Meu INSS mostra uma estimativa a partir do seu CNIS. Se você não sabe a sua, informe um valor próximo do seu salário atual para ter uma ordem de grandeza.</p>
+        </div>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo3-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">3</span>
+          <h2 class="calc-passo-titulo" id="passo3-titulo" style="margin:0">Data-base da simulação</h2>
+          <span class="calc-passo-pos">Passo 3 de 3</span>
+        </div>
+        <div>
+          <label for="s-base">Simular a partir de</label>
+          <input id="s-base" type="date" required />
+          <p class="ajuda">A simulação supõe que você continue contribuindo todos os meses, sem interrupção, até se aposentar — e estima o seu tempo em 13/11/2019 (data da reforma) pela mesma premissa, salvo se você informou esse tempo no passo 2. As premissas aparecem declaradas no resultado.</p>
+        </div>
+      </section>
+
+      <p class="aviso-simulacao"><strong>Simulação informativa.</strong> As datas e os valores são estimativas pelas regras da EC 103/2019, com o piso e o teto de 2026 — servem para planejar, não substituem a simulação oficial do Meu INSS com o seu CNIS nem a orientação de um profissional. <strong>A simulação não valida a carência</strong> (as contribuições mensais efetivamente pagas) <strong>nem a validade dos períodos informados</strong> — tempo de contribuição e carência são contagens diferentes, e a conferência é no extrato do CNIS.</p>
+      <button class="calc-botao" type="submit">Simular minha aposentadoria</button>
+      <div class="erro" id="s-erro" role="alert"></div>
+    </form>
+
+    <div class="calc-resultado" id="s-resultado" aria-live="polite">
+      <div class="calc-painel">
+        <div>
+          <span class="rotulo-liquido" id="s-rotulo-resultado">Sua regra mais próxima</span><span class="selo-estimativa">Estimativa</span>
+          <div class="valor-liquido" id="s-beneficio"></div>
+          <div class="bruto-linha" id="s-resumo"></div>
+          <div class="quando" id="s-quando"></div>
+        </div>
+        <div class="calc-linha-tempo" id="s-linha-tempo" hidden>
+          <p class="calc-lt-titulo">Suas regras no tempo</p>
+          <div class="calc-lt-trilho" id="s-lt-trilho"></div>
+          <p class="calc-lt-nota" id="s-lt-nota"></p>
+        </div>
+      </div>
+
+      <div class="sinais" id="s-direito-adquirido" hidden>
+        <p><strong>Direito adquirido:</strong> Você pode ter direito às regras anteriores à reforma, possivelmente mais vantajosas. Confira o seu CNIS no Meu INSS e procure orientação antes de pedir o benefício.</p>
+      </div>
+
+      <h3>Todas as regras, uma a uma</h3>
+      <table class="tabela-empilhavel" id="s-tabela"></table>
+      <div class="sinais" id="s-sinais"></div>
+      <div class="calc-acoes nao-imprimir">
+        <button class="principal" type="button" id="s-imprimir">Imprimir o resultado</button>
+        <a href={linkWhats} target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+        <button type="button" id="btn-copiar-link">Copiar o link desta ferramenta</button>
+        <button type="button" id="s-ajustar">Ajustar os dados</button>
+      </div>
+    </div>
+
+    <h2>O que o serviço entrega</h2>
+    <ul class="lista">{servico.entrega.map((e) => <li>{e}</li>)}</ul>
+
+    <h2>Documentos para simular com precisão</h2>
+    <ul class="lista">
+      <li>Extrato do CNIS (no Meu INSS), com todos os vínculos e contribuições</li>
+      <li>Carteira de trabalho e carnês de contribuição, para conferir períodos que faltarem no CNIS</li>
+      <li>A simulação oficial do Meu INSS, para confrontar a média salarial estimada</li>
+    </ul>
+
+    <h2>Perguntas frequentes</h2>
+    {faq.map((f) => (
+      <>
+        <h3 style="color:var(--marinho);font-size:1.1rem;margin:1.1rem 0 .4rem">{f.pergunta}</h3>
+        <p>{f.resposta}</p>
+      </>
+    ))}
+
+    {relacionados.length > 0 && (
+      <>
+        <h2>Conteúdos relacionados</h2>
+        <div class="grade-relacionados">
+          {relacionados.map((item) => <CardConteudo item={item} />)}
+        </div>
+      </>
+    )}
+
+    <NewsletterBox />
+  </article>
+
+  <script>
+    import { simularAposentadoria, type RegraAposentadoria } from '../../lib/calculadoras/aposentadoria';
+
+    const fmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
+    const reduzMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const p2 = (n: number) => String(n).padStart(2, '0');
+    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+    function lerDinheiro(id: string): number {
+      const bruto = $(id).value.trim().replace(/\./g, '').replace(',', '.');
+      const v = Number(bruto);
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    }
+
+    // Data-base padrão: hoje.
+    const agora0 = new Date();
+    $('s-base').value = `${agora0.getFullYear()}-${p2(agora0.getMonth() + 1)}-${p2(agora0.getDate())}`;
+
+    function animarValor(el: HTMLElement, valor: number) {
+      if (reduzMovimento || !Number.isFinite(valor)) {
+        el.textContent = fmt.format(valor);
+        return;
+      }
+      const dur = 900;
+      const ini = performance.now();
+      const passo = (agora: number) => {
+        const t = Math.min(1, (agora - ini) / dur);
+        const ease = 1 - Math.pow(1 - t, 3);
+        el.textContent = fmt.format(Math.round(valor * ease * 100) / 100);
+        if (t < 1) requestAnimationFrame(passo);
+        else el.textContent = fmt.format(valor);
+      };
+      requestAnimationFrame(passo);
+    }
+
+    function fmtMeses(m: number): string {
+      const a = Math.floor(m / 12);
+      const r = m % 12;
+      if (a === 0) return `${r} ${r === 1 ? 'mês' : 'meses'}`;
+      if (r === 0) return `${a} ${a === 1 ? 'ano' : 'anos'}`;
+      return `${a} ${a === 1 ? 'ano' : 'anos'} e ${r} ${r === 1 ? 'mês' : 'meses'}`;
+    }
+
+    function linhaRegra(regra: RegraAposentadoria): string {
+      if (!regra.aplicavel) {
+        return `<tr><td>${esc(regra.nome)}<span class="detalhe">${esc(regra.motivoNaoAplicavel ?? '')}</span><span class="base-legal">Base legal: ${esc(regra.baseLegal)}</span></td><td class="valor">Não se aplica</td></tr>`;
+      }
+      const situacao = regra.jaPode
+        ? `<strong>Você já pode se aposentar por esta regra</strong> (desde a data-base).`
+        : `Faltam ${fmtMeses(regra.mesesRestantes)} de contribuição contínua.`;
+      const fator =
+        regra.fatorPrevidenciario !== null
+          ? `Fator previdenciário estimado: ${regra.fatorPrevidenciario.toFixed(4).replace('.', ',')} — o benefício é a média × fator.`
+          : `Coeficiente: ${regra.coeficiente?.toFixed(0)}% da média.`;
+      const falta =
+        regra.faltaIdadeMeses !== null && regra.faltaIdadeMeses > 0
+          ? ` Na data-base, faltam ${fmtMeses(regra.faltaIdadeMeses)} de idade para o requisito desta regra.`
+          : '';
+      return (
+        `<tr><td>${esc(regra.nome)}<span class="detalhe">${situacao} ${fator}${falta}</span>` +
+        `<span class="detalhe">${esc(regra.detalhe)}</span>` +
+        `<span class="base-legal">Base legal: ${esc(regra.baseLegal)}</span></td>` +
+        `<td class="valor">${regra.dataFormatada}<br />${fmt.format(regra.beneficioEstimado)}/mês</td></tr>`
+      );
+    }
+
+    document.getElementById('form-aposentadoria')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const erro = $('s-erro') as unknown as HTMLDivElement;
+      erro.style.display = 'none';
+      const sexo = ($( 's-sexo') as unknown as HTMLSelectElement).value as 'F' | 'M';
+      const nascimento = $('s-nascimento').value;
+      const base = $('s-base').value;
+      const anos = Number($('s-anos').value);
+      const meses = Number($('s-meses').value) || 0;
+      const anosEcTxt = $('s-anos-ec').value.trim();
+      const mesesEcTxt = $('s-meses-ec').value.trim();
+      const media = lerDinheiro('s-media');
+      if (!nascimento || !base || nascimento >= base) {
+        erro.textContent = 'Confira a data de nascimento e a data-base da simulação.';
+        erro.style.display = 'block';
+        return;
+      }
+      if (!Number.isFinite(anos) || anos < 0 || anos > 60 || meses < 0 || meses > 11) {
+        erro.textContent = 'Informe o tempo de contribuição em anos (0 a 60) e meses (0 a 11).';
+        erro.style.display = 'block';
+        return;
+      }
+      const anosEc = anosEcTxt === '' ? 0 : Number(anosEcTxt);
+      const mesesEc = mesesEcTxt === '' ? 0 : Number(mesesEcTxt);
+      if (
+        (anosEcTxt !== '' && (!Number.isFinite(anosEc) || anosEc < 0 || anosEc > 60)) ||
+        (mesesEcTxt !== '' && (!Number.isFinite(mesesEc) || mesesEc < 0 || mesesEc > 11))
+      ) {
+        erro.textContent = 'O tempo em 13/11/2019 (opcional) deve ser informado em anos (0 a 60) e meses (0 a 11) — ou deixado em branco.';
+        erro.style.display = 'block';
+        return;
+      }
+      if (media <= 0) {
+        erro.textContent = 'Informe a média salarial estimada para calcular o benefício.';
+        erro.style.display = 'block';
+        return;
+      }
+      const r = simularAposentadoria({
+        sexo,
+        dataNascimento: nascimento,
+        tempoAnos: anos,
+        tempoMeses: meses,
+        ...(anosEcTxt !== '' || mesesEcTxt !== ''
+          ? { tempoEcAnos: anosEc, tempoEcMeses: mesesEc }
+          : {}),
+        dataBase: base,
+        mediaSalarial: media,
+      });
+      const prox = r.regraMaisProxima;
+      if (!prox) {
+        erro.textContent = 'Não foi possível simular com esses dados. Confira as informações e tente de novo.';
+        erro.style.display = 'block';
+        return;
+      }
+      $('s-rotulo-resultado').textContent = prox.jaPode
+        ? `Você já pode se aposentar — ${prox.nome}`
+        : `Sua regra mais próxima — ${prox.nome}`;
+      animarValor($('s-beneficio'), prox.beneficioEstimado);
+      $('s-resumo').innerHTML =
+        (prox.jaPode
+          ? `Benefício mensal estimado <strong>já na data-base</strong>. `
+          : `Aposentadoria estimada em <strong>${prox.dataFormatada}</strong> (faltam ${fmtMeses(prox.mesesRestantes)}). `) +
+        `Média considerada: <strong>${fmt.format(r.mediaConsiderada)}</strong>` +
+        (prox.fatorPrevidenciario !== null
+          ? ` · Fator previdenciário: <strong>${prox.fatorPrevidenciario.toFixed(4).replace('.', ',')}</strong>.`
+          : ` · Coeficiente: <strong>${prox.coeficiente?.toFixed(0)}%</strong> da média.`);
+      const agora = new Date();
+      $('s-quando').textContent = `Simulado em ${p2(agora.getDate())}/${p2(agora.getMonth() + 1)}/${agora.getFullYear()} às ${p2(agora.getHours())}h${p2(agora.getMinutes())}, com o piso e o teto de 2026.`;
+
+      // Linha do tempo: as regras aplicáveis, da mais próxima à mais distante.
+      const aplicaveis = r.regras.filter((x) => x.aplicavel);
+      const bloco = $('s-linha-tempo') as unknown as HTMLDivElement;
+      const trilho = $('s-lt-trilho') as unknown as HTMLDivElement;
+      if (aplicaveis.length > 0) {
+        trilho.innerHTML = aplicaveis
+          .map(
+            (x, i) =>
+              `<div class="calc-lt-item${i === 0 ? ' destaque' : ''}"><span class="calc-lt-ponto"></span><span class="calc-lt-data">${x.dataFormatada}</span><span class="calc-lt-rotulo">${esc(x.nome)} — ${fmt.format(x.beneficioEstimado)}/mês</span></div>`,
+          )
+          .join('');
+        ($('s-lt-nota') as unknown as HTMLParagraphElement).textContent =
+          'As datas supõem contribuição contínua, sem interrupção, a partir da data-base.';
+        bloco.hidden = false;
+      } else {
+        bloco.hidden = true;
+      }
+
+      $('s-tabela').innerHTML = r.regras.map(linhaRegra).join('');
+      ($('s-direito-adquirido') as unknown as HTMLDivElement).hidden = !r.direitoAdquirido;
+      $('s-sinais').innerHTML = r.sinais.map((s) => `<p>${esc(s)}</p>`).join('');
+      const res = $('s-resultado') as unknown as HTMLDivElement;
+      res.style.display = 'block';
+      res.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+
+    document.getElementById('s-imprimir')?.addEventListener('click', () => window.print());
+    document.getElementById('s-ajustar')?.addEventListener('click', () => {
+      document.getElementById('form-aposentadoria')?.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+    document.getElementById('btn-copiar-link')?.addEventListener('click', async (ev) => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        (ev.currentTarget as HTMLButtonElement).textContent = 'Link copiado!';
+      } catch {
+        (ev.currentTarget as HTMLButtonElement).textContent = window.location.href;
+      }
+    });
+  </script>
+</Base>

@@ -1,0 +1,249 @@
+/* =====================================================================
+   CALCULADORA PREMIUM — molde visual das páginas de serviço-ferramenta
+   do portal A Hora da Lei (nasceu na Calculadora de Rescisão, 13/12/2026;
+   as próximas calculadoras herdam este arquivo, sem duplicar CSS).
+
+   Conceito: "painel de bordo premium" — tecnologia financeira com a
+   identidade da casa (marinho profundo + dourado, a mesma do estúdio
+   virtual do programa). Regras da casa respeitadas:
+   - degradê NÃO é usado em fundo nem botão (B.1.1) — o cenário escuro é
+     marinho chapado + trama fina em SVG + marca d'água discreta do ícone;
+   - botão principal é dourado cheio, um por tela (B.1.5);
+   - número de impacto em peso fino e sobe contando (B.1.2);
+   - uma transição só; gráfico anima uma vez; movimento reduzido
+     respeitado (B.1.8);
+   - gráfico NUNCA é a única via da informação: a tabela textual completa
+     acompanha sempre (B.1.11);
+   - zero dependência externa: só CSS/SVG/vanilla.
+   Prefixo de classes: .calc- (não colide com o restante do portal).
+   ===================================================================== */
+
+.calc{max-width:880px;margin:0 auto}
+.calc .rotulo{font-family:Arial,Helvetica,sans-serif;font-size:.78rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--marinho)}
+.calc h1{font-size:2.05rem;line-height:1.25;color:var(--marinho);margin:.4rem 0 .7rem}
+.calc h2{color:var(--marinho);font-size:1.35rem;margin:1.7rem 0 .7rem}
+.calc p,.calc li{font-size:1.03rem;line-height:1.65}
+.calc ul.lista{margin:0 0 0 1.4rem}
+.calc ul.lista li{margin-bottom:.45rem}
+
+/* ---------- Herói da ferramenta: cenário escuro premium ---------- */
+.calc-hero{
+  position:relative;overflow:hidden;border-radius:18px;
+  background:#0a1f3d;color:#fff;
+  padding:1.6rem 1.5rem 1.5rem;margin:.6rem 0 1.1rem;
+  box-shadow:0 16px 38px rgba(10,31,61,.28);
+}
+/* trama fina de "painel" (SVG embutido, sem imagem externa) */
+.calc-hero::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='54' height='54'%3E%3Cpath d='M54 .5H.5V54' fill='none' stroke='%23ffffff' stroke-opacity='0.055'/%3E%3C/svg%3E");
+  background-size:54px 54px;
+}
+/* filete dourado — o enfeite máximo da casa */
+.calc-hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--dourado)}
+.calc-hero .marca-agua{position:absolute;right:-26px;top:-26px;width:230px;height:230px;color:var(--dourado-claro);opacity:.07;pointer-events:none}
+.calc-hero .marca-agua svg{width:100%;height:100%;fill:currentColor;stroke:none}
+.calc-hero-topo{position:relative;display:flex;gap:1.05rem;align-items:flex-start}
+.calc-hero .quad{
+  width:72px;height:72px;border-radius:18px;flex:0 0 auto;
+  display:flex;align-items:center;justify-content:center;color:#fff;
+  box-shadow:inset 0 0 0 2px rgba(232,199,102,.85),0 8px 20px rgba(0,0,0,.35);
+}
+.calc-hero .quad svg{width:44px;height:44px;fill:currentColor;stroke:none}
+.calc-hero .rotulo{color:var(--dourado-claro);margin:0}
+.calc-hero h1{color:#fff;margin:.25rem 0 .45rem;font-size:1.85rem}
+.calc-hero .linha-fina{position:relative;font-size:1.05rem;line-height:1.6;color:#c9d5e6;margin:.2rem 0 0;max-width:62ch}
+.calc-selos{position:relative;display:flex;flex-wrap:wrap;gap:.45rem;margin-top:1rem}
+.calc-selo{
+  font-family:Arial,Helvetica,sans-serif;font-size:.74rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
+  color:#eaf0f8;border:1px solid rgba(232,199,102,.55);border-radius:999px;padding:.28rem .7rem;
+  display:inline-flex;align-items:center;gap:.4rem;
+}
+.calc-selo::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--dourado)}
+.calc-precisa{
+  position:relative;margin-top:1rem;padding-top:.9rem;border-top:1px solid rgba(255,255,255,.14);
+  font-family:Arial,Helvetica,sans-serif;font-size:.88rem;line-height:1.55;color:#c9d5e6;
+}
+.calc-precisa strong{color:#fff}
+@media (max-width:560px){
+  .calc-hero{padding:1.25rem 1.05rem 1.2rem}
+  .calc-hero h1{font-size:1.5rem}
+  .calc-hero .quad{width:58px;height:58px;border-radius:14px}
+  .calc-hero .quad svg{width:35px;height:35px}
+  .calc-hero .marca-agua{width:170px;height:170px}
+}
+
+/* ---------- Cartões de passo do formulário ---------- */
+.calc-form{display:flex;flex-direction:column;gap:1rem;margin:0 0 1.2rem}
+.calc-passo{
+  background:#fff;border:1px solid #ddd5ba;border-radius:14px;
+  padding:1.05rem 1.1rem 1.15rem;box-shadow:0 6px 18px rgba(10,31,61,.06);
+}
+.calc-passo-cabeca{display:flex;align-items:center;gap:.7rem;margin-bottom:.35rem}
+.calc-passo-num{
+  width:30px;height:30px;border-radius:50%;flex:0 0 auto;
+  background:var(--dourado);color:var(--marinho);
+  font-family:Arial,Helvetica,sans-serif;font-weight:800;font-size:.95rem;
+  display:flex;align-items:center;justify-content:center;
+}
+.calc-passo-titulo{font-family:Georgia,'Times New Roman',serif;font-size:1.13rem;font-weight:700;color:var(--marinho);margin:0}
+.calc-passo-pos{margin-left:auto;font-family:Arial,Helvetica,sans-serif;font-size:.74rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--texto-suave);white-space:nowrap}
+.calc label{display:block;font-family:Arial,Helvetica,sans-serif;font-size:.88rem;font-weight:700;color:var(--marinho);margin:.85rem 0 .3rem}
+.calc .calc-passo label:first-of-type{margin-top:.35rem}
+.calc input,.calc select{
+  width:100%;padding:.68rem .75rem;border:1px solid #c9c09c;border-radius:10px;background:#fff;
+  color:var(--texto,#222);font-size:1rem;box-sizing:border-box;
+  transition:border-color .18s ease,box-shadow .18s ease;
+}
+.calc input:focus,.calc select:focus{
+  outline:none;border-color:var(--marinho);
+  box-shadow:0 0 0 3px rgba(201,162,39,.45);
+}
+.calc input:focus-visible,.calc select:focus-visible,.calc button:focus-visible,.calc a:focus-visible{
+  outline:3px solid var(--dourado);outline-offset:2px;
+}
+.calc .ajuda{font-family:Arial,Helvetica,sans-serif;font-size:.8rem;color:var(--texto-suave);margin-top:.25rem;line-height:1.5}
+.calc .duas{display:grid;grid-template-columns:1fr 1fr;gap:0 1rem}
+@media (max-width:560px){.calc .duas{grid-template-columns:1fr}}
+.calc .periodo-ferias{border:1px solid #e7e1cb;border-radius:10px;background:#fbf9f2;padding:.15rem .85rem .75rem;margin-top:.7rem}
+.calc .aviso-simulacao{font-family:Arial,Helvetica,sans-serif;font-size:.85rem;line-height:1.55;border:1px dashed #cbbd8a;border-radius:10px;background:#fdfaf0;padding:.75rem .95rem}
+.calc .erro{display:none;border:1px solid #b3001b;border-radius:10px;background:#fdf0f1;padding:.8rem 1rem;font-family:Arial,Helvetica,sans-serif;font-size:.92rem;color:#7a0013}
+.calc-botao{
+  width:100%;padding:.85rem;border:0;border-radius:10px;cursor:pointer;
+  background:var(--dourado);color:var(--marinho);
+  font-family:Arial,Helvetica,sans-serif;font-weight:800;font-size:1.05rem;letter-spacing:.01em;
+  box-shadow:0 8px 20px rgba(201,162,39,.35);
+  transition:transform .18s ease,box-shadow .18s ease;
+}
+.calc-botao:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(201,162,39,.45)}
+.calc-botao:active{transform:translateY(0)}
+
+/* ---------- Resultado: painel de bordo ---------- */
+.calc-resultado{display:none;margin-top:.2rem}
+.calc-painel{
+  position:relative;overflow:hidden;border-radius:18px;background:#0a1f3d;color:#fff;
+  padding:1.4rem 1.4rem 1.3rem;box-shadow:0 16px 38px rgba(10,31,61,.30);
+}
+.calc-painel::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='54' height='54'%3E%3Cpath d='M54 .5H.5V54' fill='none' stroke='%23ffffff' stroke-opacity='0.05'/%3E%3C/svg%3E");
+  background-size:54px 54px;
+}
+.calc-painel::after{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--dourado)}
+.calc-painel-grade{position:relative;display:grid;grid-template-columns:1.25fr .95fr;gap:1.4rem;align-items:center}
+.calc-painel-grade>*{min-width:0}
+@media (max-width:640px){
+  .calc-painel-grade{grid-template-columns:1fr}
+}
+.calc .rotulo-liquido{font-family:Arial,Helvetica,sans-serif;font-size:.82rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dourado-claro)}
+.calc .selo-estimativa{
+  display:inline-block;font-family:Arial,Helvetica,sans-serif;font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+  color:#0a1f3d;background:var(--dourado-claro);border-radius:999px;padding:.2rem .6rem;vertical-align:middle;margin-left:.55rem;
+}
+.calc .valor-liquido{
+  font-family:Arial,Helvetica,sans-serif;font-weight:300;letter-spacing:-.01em;
+  font-size:3.1rem;line-height:1.08;color:#fff;margin:.35rem 0 .3rem;
+  font-variant-numeric:tabular-nums;
+}
+@media (max-width:560px){.calc .valor-liquido{font-size:2.45rem}}
+.calc .bruto-linha{font-family:Arial,Helvetica,sans-serif;font-size:.93rem;line-height:1.6;color:#c9d5e6}
+.calc .bruto-linha strong{color:#fff}
+.calc .quando{font-family:Arial,Helvetica,sans-serif;font-size:.8rem;color:#93a7c4;margin-top:.55rem}
+
+/* gráfico de composição (donut SVG) — anel sobre a legenda, em qualquer
+   largura: a legenda precisa da largura inteira para nome + valor + % */
+.calc-grafico{display:flex;flex-direction:column;gap:.9rem;align-items:center}
+.calc-grafico .calc-legenda{width:100%}
+.calc-grafico svg{flex:0 0 auto;animation:calc-entra .8s ease both}
+.calc-legenda{list-style:none;margin:0;padding:0;font-family:Arial,Helvetica,sans-serif}
+.calc-legenda li{display:flex;align-items:baseline;gap:.5rem;padding:.24rem 0;font-size:.88rem;color:#dbe5f2}
+.calc-legenda .ponto{width:11px;height:11px;border-radius:3px;flex:0 0 auto;position:relative;top:1px}
+.calc-legenda .nome{flex:1;line-height:1.35}
+.calc-legenda .val{font-weight:700;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
+.calc-legenda .pct{color:#93a7c4;font-size:.8rem;white-space:nowrap}
+@keyframes calc-entra{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+
+/* linha do tempo do contrato */
+.calc-linha-tempo{position:relative;margin-top:1.3rem;padding-top:1.05rem;border-top:1px solid rgba(255,255,255,.16)}
+.calc-lt-titulo{font-family:Arial,Helvetica,sans-serif;font-size:.76rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dourado-claro);margin-bottom:.8rem}
+.calc-lt-trilho{display:flex;align-items:flex-start;position:relative}
+.calc-lt-trilho::before{content:"";position:absolute;top:7px;left:8px;right:8px;height:2px;background:rgba(232,199,102,.4)}
+.calc-lt-item{flex:1;text-align:center;position:relative;padding:0 .2rem}
+.calc-lt-item:first-child{text-align:left}
+.calc-lt-item:last-child{text-align:right}
+.calc-lt-ponto{width:15px;height:15px;border-radius:50%;background:#0a1f3d;border:3px solid var(--dourado);display:inline-block;position:relative;z-index:1}
+.calc-lt-item.destaque .calc-lt-ponto{background:var(--dourado)}
+.calc-lt-data{display:block;font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:.95rem;color:#fff;margin-top:.4rem;font-variant-numeric:tabular-nums}
+.calc-lt-rotulo{display:block;font-family:Arial,Helvetica,sans-serif;font-size:.76rem;color:#b9c7da;margin-top:.12rem;line-height:1.4}
+.calc-lt-nota{font-family:Arial,Helvetica,sans-serif;font-size:.82rem;color:#b9c7da;margin-top:.7rem;line-height:1.55}
+
+/* barras proporcionais (composição das verbas e do FGTS) */
+.calc-barras{margin-top:1.15rem}
+.calc-barras-titulo{font-family:Arial,Helvetica,sans-serif;font-size:.8rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--marinho);margin-bottom:.5rem}
+.calc-barra{display:flex;height:26px;border-radius:8px;overflow:hidden;background:#eee8d2;box-shadow:inset 0 0 0 1px #ddd5ba}
+.calc-barra span{display:block;height:100%;transition:width .9s ease}
+.calc-barras .calc-legenda li{color:var(--texto)}
+.calc-barras .calc-legenda .val{color:var(--marinho)}
+.calc-barras .calc-legenda .pct{color:var(--texto-suave)}
+.calc-barras .calc-legenda{margin-top:.55rem}
+@media (max-width:560px){.calc-barra{height:22px}}
+
+/* demonstrativo (tabelas) — a via textual completa do gráfico */
+.calc-resultado h3{font-family:Arial,Helvetica,sans-serif;color:var(--marinho);font-size:1.05rem;margin:1.25rem 0 .45rem}
+.calc-resultado table{width:100%;border-collapse:collapse;font-size:.97rem}
+.calc-resultado td,.calc-resultado th{padding:.5rem .4rem;border-bottom:1px solid #e7e1cb;vertical-align:top;text-align:left}
+.calc-resultado td.valor,.calc-resultado th.valor{text-align:right;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+.calc-resultado .base-legal{display:block;font-size:.8rem;color:var(--texto-suave);font-weight:400;margin-top:.15rem;overflow-wrap:break-word}
+.calc-resultado .detalhe{display:block;font-size:.84rem;color:var(--texto-suave)}
+.calc-resultado tr.total td{border-bottom:0;border-top:2px solid var(--marinho);font-weight:800;color:var(--marinho);font-size:1.03rem}
+.calc .nota-fgts{font-family:Arial,Helvetica,sans-serif;font-size:.88rem;color:var(--texto-suave);margin:.2rem 0 .4rem;line-height:1.55}
+
+/* tabela empilhável: no celular, o demonstrativo vira blocos — o
+   rótulo (1ª célula) fica acima e o valor (célula .valor) abaixo,
+   com quebra de texto plena; nada fora da viewport.
+   (Correção da conferência visual de 13/12/2026 — consulta de prazos.) */
+@media (max-width:640px){
+  .calc-resultado table.tabela-empilhavel,
+  .calc-resultado table.tabela-empilhavel tbody,
+  .calc-resultado table.tabela-empilhavel tr,
+  .calc-resultado table.tabela-empilhavel td{display:block;width:auto}
+  .calc-resultado table.tabela-empilhavel tr{padding:.5rem 0;border-bottom:2px solid var(--marinho)}
+  .calc-resultado table.tabela-empilhavel tr.total{border-bottom:0}
+  .calc-resultado table.tabela-empilhavel td{border-bottom:0;padding:.12rem 0}
+  .calc-resultado table.tabela-empilhavel td.valor{text-align:left;white-space:normal;font-size:1.06rem}
+}
+.calc .sinais{border:1px dashed #cbbd8a;border-radius:10px;background:#fdfaf0;padding:.9rem 1rem;margin-top:1.15rem}
+.calc .sinais p{font-size:.93rem;line-height:1.55;margin:.3rem 0}
+.calc-acoes{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1.1rem}
+.calc-acoes a,.calc-acoes button{
+  font-family:Arial,Helvetica,sans-serif;font-size:.9rem;font-weight:700;cursor:pointer;
+  border:1px solid var(--marinho);background:#fff;color:var(--marinho);
+  border-radius:999px;padding:.55rem 1.05rem;text-decoration:none;
+  transition:background .18s ease,color .18s ease;
+}
+.calc-acoes a:hover,.calc-acoes button:hover{background:var(--marinho);color:#fff}
+.calc-acoes .principal{background:var(--marinho);color:#fff}
+.calc-acoes .principal:hover{background:var(--marinho-2)}
+
+/* blocos de texto sob a ferramenta */
+.compartilhar{display:flex;gap:.6rem;flex-wrap:wrap;margin:1.2rem 0}
+.grade-relacionados{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.1rem}
+
+/* movimento reduzido: sem contagem, sem transição de gráfico */
+@media (prefers-reduced-motion: reduce){
+  .calc-grafico svg{animation:none}
+  .calc-barra span{transition:none}
+  .calc-botao,.calc input,.calc select,.calc-acoes a,.calc-acoes button{transition:none}
+}
+
+/* ---------- Impressão: resultado limpo, sem o cenário escuro ---------- */
+@media print{
+  .calc-hero,.calc-form{display:none !important}
+  .calc-painel{background:#fff !important;color:#000 !important;box-shadow:none;border:1px solid #666}
+  .calc-painel::before,.calc-painel::after{display:none}
+  .calc .valor-liquido,.calc .bruto-linha strong,.calc-legenda .val,.calc-lt-data{color:#000 !important}
+  .calc .bruto-linha,.calc .quando,.calc-legenda li,.calc-lt-rotulo,.calc-lt-nota{color:#222 !important}
+  .calc .rotulo-liquido,.calc-lt-titulo{color:#000 !important}
+  .calc-grafico svg,.calc-linha-tempo .calc-lt-trilho::before{display:none}
+  .calc .selo-estimativa{border:1px solid #000;background:#fff;color:#000}
+}

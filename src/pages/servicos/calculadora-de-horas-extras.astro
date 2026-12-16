@@ -1,0 +1,483 @@
+---
+// Calculadora de Horas Extras — página própria do serviço (Lote 2).
+// Motor em src/lib/calculadoras/horasExtras.ts, construído sobre a
+// especificação do item 20 do backlog (seção 5, casos H1–H3).
+//
+// Estado da validação: motor e tela prontos e conferidos pela bateria
+// ampla + suíte de regressão (~/workspace/portal/regressao-horas-extras/).
+// ⚠️ A página só pode ser PUBLICADA (deploy) depois da validação da
+// dupla jurídica (Work × Claude) dos pontos pendentes registrados no
+// motor: percentuais padrão, critério do DSR, composição da hora extra
+// noturna/hora reduzida e divisor pós-EC 141/2026.
+//
+// Visual: "painel de bordo premium" — src/styles/calculadora-premium.css,
+// o MOLDE das calculadoras (nascido na Calculadora de Rescisão).
+import Base from '../../layouts/Base.astro';
+import NewsletterBox from '../../components/NewsletterBox.astro';
+import CardConteudo from '../../components/CardConteudo.astro';
+import { servicoPorSlug, visualDoServico } from '../../lib/servicos';
+import { todosConteudos, slugificar } from '../../lib/portal';
+import '../../styles/calculadora-premium.css';
+
+const servico = servicoPorSlug('calculadora-de-horas-extras')!;
+const visual = visualDoServico(servico.slug);
+
+const temas = new Set(servico.temas);
+const relacionados = (await todosConteudos())
+  .filter((i) => (i.tags ?? []).some((t) => temas.has(slugificar(t))) || i.editoria === servico.editorias[0])
+  .slice(0, 3);
+
+const faq = [
+  {
+    pergunta: 'Como a calculadora de horas extras faz a conta?',
+    resposta:
+      'Ela divide a sua remuneração (salário bruto mais a média das variáveis habituais) pelo divisor da jornada mensal para achar o valor da hora normal. Depois multiplica as horas de cada faixa pela hora acrescida do percentual da faixa: dia útil, domingo/feriado e noturna. Por fim, estima o reflexo no descanso semanal remunerado (DSR) com os dias úteis e os dias de descanso que você informa. O cálculo roda no seu aparelho: nenhum dado é enviado nem guardado pelo portal.',
+  },
+  {
+    pergunta: 'O adicional de 100% de domingo e feriado é garantido por lei?',
+    resposta:
+      'A Constituição garante adicional de no mínimo 50% para a hora extra (art. 7º, XVI). Os 100% são o padrão desta calculadora para domingo e feriado não compensado — é a prática comum e o que muitas normas coletivas preveem, com base no pagamento em dobro da Lei 605/1949 e da Súmula 146 do TST —, mas não são um mínimo constitucional. Por isso o percentual de cada faixa é editável: se a sua convenção coletiva prevê 60%, 75% ou outro valor, ajuste o campo antes de calcular.',
+  },
+  {
+    pergunta: 'Como entra a hora extra noturna?',
+    resposta:
+      'A ferramenta converte primeiro as horas de relógio para a hora noturna reduzida (52min30s = 1 hora — CLT, art. 73, § 1º) e só depois aplica os dois adicionais de forma multiplicativa: valor da hora × (1 + percentual da hora extra) × (1 + percentual do adicional noturno, cujo padrão é 20%). Se você já tem as horas convertidas, marque a opção correspondente no formulário — aí elas são usadas como informadas. As horas além das 5h da manhã entram na mesma conta e na mesma conversão: às prorrogações do trabalho noturno aplica-se todo o capítulo do trabalho noturno (CLT, art. 73, § 5º, e Súmula 60, II, do TST).',
+  },
+  {
+    pergunta: 'O que é o reflexo no DSR e por que ele é uma estimativa?',
+    resposta:
+      'Quem faz horas extras com habitualidade recebe também o reflexo delas nos dias de descanso (Lei 605/1949, art. 7º, e Súmula 172 do TST). A estimativa divide o total das horas extras pelos dias úteis do mês e multiplica pelos dias de descanso — dias que você mesmo informa, porque a ferramenta não presume o calendário do seu mês nem os feriados da sua cidade.',
+  },
+];
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({
+    '@type': 'Question',
+    name: f.pergunta,
+    acceptedAnswer: { '@type': 'Answer', text: f.resposta },
+  })),
+};
+
+const linkWhats = `https://wa.me/?text=${encodeURIComponent(`${servico.nome} — calcule as suas horas extras no portal A Hora da Lei: https://www.ahoradodireito.com.br/servicos/${servico.slug}/`)}`;
+---
+<Base titulo={`${servico.nome} — A Hora da Lei`} descricao={servico.descricao}>
+  <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+  <style is:global>
+    @media print{
+      header,footer,.nao-imprimir{display:none !important}
+      .calc-resultado{display:block !important}
+    }
+  </style>
+  <article class="calc">
+    <div class="calc-hero">
+      <span class="marca-agua" aria-hidden="true">
+        <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+      </span>
+      <div class="calc-hero-topo">
+        <span class="quad" style={`background:linear-gradient(165deg,color-mix(in srgb,${visual.cor} 74%,#fff) 0%,${visual.cor} 52%,color-mix(in srgb,${visual.cor} 64%,#000) 100%)`} aria-hidden="true">
+          <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+        </span>
+        <div>
+          <p class="rotulo">Serviço do portal</p>
+          <h1>{servico.pergunta}</h1>
+        </div>
+      </div>
+      <p class="linha-fina">{servico.descricao}</p>
+      <div class="calc-selos" aria-label="Características do serviço">
+        <span class="calc-selo">Grátis</span>
+        <span class="calc-selo">Sem cadastro</span>
+        <span class="calc-selo">Resultado na hora</span>
+        <span class="calc-selo">Percentuais editáveis</span>
+      </div>
+      <p class="calc-precisa"><strong>Tenha em mãos:</strong> o salário bruto, a jornada mensal do contrato e a quantidade de horas extras do mês, separadas por faixa. O cálculo roda no seu aparelho — nada é enviado nem guardado.</p>
+    </div>
+
+    <form id="form-horas-extras" class="calc-form nao-imprimir">
+      <section class="calc-passo" aria-labelledby="passo1-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">1</span>
+          <h2 class="calc-passo-titulo" id="passo1-titulo" style="margin:0">Remuneração e jornada</h2>
+          <span class="calc-passo-pos">Passo 1 de 3</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="h-salario">Salário bruto mensal (R$)</label>
+            <input id="h-salario" type="text" inputmode="decimal" placeholder="Ex.: 2.200,00" required />
+          </div>
+          <div>
+            <label for="h-media">Média mensal de comissões/adicionais (R$, se houver)</label>
+            <input id="h-media" type="text" inputmode="decimal" placeholder="Ex.: 250,00" />
+            <p class="ajuda">A média compõe a remuneração-base da hora. Para horas extras habituais, o critério é a média física das horas × o valor-hora atual; para comissões, a média em valor do período.</p>
+          </div>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="h-jornada">Jornada semanal (horas)</label>
+            <select id="h-jornada">
+              <option value="44">44 h por semana</option>
+              <option value="40">40 h por semana</option>
+              <option value="36">36 h por semana</option>
+              <option value="30">30 h por semana</option>
+            </select>
+          </div>
+          <div>
+            <label for="h-data">Data de referência do cálculo</label>
+            <input id="h-data" type="date" />
+          </div>
+        </div>
+        <p class="ajuda">O divisor da hora é calculado automaticamente pela jornada e pela data (jornada semanal × 5, com as viradas da EC 141/2026: para 44 h semanais, divisor 220 até 15/12/2026, 210 de 16/12/2026 a 15/12/2027 e 200 a partir de 16/12/2027). Dezembro de 2026 é um mês misto — a data do cálculo decide.</p>
+        <div>
+          <label for="h-divisor-livre">Divisor da norma coletiva (só se for mais favorável)</label>
+          <input id="h-divisor-livre" type="text" inputmode="decimal" placeholder="Deixe vazio para usar o divisor automático" />
+          <p class="ajuda">Se a convenção ou o acordo coletivo da sua categoria fixa um divisor menor (mais favorável), informe-o aqui: ele prevalece sobre o automático.</p>
+        </div>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo2-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">2</span>
+          <h2 class="calc-passo-titulo" id="passo2-titulo" style="margin:0">Horas extras do mês, por faixa</h2>
+          <span class="calc-passo-pos">Passo 2 de 3</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="h-horas-du">Horas extras em dia útil</label>
+            <input id="h-horas-du" type="text" inputmode="decimal" placeholder="Ex.: 10 ou 10,5" />
+          </div>
+          <div>
+            <label for="h-pct-du">Adicional em dia útil (%) — padrão editável</label>
+            <input id="h-pct-du" type="text" inputmode="decimal" value="50" />
+          </div>
+        </div>
+        <p class="ajuda">50% é o mínimo garantido pela Constituição (art. 7º, XVI). Se a sua convenção coletiva prevê mais (60%, 75%…), troque o percentual.</p>
+        <div class="duas">
+          <div>
+            <label for="h-horas-df">Horas extras em domingo/feriado</label>
+            <input id="h-horas-df" type="text" inputmode="decimal" placeholder="Ex.: 8" />
+          </div>
+          <div>
+            <label for="h-pct-df">Adicional em domingo/feriado (%) — padrão editável</label>
+            <input id="h-pct-df" type="text" inputmode="decimal" value="100" />
+          </div>
+        </div>
+        <p class="ajuda">Os 100% são o padrão para o trabalho em domingo/feriado não compensado (pagamento em dobro) — prática e norma coletiva comum, não mínimo constitucional. Ajuste se a sua convenção disser outro percentual.</p>
+        <div class="duas">
+          <div>
+            <label for="h-horas-not">Horas extras noturnas</label>
+            <input id="h-horas-not" type="text" inputmode="decimal" placeholder="Ex.: 6" />
+          </div>
+          <div>
+            <label for="h-pct-extra-not">Adicional de hora extra noturna (%)</label>
+            <input id="h-pct-extra-not" type="text" inputmode="decimal" value="50" />
+          </div>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="h-pct-not">Adicional noturno (%)</label>
+            <input id="h-pct-not" type="text" inputmode="decimal" value="20" />
+          </div>
+          <div>
+            <label for="h-not-modo">As horas noturnas informadas são…</label>
+            <select id="h-not-modo">
+              <option value="relogio">Horas de relógio (como estão no ponto)</option>
+              <option value="convertidas">Horas já convertidas (hora reduzida)</option>
+            </select>
+          </div>
+        </div>
+        <p class="ajuda">A hora noturna vale 52min30s (CLT, art. 73, § 1º): se você informou horas de relógio, a calculadora converte primeiro (cada hora de relógio vira 8/7 de hora noturna) e só depois aplica os dois adicionais de forma multiplicativa — hora × (1 + % da extra) × (1 + % noturno). Se o seu controle já traz as horas convertidas, escolha a segunda opção.</p>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo3-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">3</span>
+          <h2 class="calc-passo-titulo" id="passo3-titulo" style="margin:0">Reflexo no DSR (estimativa)</h2>
+          <span class="calc-passo-pos">Passo 3 de 3</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="h-dias-uteis">Dias úteis do mês</label>
+            <input id="h-dias-uteis" type="number" min="0" max="31" step="1" value="25" />
+          </div>
+          <div>
+            <label for="h-dias-descanso">Dias de descanso do mês (domingos e feriados)</label>
+            <input id="h-dias-descanso" type="number" min="0" max="31" step="1" value="5" />
+          </div>
+        </div>
+        <p class="ajuda">Dois regimes, pela data de referência: até 15/12/2026 vale o clássico (Súmula 172 do TST: total das extras ÷ dias úteis × dias de descanso, com os dias que você informa — a ferramenta não presume calendário); a partir de 16/12/2026, a nova disciplina estima o reflexo em 1/6 do total das extras, sem duplicar pela segunda folga semanal. O demonstrativo diz qual regime foi aplicado.</p>
+      </section>
+
+      <p class="aviso-simulacao"><strong>Simulação informativa.</strong> O resultado é uma estimativa bruta do mês, sem descontos — serve para você conferir o seu holerite, mas não substitui o documento oficial nem a orientação de um profissional.</p>
+      <button class="calc-botao" type="submit">Calcular as horas extras</button>
+      <div class="erro" id="h-erro" role="alert"></div>
+    </form>
+
+    <div class="calc-resultado" id="h-resultado" aria-live="polite">
+      <div class="calc-painel">
+        <div class="calc-painel-grade">
+          <div>
+            <span class="rotulo-liquido">Total estimado do mês</span><span class="selo-estimativa">Estimativa</span>
+            <div class="valor-liquido" id="h-total"></div>
+            <div class="bruto-linha" id="h-resumo-linha"></div>
+            <div class="quando" id="h-quando"></div>
+          </div>
+          <div class="calc-grafico">
+            <span id="h-donut" role="img"></span>
+            <ul class="calc-legenda" id="h-donut-legenda"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="calc-barras" id="h-barras-bloco" hidden>
+        <p class="calc-barras-titulo">Do que é feito o total do mês</p>
+        <div class="calc-barra" id="h-barras" aria-hidden="true"></div>
+        <ul class="calc-legenda" id="h-barras-legenda"></ul>
+      </div>
+
+      <h3>Demonstrativo do mês</h3>
+      <table id="h-tabela"></table>
+      <div class="sinais" id="h-sinais"></div>
+      <div class="calc-acoes nao-imprimir">
+        <button class="principal" type="button" id="h-imprimir">Imprimir o resultado</button>
+        <a href={linkWhats} target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+        <button type="button" id="btn-copiar-link">Copiar o link desta ferramenta</button>
+        <button type="button" id="h-ajustar">Ajustar os dados</button>
+      </div>
+    </div>
+
+    <h2>O que o serviço entrega</h2>
+    <ul class="lista">{servico.entrega.map((e) => <li>{e}</li>)}</ul>
+
+    <h2>Documentos para conferir o holerite</h2>
+    <ul class="lista">
+      <li>Holerite do mês, com as horas extras pagas em linhas separadas por faixa</li>
+      <li>Espelho de ponto ou controle de jornada, com as horas feitas em cada dia</li>
+      <li>Convenção ou acordo coletivo da categoria, para conferir os percentuais da sua faixa</li>
+      <li>Contrato de trabalho ou ficha de registro, para conferir a jornada e o divisor</li>
+    </ul>
+
+    <h2>Perguntas frequentes</h2>
+    {faq.map((f) => (
+      <>
+        <h3 style="color:var(--marinho);font-size:1.1rem;margin:1.1rem 0 .4rem">{f.pergunta}</h3>
+        <p>{f.resposta}</p>
+      </>
+    ))}
+
+    {relacionados.length > 0 && (
+      <>
+        <h2>Conteúdos relacionados</h2>
+        <div class="grade-relacionados">
+          {relacionados.map((item) => <CardConteudo item={item} />)}
+        </div>
+      </>
+    )}
+
+    <NewsletterBox />
+  </article>
+
+  <script>
+    import { calcularHorasExtras } from '../../lib/calculadoras/horasExtras';
+
+    const fmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
+
+    function lerDinheiro(id: string): number {
+      const bruto = $(id).value.trim().replace(/\./g, '').replace(',', '.');
+      const v = Number(bruto);
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    }
+    function lerNumero(id: string): number {
+      const v = Number($(id).value.trim().replace(',', '.'));
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    }
+    function lerPercentual(id: string, padrao: number): number {
+      const bruto = $(id).value.trim();
+      if (!bruto) return padrao;
+      const v = Number(bruto.replace(',', '.'));
+      return Number.isFinite(v) && v >= 0 ? v : padrao;
+    }
+
+    // Data de referência pré-preenchida com hoje (o usuário ajusta
+    // para o mês que está conferindo — dezembro/2026 é mês misto).
+    const dataEl = $('h-data') as unknown as HTMLInputElement;
+    if (!dataEl.value) dataEl.value = new Date().toISOString().slice(0, 10);
+
+    function linhaHtml(l: { nome: string; valor: number; baseLegal: string; detalhe?: string }): string {
+      const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      return `<tr><td>${esc(l.nome)}<span class="detalhe">${l.detalhe ? esc(l.detalhe) : ''}</span><span class="base-legal">Base legal: ${esc(l.baseLegal)}</span></td><td class="valor">${fmt.format(l.valor)}</td></tr>`;
+    }
+
+    // ================= camada visual do resultado =================
+    // Nada aqui recalcula: só apresenta o que o motor devolveu.
+    const reduzMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const CORES_FAIXAS = ['#0a1f3d', '#35568c', '#6c3fb5', '#c9a227'];
+    // Paleta SÓ do donut do painel escuro: a fatia principal NÃO pode
+    // usar o marinho #0a1f3d (é a cor do fundo do painel — a fatia
+    // some). A principal usa o azul médio, e as demais ganham tons
+    // que contrastam com o fundo. A seção clara (barras) segue com
+    // CORES_FAIXAS, sem mudança. (Correção da conferência visual de
+    // 13/12/2026.)
+    const CORES_DONUT = ['#35568c', '#c9a227', '#9a6ee8', '#7fb069'];
+    const pctFmt = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
+
+    function animarTotal(valor: number) {
+      const el = $('h-total');
+      if (reduzMovimento || !Number.isFinite(valor)) {
+        el.textContent = fmt.format(valor);
+        return;
+      }
+      const dur = 900;
+      const ini = performance.now();
+      const passo = (agora: number) => {
+        const t = Math.min(1, (agora - ini) / dur);
+        const ease = 1 - Math.pow(1 - t, 3);
+        el.textContent = fmt.format(Math.round(valor * ease * 100) / 100);
+        if (t < 1) requestAnimationFrame(passo);
+        else el.textContent = fmt.format(valor);
+      };
+      requestAnimationFrame(passo);
+    }
+
+    function segmentosDe(r: { linhas: { nome: string; valor: number }[] }) {
+      return r.linhas
+        .filter((l) => l.valor > 0)
+        .map((l, i) => ({ nome: l.nome, valor: l.valor, cor: CORES_FAIXAS[i % CORES_FAIXAS.length] }));
+    }
+
+    function montarDonut(r: { totalMes: number; linhas: { nome: string; valor: number }[] }) {
+      const caixa = $('h-donut') as unknown as HTMLSpanElement;
+      const legenda = $('h-donut-legenda') as unknown as HTMLUListElement;
+      caixa.innerHTML = '';
+      legenda.innerHTML = '';
+      if (r.totalMes <= 0) {
+        caixa.removeAttribute('aria-label');
+        return;
+      }
+      const segmentos = segmentosDe(r).map((s, i) => ({ ...s, cor: CORES_DONUT[i % CORES_DONUT.length] }));
+      const R = 71;
+      const C = 2 * Math.PI * R;
+      let acumulado = 0;
+      const circulos = segmentos
+        .map((s) => {
+          const fracao = s.valor / r.totalMes;
+          const comp = Math.max(0, fracao * C - (segmentos.length > 1 ? 2 : 0));
+          const el = `<circle cx="84" cy="84" r="${R}" fill="none" stroke="${s.cor}" stroke-width="26" stroke-dasharray="${comp.toFixed(1)} ${(C - comp).toFixed(1)}" stroke-dashoffset="${(-acumulado * C).toFixed(1)}" transform="rotate(-90 84 84)"/>`;
+          acumulado += fracao;
+          return el;
+        })
+        .join('');
+      caixa.innerHTML =
+        `<svg width="168" height="168" viewBox="0 0 168 168" aria-hidden="true">` +
+        `<circle cx="84" cy="84" r="${R}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="26"/>` +
+        circulos +
+        `<text x="84" y="80" text-anchor="middle" fill="#ffffff" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="700">${fmt.format(r.totalMes)}</text>` +
+        `<text x="84" y="102" text-anchor="middle" fill="#b9c7da" font-family="Arial,Helvetica,sans-serif" font-size="11.5">no mês</text>` +
+        `</svg>`;
+      caixa.setAttribute(
+        'aria-label',
+        `Gráfico da composição do total do mês: ${fmt.format(r.totalMes)} entre horas extras por faixa e o reflexo no DSR. O detalhamento completo está na tabela abaixo.`,
+      );
+      legenda.innerHTML = segmentos
+        .map(
+          (s) =>
+            `<li><span class="ponto" style="background:${s.cor}"></span><span class="nome">${s.nome}</span><span class="val">${fmt.format(s.valor)}</span><span class="pct">${pctFmt.format(s.valor / r.totalMes)}</span></li>`,
+        )
+        .join('');
+    }
+
+    function montarBarras(r: { totalMes: number; linhas: { nome: string; valor: number }[] }) {
+      const bloco = $('h-barras-bloco') as unknown as HTMLDivElement;
+      const barra = $('h-barras') as unknown as HTMLDivElement;
+      const legenda = $('h-barras-legenda') as unknown as HTMLUListElement;
+      const segmentos = segmentosDe(r);
+      if (r.totalMes <= 0 || segmentos.length === 0) {
+        bloco.hidden = true;
+        return;
+      }
+      bloco.hidden = false;
+      barra.innerHTML = segmentos
+        .map((s) => {
+          const pct = Math.max(0.6, (s.valor / r.totalMes) * 100);
+          return `<span style="background:${s.cor};width:${reduzMovimento ? pct : 0}%" data-alvo="${pct}" title="${s.nome}: ${fmt.format(s.valor)}"></span>`;
+        })
+        .join('');
+      legenda.innerHTML = segmentos
+        .map(
+          (s) =>
+            `<li><span class="ponto" style="background:${s.cor}"></span><span class="nome">${s.nome}</span><span class="val">${fmt.format(s.valor)}</span><span class="pct">${pctFmt.format(s.valor / r.totalMes)}</span></li>`,
+        )
+        .join('');
+      if (!reduzMovimento) {
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            barra.querySelectorAll('span').forEach((s) => {
+              (s as HTMLSpanElement).style.width = `${s.getAttribute('data-alvo')}%`;
+            });
+          }),
+        );
+      }
+    }
+
+    document.getElementById('form-horas-extras')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const erro = $('h-erro') as unknown as HTMLDivElement;
+      erro.style.display = 'none';
+      const salario = lerDinheiro('h-salario');
+      if (salario <= 0) {
+        erro.textContent = 'Informe o salário bruto mensal para fazer a conta.';
+        erro.style.display = 'block';
+        return;
+      }
+      const divisorLivre = lerNumero('h-divisor-livre');
+      const r = calcularHorasExtras({
+        salarioBruto: salario,
+        mediaVariaveis: lerDinheiro('h-media'),
+        divisor: divisorLivre > 0 ? divisorLivre : undefined,
+        jornadaSemanal: Number(($('h-jornada') as unknown as HTMLSelectElement).value) || 44,
+        dataReferencia: dataEl.value || undefined,
+        horasDiaUtil: lerNumero('h-horas-du'),
+        percentualDiaUtil: lerPercentual('h-pct-du', 50),
+        horasDomingoFeriado: lerNumero('h-horas-df'),
+        percentualDomingoFeriado: lerPercentual('h-pct-df', 100),
+        horasNoturnas: lerNumero('h-horas-not'),
+        horasNoturnasModo: (($('h-not-modo') as unknown as HTMLSelectElement).value === 'convertidas' ? 'convertidas' : 'relogio') as 'relogio' | 'convertidas',
+        percentualExtraNoturna: lerPercentual('h-pct-extra-not', 50),
+        percentualNoturno: lerPercentual('h-pct-not', 20),
+        diasUteis: Number($('h-dias-uteis').value) || 0,
+        diasDescanso: Number($('h-dias-descanso').value) || 0,
+      });
+      animarTotal(r.totalMes);
+      $('h-resumo-linha').innerHTML =
+        `Hora normal: <strong>${fmt.format(r.valorHoraNormal)}</strong> (remuneração de ${fmt.format(r.remuneracao)} ÷ ${r.divisor}) · ` +
+        `Horas extras: <strong>${fmt.format(r.subtotalExtras)}</strong> · Reflexo no DSR: <strong>${fmt.format(r.reflexoDsr)}</strong>`;
+      const agora = new Date();
+      const p2 = (n: number) => String(n).padStart(2, '0');
+      $('h-quando').textContent = `Calculado em ${p2(agora.getDate())}/${p2(agora.getMonth() + 1)}/${agora.getFullYear()} às ${p2(agora.getHours())}h${p2(agora.getMinutes())}.`;
+      montarDonut(r);
+      montarBarras(r);
+      $('h-tabela').innerHTML =
+        r.linhas.map(linhaHtml).join('') +
+        `<tr class="total"><td>Subtotal das horas extras</td><td class="valor">${fmt.format(r.subtotalExtras)}</td></tr>` +
+        `<tr class="total"><td>Total estimado do mês (extras + DSR)</td><td class="valor">${fmt.format(r.totalMes)}</td></tr>`;
+      $('h-sinais').innerHTML = r.sinais.map((s) => `<p>${s}</p>`).join('');
+      const res = $('h-resultado') as unknown as HTMLDivElement;
+      res.style.display = 'block';
+      res.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+
+    document.getElementById('h-imprimir')?.addEventListener('click', () => window.print());
+    document.getElementById('h-ajustar')?.addEventListener('click', () => {
+      document.getElementById('form-horas-extras')?.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+    document.getElementById('btn-copiar-link')?.addEventListener('click', async (ev) => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        (ev.currentTarget as HTMLButtonElement).textContent = 'Link copiado!';
+      } catch {
+        (ev.currentTarget as HTMLButtonElement).textContent = window.location.href;
+      }
+    });
+  </script>
+</Base>

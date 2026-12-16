@@ -1,0 +1,477 @@
+---
+// Comparador de Demissão — página própria do serviço (Lote 2, item 22).
+// Motor fino em src/lib/calculadoras/comparador.ts, sobre o motor da
+// rescisão (src/lib/calculadoras/rescisao.ts, intocado): o MESMO
+// cenário é calculado três vezes — dispensa sem justa causa
+// (referência), pedido de demissão e acordo de saída (art. 484-A) —
+// e exibido lado a lado, verba a verba, com as diferenças contra a
+// referência. O pedido aparece em duas situações rotuladas: aviso
+// não cumprido (cenário principal) e aviso cumprido (variante).
+//
+// ⚠️ A página só pode ser PUBLICADA (deploy) depois da validação das
+// regras pela dupla jurídica (Work + Claude), como as demais
+// ferramentas do Lote 2. ⚠️ A suíte de regressão do comparador
+// (~/workspace/portal/regressao-comparador/) precisa ser RE-RODADA
+// após o pacote de ajustes do motor da rescisão.
+//
+// Visual: mesmo molde "painel de bordo premium" da calculadora de
+// rescisão (src/styles/calculadora-premium.css, importado sem edição);
+// os estilos próprios da tabela comparativa vivem nesta página.
+import Base from '../../layouts/Base.astro';
+import NewsletterBox from '../../components/NewsletterBox.astro';
+import CardConteudo from '../../components/CardConteudo.astro';
+import { servicoPorSlug, visualDoServico } from '../../lib/servicos';
+import { todosConteudos, slugificar } from '../../lib/portal';
+import '../../styles/calculadora-premium.css';
+
+const servico = servicoPorSlug('comparador-demissao')!;
+const visual = visualDoServico(servico.slug);
+
+const temas = new Set(servico.temas);
+const relacionados = (await todosConteudos())
+  .filter((i) => (i.tags ?? []).some((t) => temas.has(slugificar(t))) || i.editoria === servico.editorias[0])
+  .slice(0, 3);
+
+const faq = [
+  {
+    pergunta: 'Como o comparador de demissão faz a comparação?',
+    resposta:
+      'Você informa uma única vez os dados do contrato — datas, salário, médias, férias, dependentes e saldo do FGTS — e a ferramenta calcula o mesmo cenário três vezes, com as regras de cada saída: dispensa sem justa causa (o cenário de referência), pedido de demissão e acordo de saída (art. 484-A da CLT). O resultado mostra as verbas lado a lado e quanto cada caminho rende a mais ou a menos do que a dispensa sem justa causa. O cálculo roda no seu aparelho: nenhum dado é enviado nem guardado pelo portal.',
+  },
+  {
+    pergunta: 'O que muda no acordo de saída (art. 484-A)?',
+    resposta:
+      'No acordo, o aviso-prévio indenizado é pago pela metade, a multa do FGTS é de 20% (metade dos 40% da dispensa sem justa causa), o saque do FGTS é de até 80% do saldo e não há seguro-desemprego. As demais verbas — saldo de salário, 13º proporcional e férias com o terço — são pagas por inteiro, como nas outras saídas.',
+  },
+  {
+    pergunta: 'Por que o pedido de demissão aparece em duas colunas?',
+    resposta:
+      'Porque a situação do aviso-prévio muda a conta: se você pede demissão e não cumpre o aviso, a empresa pode descontar o valor correspondente (CLT, art. 487, § 2º) — é a coluna principal do pedido. A coluna ao lado, rotulada como variante, mostra o mesmo pedido com o aviso cumprido trabalhando, sem o desconto. Na dispensa sem justa causa e no acordo, a comparação usa o aviso indenizado.',
+  },
+  {
+    pergunta: 'O comparador diz qual saída é a melhor para mim?',
+    resposta:
+      'Não. Ele mostra os números de cada caminho, lado a lado, para a decisão ser sua — a dispensa sem justa causa depende da empresa, e o acordo depende da concordância dos dois lados. Os valores são estimativas com as tabelas de 2026 e não substituem o TRCT, o extrato oficial do FGTS nem a orientação de um profissional.',
+  },
+];
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({
+    '@type': 'Question',
+    name: f.pergunta,
+    acceptedAnswer: { '@type': 'Answer', text: f.resposta },
+  })),
+};
+
+const linkWhats = `https://wa.me/?text=${encodeURIComponent(`${servico.nome} — compare as formas de sair do emprego no portal A Hora da Lei: https://www.ahoradodireito.com.br/servicos/${servico.slug}/`)}`;
+---
+<Base titulo={`${servico.nome} — A Hora da Lei`} descricao={servico.descricao}>
+  <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+  <style is:global>
+    @media print{
+      header,footer,.nao-imprimir{display:none !important}
+      .calc-resultado{display:block !important}
+    }
+    /* cartões das três saídas (mesmo desenho dos cartões da prévia) */
+    .tela{border:1px solid #ddd5ba;border-radius:12px;background:#fff;overflow:hidden}
+    .tela-corpo{padding:1rem 1.1rem}
+    .tela-corpo p{line-height:1.55}
+    /* tabela comparativa: no celular, cada verba vira um bloco com as
+       colunas empilhadas e rotuladas (data-col) */
+    .cmp-liquidos{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.8rem;margin-top:.4rem}
+    .cmp-liquido{border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:.8rem .9rem}
+    .cmp-liquido .rot{font-family:Arial,Helvetica,sans-serif;font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#b9c7da;line-height:1.45}
+    .cmp-liquido .val{font-size:1.45rem;font-weight:800;color:#fff;margin:.25rem 0 .15rem;font-variant-numeric:tabular-nums}
+    .cmp-liquido .dif{font-family:Arial,Helvetica,sans-serif;font-size:.82rem;color:#e8c766;line-height:1.45}
+    .cmp-liquido .dif.mesmo{color:#b9c7da}
+    .cmp-tabela td.dif,.cmp-tabela th.dif{color:var(--texto-suave);font-weight:400;font-size:.88rem}
+    /* selo "± R$ … vs. referência": nunca vaza da célula — a célula
+       pode quebrar e, no celular, o selo desce para a linha de baixo
+       (correção da conferência visual de 13/12/2026) */
+    .cmp-tabela td.valor{white-space:normal}
+    .cmp-tabela td .detalhe{overflow-wrap:break-word}
+    @media (max-width:640px){
+      .cmp-tabela,.cmp-tabela tbody,.cmp-tabela tr,.cmp-tabela td{display:block;width:100%}
+      .cmp-tabela thead{display:none}
+      .cmp-tabela tr{border-bottom:2px solid var(--marinho);padding:.35rem 0}
+      .cmp-tabela tr.total{border-bottom:0}
+      .cmp-tabela td{border-bottom:1px solid #eee8d2 !important;display:flex;justify-content:space-between;gap:1rem;align-items:baseline}
+      .cmp-tabela td::before{content:attr(data-col);font-family:Arial,Helvetica,sans-serif;font-size:.78rem;font-weight:700;color:var(--texto-suave);text-align:left}
+      .cmp-tabela td:first-child{display:block}
+      .cmp-tabela td:first-child::before{content:""}
+      .cmp-tabela td.valor{flex-wrap:wrap}
+      .cmp-tabela td .detalhe{flex-basis:100%;text-align:right}
+    }
+  </style>
+  <article class="calc">
+    <div class="calc-hero">
+      <span class="marca-agua" aria-hidden="true">
+        <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+      </span>
+      <div class="calc-hero-topo">
+        <span class="quad" style={`background:linear-gradient(165deg,color-mix(in srgb,${visual.cor} 74%,#fff) 0%,${visual.cor} 52%,color-mix(in srgb,${visual.cor} 64%,#000) 100%)`} aria-hidden="true">
+          <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+        </span>
+        <div>
+          <p class="rotulo">Serviço do portal</p>
+          <h1>{servico.pergunta}</h1>
+        </div>
+      </div>
+      <p class="linha-fina">{servico.descricao}</p>
+      <div class="calc-selos" aria-label="Características do serviço">
+        <span class="calc-selo">Grátis</span>
+        <span class="calc-selo">Sem cadastro</span>
+        <span class="calc-selo">Resultado na hora</span>
+        <span class="calc-selo">Tabelas de 2026</span>
+      </div>
+      <p class="calc-precisa"><strong>Tenha em mãos:</strong> as datas de admissão e de desligamento, o salário bruto e, se tiver, o extrato do FGTS. Você informa os dados uma única vez — a comparação roda os três cenários sobre o mesmo contrato. O cálculo roda no seu aparelho — nada é enviado nem guardado.</p>
+    </div>
+
+    <form id="form-comparador" class="calc-form nao-imprimir">
+      <section class="calc-passo" aria-labelledby="passo1-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">1</span>
+          <h2 class="calc-passo-titulo" id="passo1-titulo" style="margin:0">Dados do contrato</h2>
+          <span class="calc-passo-pos">Passo 1 de 2</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="c-admissao">Data de admissão</label>
+            <input id="c-admissao" type="date" required />
+          </div>
+          <div>
+            <label for="c-desligamento">Data do desligamento</label>
+            <input id="c-desligamento" type="date" required />
+          </div>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="c-salario">Salário bruto mensal (R$)</label>
+            <input id="c-salario" type="text" inputmode="decimal" placeholder="Ex.: 3.000,00" required />
+          </div>
+          <div>
+            <label for="c-media">Média mensal de comissões/adicionais (R$, se houver)</label>
+            <input id="c-media" type="text" inputmode="decimal" placeholder="Ex.: 250,00" />
+          </div>
+        </div>
+        <p class="ajuda">Os três cenários usam a mesma data de desligamento: na dispensa sem justa causa e no acordo, o aviso é o indenizado (no acordo, pago pela metade); no pedido de demissão, a coluna principal considera o aviso não cumprido, com o desconto — e a variante ao lado mostra o pedido com o aviso cumprido.</p>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo2-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">2</span>
+          <h2 class="calc-passo-titulo" id="passo2-titulo" style="margin:0">Férias e adicionais</h2>
+          <span class="calc-passo-pos">Passo 2 de 2</span>
+        </div>
+        <div id="c-periodos"></div>
+        <p class="ajuda" id="c-periodos-ajuda" hidden>Responda por cada período completo de férias: se você não gozou, elas entram no acerto dos três cenários — em dobro, se o prazo de concessão também já venceu.</p>
+        <div class="duas">
+          <div>
+            <label for="c-dependentes">Dependentes para o imposto de renda</label>
+            <input id="c-dependentes" type="number" min="0" max="20" step="1" value="0" />
+          </div>
+          <div>
+            <label for="c-fgts">Saldo do FGTS no extrato (R$, se souber)</label>
+            <input id="c-fgts" type="text" inputmode="decimal" placeholder="Opcional" />
+          </div>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="c-pensao-tipo">Pensão alimentícia (se houver desconto)</label>
+            <select id="c-pensao-tipo">
+              <option value="">Não tenho desconto de pensão</option>
+              <option value="percentual">Percentual sobre o líquido</option>
+              <option value="valor">Valor fixo em reais</option>
+            </select>
+          </div>
+          <div>
+            <label for="c-pensao-valor">Valor da pensão (% ou R$)</label>
+            <input id="c-pensao-valor" type="text" inputmode="decimal" placeholder="Ex.: 20 ou 500,00" />
+          </div>
+        </div>
+      </section>
+
+      <p class="aviso-simulacao"><strong>Simulação informativa.</strong> O resultado é uma estimativa com as tabelas de 2026 — serve para você comparar os caminhos e conferir o seu acerto, mas não substitui o TRCT, o extrato oficial do FGTS nem a orientação de um profissional. A dispensa sem justa causa é decisão da empresa, e o acordo depende da concordância dos dois lados.</p>
+      <button class="calc-botao" type="submit">Comparar as três saídas</button>
+      <div class="erro" id="c-erro" role="alert"></div>
+    </form>
+
+    <div class="calc-resultado" id="c-resultado" aria-live="polite">
+      <div class="calc-painel">
+        <span class="rotulo-liquido">Total líquido estimado em cada saída</span><span class="selo-estimativa">Estimativa</span>
+        <div class="cmp-liquidos" id="c-liquidos"></div>
+        <div class="quando" id="c-quando"></div>
+      </div>
+
+      <h3>Verbas do acerto, lado a lado (valores brutos do TRCT)</h3>
+      <table class="cmp-tabela" id="c-tabela-acerto"></table>
+      <h3>Descontos, lado a lado</h3>
+      <table class="cmp-tabela" id="c-tabela-descontos"></table>
+      <h3>FGTS e os sinais de cada saída — bloco separado</h3>
+      <p class="nota-fgts">O saldo e a multa do FGTS são pagos pela Caixa e <strong>não</strong> entram no líquido do acerto acima. O que muda entre as saídas é quanto desse bloco é liberado para saque agora — e se há seguro-desemprego.</p>
+      <table class="cmp-tabela" id="c-tabela-fgts"></table>
+      <div class="sinais" id="c-sinais"></div>
+      <div class="calc-acoes nao-imprimir">
+        <button class="principal" type="button" id="c-imprimir">Imprimir o resultado</button>
+        <a href={linkWhats} target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+        <button type="button" id="btn-copiar-link">Copiar o link desta ferramenta</button>
+        <button type="button" id="c-ajustar">Ajustar os dados</button>
+      </div>
+    </div>
+
+    <h2>As três saídas, lado a lado</h2>
+    <div class="grade-relacionados">
+      <div class="tela" style="margin:0"><div class="tela-corpo"><strong>Dispensa sem justa causa</strong><p style="margin-top:.4rem">O cenário de referência: aviso indenizado integral, multa de 40% do FGTS, saque de todo o saldo e seguro-desemprego, se cumpridos os requisitos. É contra ele que os outros dois são comparados, verba a verba.</p></div></div>
+      <div class="tela" style="margin:0"><div class="tela-corpo"><strong>Pedido de demissão</strong><p style="margin-top:.4rem">A saída por iniciativa do empregado: sem multa do FGTS, sem saque do saldo nesta saída e sem seguro-desemprego. Se o aviso não é cumprido, a empresa pode descontar o valor dele.</p></div></div>
+      <div class="tela" style="margin:0"><div class="tela-corpo"><strong>Acordo de saída (art. 484-A)</strong><p style="margin-top:.4rem">A saída combinada entre empregado e empresa: aviso indenizado pela metade, multa de 20% do FGTS, saque de até 80% do saldo e sem seguro-desemprego.</p></div></div>
+    </div>
+
+    <h2>O que o serviço entrega</h2>
+    <ul class="lista">{servico.entrega.map((e) => <li>{e}</li>)}</ul>
+
+    <h2>Documentos para conferir o acerto</h2>
+    <ul class="lista">
+      <li>Termo de rescisão do contrato de trabalho (TRCT), com cada verba em uma linha</li>
+      <li>Extrato do FGTS da Caixa, para conferir os depósitos e a multa</li>
+      <li>Guias do seguro-desemprego, quando o tipo de saída dá direito ao benefício</li>
+      <li>Últimos holerites, se o salário teve comissões ou adicionais habituais</li>
+    </ul>
+
+    <h2>Perguntas frequentes</h2>
+    {faq.map((f) => (
+      <>
+        <h3 style="color:var(--marinho);font-size:1.1rem;margin:1.1rem 0 .4rem">{f.pergunta}</h3>
+        <p>{f.resposta}</p>
+      </>
+    ))}
+
+    {relacionados.length > 0 && (
+      <>
+        <h2>Conteúdos relacionados</h2>
+        <div class="grade-relacionados">
+          {relacionados.map((item) => <CardConteudo item={item} />)}
+        </div>
+      </>
+    )}
+
+    <NewsletterBox />
+  </article>
+
+  <script>
+    import { compararDemissao } from '../../lib/calculadoras/comparador';
+
+    const fmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
+    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const reduzMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function lerDinheiro(id: string): number {
+      const bruto = $(id).value.trim().replace(/\./g, '').replace(',', '.');
+      const v = Number(bruto);
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    }
+
+    // ----- férias por período aquisitivo completado (mesmo desenho da
+    // calculadora de rescisão: uma pergunta obrigatória por período) -----
+    function parseDataUTC(iso: string): Date {
+      const [a, m, d] = iso.split('-').map(Number);
+      return new Date(Date.UTC(a, m - 1, d));
+    }
+    function formatarBR(dt: Date): string {
+      const p = (n: number) => String(n).padStart(2, '0');
+      return `${p(dt.getUTCDate())}/${p(dt.getUTCMonth() + 1)}/${dt.getUTCFullYear()}`;
+    }
+    function anosCompletosJS(inicio: Date, fim: Date): number {
+      let anos = fim.getUTCFullYear() - inicio.getUTCFullYear();
+      const aniv = new Date(Date.UTC(inicio.getUTCFullYear() + anos, inicio.getUTCMonth(), inicio.getUTCDate()));
+      if (aniv > fim) anos -= 1;
+      return Math.max(0, anos);
+    }
+    function somarAnosJS(dt: Date, anos: number): Date {
+      return new Date(Date.UTC(dt.getUTCFullYear() + anos, dt.getUTCMonth(), dt.getUTCDate()));
+    }
+    const periodosEl = $('c-periodos') as unknown as HTMLDivElement;
+    const periodosAjuda = $('c-periodos-ajuda') as unknown as HTMLParagraphElement;
+    function atualizarPeriodos() {
+      const admIso = $('c-admissao').value;
+      const deslIso = $('c-desligamento').value;
+      periodosEl.innerHTML = '';
+      if (!admIso || !deslIso || deslIso < admIso) {
+        periodosAjuda.hidden = true;
+        return;
+      }
+      const adm = parseDataUTC(admIso);
+      const desl = parseDataUTC(deslIso);
+      const n = anosCompletosJS(adm, desl);
+      for (let i = 0; i < n; i++) {
+        const ini = somarAnosJS(adm, i);
+        const fim = new Date(somarAnosJS(adm, i + 1).getTime() - 86400000);
+        const div = document.createElement('div');
+        div.className = 'periodo-ferias';
+        const lab = document.createElement('label');
+        lab.htmlFor = `c-periodo-${i}`;
+        lab.textContent = `Férias do ${i + 1}º período (${formatarBR(ini)} a ${formatarBR(fim)}) — você gozou essas férias?`;
+        const sel = document.createElement('select');
+        sel.id = `c-periodo-${i}`;
+        sel.innerHTML = '<option value="">Selecione…</option><option value="sim">Sim, gozei</option><option value="nao">Não gozei</option>';
+        div.appendChild(lab);
+        div.appendChild(sel);
+        periodosEl.appendChild(div);
+      }
+      periodosAjuda.hidden = n === 0;
+    }
+    $('c-admissao').addEventListener('change', atualizarPeriodos);
+    $('c-desligamento').addEventListener('change', atualizarPeriodos);
+
+    // ----- montagem das tabelas comparativas -----
+    type Cmp = ReturnType<typeof compararDemissao>;
+    const COLUNAS: { chave: 'referencia' | 'pedido' | 'pedidoCumprido' | 'acordo'; rotulo: string; curto: string }[] = [
+      { chave: 'referencia', rotulo: 'Sem justa causa (referência)', curto: 'Sem justa causa' },
+      { chave: 'pedido', rotulo: 'Pedido (aviso não cumprido)', curto: 'Pedido (não cumprido)' },
+      { chave: 'pedidoCumprido', rotulo: 'Pedido (aviso cumprido) — variante', curto: 'Pedido (cumprido)' },
+      { chave: 'acordo', rotulo: 'Acordo (art. 484-A)', curto: 'Acordo' },
+    ];
+
+    function cabecalho(): string {
+      return `<thead><tr><th>Verba</th>${COLUNAS.map((c) => `<th class="valor">${esc(c.rotulo)}</th>`).join('')}</tr></thead>`;
+    }
+    function celulaDif(valor: number, dif: number, mostrarDif: boolean): string {
+      const difHtml = mostrarDif && Math.abs(dif) >= 0.005
+        ? `<span class="detalhe">${dif > 0 ? '+' : '−'} ${fmt.format(Math.abs(dif))} vs. referência</span>`
+        : '';
+      return `<td class="valor" data-col="">${fmt.format(valor)}${difHtml}</td>`;
+    }
+    function tabelaComparada(linhas: Cmp['linhasAcerto'], totais: Record<string, number>, rotuloTotal: string): string {
+      const corpo = linhas
+        .map((l) => {
+          return `<tr><td>${esc(l.rotulo)}</td>${COLUNAS.map((c) => {
+            const dif = c.chave === 'referencia' ? 0 : l.diferencas[c.chave as 'pedido' | 'pedidoCumprido' | 'acordo'];
+            const td = celulaDif(l.valores[c.chave], dif, c.chave !== 'referencia');
+            return td.replace('data-col=""', `data-col="${esc(c.curto)}"`);
+          }).join('')}</tr>`;
+        })
+        .join('');
+      const total = `<tr class="total"><td>${esc(rotuloTotal)}</td>${COLUNAS.map((c) => `<td class="valor" data-col="${esc(c.curto)}">${fmt.format(totais[c.chave])}</td>`).join('')}</tr>`;
+      return cabecalho() + `<tbody>${corpo}${total}</tbody>`;
+    }
+
+    document.getElementById('form-comparador')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const erro = $('c-erro') as unknown as HTMLDivElement;
+      erro.style.display = 'none';
+      const admissao = $('c-admissao').value;
+      const desligamento = $('c-desligamento').value;
+      const salario = lerDinheiro('c-salario');
+      if (!admissao || !desligamento || desligamento < admissao) {
+        erro.textContent = 'Confira as datas: o desligamento precisa ser depois da admissão.';
+        erro.style.display = 'block';
+        return;
+      }
+      if (salario <= 0) {
+        erro.textContent = 'Informe o salário bruto mensal para fazer a conta.';
+        erro.style.display = 'block';
+        return;
+      }
+      const admD = parseDataUTC(admissao);
+      const deslD = parseDataUTC(desligamento);
+      const nPeriodos = anosCompletosJS(admD, deslD);
+      const feriasPeriodos: { gozadas: boolean }[] = [];
+      for (let i = 0; i < nPeriodos; i++) {
+        const sel = document.getElementById(`c-periodo-${i}`) as HTMLSelectElement | null;
+        if (!sel || !sel.value) {
+          erro.textContent = 'Responda, em cada período de férias, se você gozou ou não gozou — sem isso a conta fica incompleta.';
+          erro.style.display = 'block';
+          return;
+        }
+        feriasPeriodos.push({ gozadas: sel.value === 'sim' });
+      }
+      const pensaoTipo = ($('c-pensao-tipo') as unknown as HTMLSelectElement).value;
+      let pensaoAlimenticia: { tipo: 'percentual' | 'valor'; valor: number } | undefined;
+      if (pensaoTipo) {
+        const brutoValor = $('c-pensao-valor').value.trim();
+        const valorPensao =
+          pensaoTipo === 'percentual'
+            ? Number(brutoValor.replace(/\./g, '').replace(',', '.'))
+            : lerDinheiro('c-pensao-valor');
+        if (!Number.isFinite(valorPensao) || valorPensao <= 0) {
+          erro.textContent = 'Informe o valor da pensão (percentual ou reais), ou escolha "Não tenho desconto de pensão".';
+          erro.style.display = 'block';
+          return;
+        }
+        pensaoAlimenticia = { tipo: pensaoTipo as 'percentual' | 'valor', valor: valorPensao };
+      }
+
+      const comp = compararDemissao({
+        admissao,
+        desligamento,
+        salarioBruto: salario,
+        mediaVariaveis: lerDinheiro('c-media'),
+        feriasPeriodos,
+        saldoFgtsInformado: lerDinheiro('c-fgts'),
+        dependentes: Number($('c-dependentes').value) || 0,
+        pensaoAlimenticia,
+      });
+      const por = (ch: string) => comp.cenarios.find((c) => c.chave === ch)!.resultado;
+
+      // líquidos em destaque, com a diferença contra a referência
+      $('c-liquidos').innerHTML = COLUNAS.map((c) => {
+        const r = por(c.chave);
+        const dif = comp.diferencasTotais.totalLiquido[c.chave as 'pedido' | 'pedidoCumprido' | 'acordo'];
+        const difHtml =
+          c.chave === 'referencia'
+            ? '<div class="dif mesmo">Cenário de referência da comparação</div>'
+            : `<div class="dif">${dif > 0 ? '+' : '−'} ${fmt.format(Math.abs(dif))} em relação à dispensa sem justa causa</div>`;
+        return `<div class="cmp-liquido"><div class="rot">${esc(c.rotulo)}</div><div class="val">${fmt.format(r.totalLiquido)}</div>${difHtml}</div>`;
+      }).join('');
+      const agora = new Date();
+      const p2 = (n: number) => String(n).padStart(2, '0');
+      $('c-quando').textContent = `Calculado em ${p2(agora.getDate())}/${p2(agora.getMonth() + 1)}/${agora.getFullYear()} às ${p2(agora.getHours())}h${p2(agora.getMinutes())}, com as tabelas de 2026.`;
+
+      const totaisAcerto: Record<string, number> = {};
+      const totaisDescontos: Record<string, number> = {};
+      const totaisFgts: Record<string, number> = {};
+      for (const c of COLUNAS) {
+        totaisAcerto[c.chave] = por(c.chave).totalAcerto;
+        totaisDescontos[c.chave] = por(c.chave).totalDescontos;
+        totaisFgts[c.chave] = por(c.chave).totalFgts;
+      }
+      $('c-tabela-acerto').innerHTML = tabelaComparada(comp.linhasAcerto, totaisAcerto, 'Total bruto do acerto');
+      $('c-tabela-descontos').innerHTML = tabelaComparada(comp.linhasDescontos, totaisDescontos, 'Total de descontos');
+      // FGTS: linhas do motor + linhas de sinais (saque máximo e seguro)
+      const saque: Record<string, number> = {};
+      const seguro: Record<string, string> = {};
+      for (const s of comp.sinais) {
+        saque[s.chave] = s.saqueFgtsMaximo;
+        seguro[s.chave] = s.seguroDesemprego ? 'Sim, se cumpridos os requisitos' : 'Não há';
+      }
+      let fgtsHtml = tabelaComparada(comp.linhasFgts, totaisFgts, 'Total no FGTS (saldo + multa) — fora do líquido');
+      fgtsHtml += `<tbody><tr><td>Saque do FGTS liberado nesta saída</td>${COLUNAS.map((c) => `<td class="valor" data-col="${esc(c.curto)}">${fmt.format(saque[c.chave])}</td>`).join('')}</tr>` +
+        `<tr><td>Seguro-desemprego</td>${COLUNAS.map((c) => `<td class="valor" data-col="${esc(c.curto)}">${seguro[c.chave]}</td>`).join('')}</tr></tbody>`;
+      $('c-tabela-fgts').innerHTML = fgtsHtml;
+
+      // sinais: um bloco por cenário, com o texto do motor de cada um
+      $('c-sinais').innerHTML = comp.cenarios
+        .map((c) => `<p><strong>${esc(c.rotulo)}:</strong> ${esc(c.resultado.sinais[0] ?? '')}</p>`)
+        .join('') + `<p>${esc(por('referencia').sinais[por('referencia').sinais.length - 1] ?? '')}</p>`;
+
+      const res = $('c-resultado') as unknown as HTMLDivElement;
+      res.style.display = 'block';
+      res.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+
+    document.getElementById('c-imprimir')?.addEventListener('click', () => window.print());
+    document.getElementById('c-ajustar')?.addEventListener('click', () => {
+      document.getElementById('form-comparador')?.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+    document.getElementById('btn-copiar-link')?.addEventListener('click', async (ev) => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        (ev.currentTarget as HTMLButtonElement).textContent = 'Link copiado!';
+      } catch {
+        (ev.currentTarget as HTMLButtonElement).textContent = window.location.href;
+      }
+    });
+  </script>
+</Base>

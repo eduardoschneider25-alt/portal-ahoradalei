@@ -1,0 +1,46 @@
+---
+// Página pública de metodologia do serviço de jurisprudência (Projeto 29).
+// A transparência faz parte do lançamento (plano, seção 8.7): como
+// coletamos, como verificamos e como corrigir um erro.
+import PaginaInstitucional from '../../components/PaginaInstitucional.astro';
+---
+<PaginaInstitucional
+  titulo="Jurisprudência: metodologia"
+  descricao="Como o portal A Hora da Lei coleta, verifica e corrige os textos de jurisprudência: só fontes oficiais, cópia literal, hash de integridade e reverificação contínua."
+  abertura="Decisão judicial se cita da fonte. Esta página explica, sem juridiquês desnecessário, o método do nosso serviço de jurisprudência — o que ele faz, o que ele nunca faz e como você pode apontar um erro."
+>
+  <h2>De onde vêm os textos</h2>
+  <ul>
+    <li><strong>Somente fontes oficiais primárias:</strong> portais e bases de dados abertos dos próprios tribunais (ex.: Superior Tribunal de Justiça — Portal de Dados Abertos, <a href="https://dadosabertos.web.stj.jus.br/dataset/precedentes-qualificados" target="_blank" rel="noopener">conjunto Precedentes Qualificados</a>, sob a licença Creative Commons Atribuição, como declarada nos metadados do conjunto) e diários oficiais de justiça. A licença de cada fonte é exibida na página de cada item, junto da situação do item e da data da consulta.</li>
+    <li><strong>Nunca</strong> usamos agregadores privados (como Jusbrasil ou similares) como fonte, referência de coleta ou de conferência. O trabalho editorial deles não é reproduzido aqui.</li>
+    <li>Cada item guarda a sua <strong>proveniência</strong>: endereço oficial da fonte, data e hora da coleta e o lote de auditoria em que foi conferido — exibidos na própria página do item.</li>
+    <li><strong>Proteção de dados (LGPD):</strong> dos processos, coletamos apenas o número do processo paradigma, o relator e as datas. <strong>Nenhum nome de parte é coletado nem exibido</strong> — o pipeline de ingestão não possui campo para isso.</li>
+  </ul>
+
+  <h2>Fidelidade: o texto é o da fonte, ou não entra</h2>
+  <ul>
+    <li>Ementas, teses e enunciados são <strong>cópia literal</strong> do documento oficial. Não editamos, não corrigimos ortografia, não resumimos dentro do corpo da decisão. O texto que você lê é exatamente o texto como veio da fonte: a normalização de espaços que usamos serve <strong>apenas</strong> ao cálculo da impressão digital (hash) e à comparação de reverificação — nunca à exibição.</li>
+    <li>Nenhuma inteligência artificial participa da coleta, da recuperação ou da exibição dos textos oficiais. A extração é feita por programas de regras fixas, e textos nossos (classificações temáticas, ajudas) são sempre rotulados como nossos.</li>
+    <li>Na coleta, calculamos a <strong>impressão digital (hash SHA-256)</strong> de cada texto e do arquivo-fonte. Na reverificação, baixamos a fonte de novo e comparamos: <strong>divergiu, o item sai do ar</strong> até ser recoletado e conferido — nenhuma divergência é "corrigida à mão".</li>
+    <li>Antes de entrar, cada registro passa por validações formais (campos mínimos, datas coerentes, órgão julgador, situação). Documento em segredo de justiça ou sem fonte oficial verificável <strong>nunca entra</strong>.</li>
+  </ul>
+
+  <h2>Auditoria e publicação</h2>
+  <ul>
+    <li>O núcleo de súmulas, orientações e temas é conferido <strong>item a item, lado a lado contra a fonte</strong>, pela dupla de revisão jurídica do portal antes da publicação de cada lote.</li>
+    <li>Cada lote publicado tem um <strong>relatório de auditoria</strong> próprio (escopo, método, divergências encontradas e destino de cada uma).</li>
+    <li>A reverificação de fidelidade é contínua: o núcleo é reconferido semanalmente e o acervo geral, por amostragem rotativa mensal.</li>
+  </ul>
+
+  <h2>Encontrou um erro?</h2>
+  <p>
+    Toda página de item tem o botão <strong>Reportar erro</strong>. O relato plausível sinaliza o item
+    de imediato (e o retira do índice se houver risco de citação errada), e a resolução — confirmar,
+    recoletar ou remover — sai em <strong>até 1 dia útil</strong>. Correções e remoções ficam
+    registradas no histórico do item.
+  </p>
+  <p>
+    E o aviso de sempre: <strong>confira na fonte oficial antes de citar</strong>. Nosso protocolo
+    existe para que a cópia daqui seja fiel — a fonte oficial continua sendo a palavra final.
+  </p>
+</PaginaInstitucional>

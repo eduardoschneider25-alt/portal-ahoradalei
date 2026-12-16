@@ -1,0 +1,550 @@
+---
+// Comparador de Propostas de Emprego — página própria do serviço
+// (Lote 2). Motor em src/lib/calculadoras/comparadorPropostas.ts,
+// que compõe os motores homologados de salário líquido, 13º e
+// férias sobre as tabelas de 2026 (src/lib/calculadoras/
+// tabelas2026.ts). Para PJ, NENHUMA alíquota é presumida: só entram
+// os valores que o usuário informa.
+//
+// Estado da validação: ⚠️ a página só pode ser PUBLICADA (deploy)
+// depois da validação expressa da dupla jurídica (Work × Claude) e
+// da verificação ampla (bateria em
+// ~/workspace/portal/regressao-comparador-propostas/, 9/9 verde em
+// 13/12/2026; dossiê de regras em
+// ~/workspace/portal/servicos/regras-comparador-de-propostas.md).
+// Claude (2º parecerista): APROVADO COM CORREÇÕES em 13/12/2026 —
+// correções aplicadas: alerta jurídico da pejotização (Tema
+// 1.389), veredito bloqueado sem os custos do PJ, campo opcional
+// da parcela da empresa no plano de saúde e citação do FGTS
+// corrigida para a Lei 8.036/1990 no dossiê.
+// Work (reauditoria ancorada, 13/12/2026): DESTRAVADO com
+// correções — PLR/bônus passaram ao valor LÍQUIDO anual informado
+// pelo usuário (veto ao cálculo pela tributação comum: a PLR tem
+// regime próprio, Lei 10.101/2000); vale-transporte sem dupla
+// contagem (desconto uma única vez, na folha; benefício pelo
+// custo × 11 meses de uso); parcela da empresa no plano não
+// informada aparece rotulada "valor não informado", fora da conta.
+//
+// Visual: mesmo molde "painel de bordo premium" das demais
+// calculadoras (src/styles/calculadora-premium.css), sem duplicar CSS.
+import Base from '../../layouts/Base.astro';
+import NewsletterBox from '../../components/NewsletterBox.astro';
+import CardConteudo from '../../components/CardConteudo.astro';
+import { servicoPorSlug, visualDoServico } from '../../lib/servicos';
+import { todosConteudos, slugificar } from '../../lib/portal';
+import '../../styles/calculadora-premium.css';
+
+const servico = servicoPorSlug('comparador-de-propostas')!;
+const visual = visualDoServico(servico.slug);
+
+const temas = new Set(servico.temas);
+const relacionados = (await todosConteudos())
+  .filter((i) => (i.tags ?? []).some((t) => temas.has(slugificar(t))) || i.editoria === servico.editorias[0])
+  .slice(0, 3);
+
+const faq = [
+  {
+    pergunta: 'Como o comparador calcula o valor de uma proposta CLT?',
+    resposta:
+      'Ele monta o ano inteiro da proposta: 11 meses de salário líquido (INSS e imposto de renda de 2026), o mês de férias com o terço constitucional líquido, o 13º salário líquido, o vale-transporte dos meses de uso (com o desconto contado uma única vez, no holerite), os benefícios mensais e o PLR/bônus pelo líquido anual que você informa. O FGTS do ano aparece à parte, porque é poupança forçada do trabalhador — não é salário que cai na conta.',
+  },
+  {
+    pergunta: 'Por que não basta comparar o salário mensal?',
+    resposta:
+      'Porque duas propostas com o mesmo salário podem diferir em milhares de reais no ano: férias e 13º dependem da remuneração, benefícios como vale-refeição e plano de saúde pagos pela empresa não aparecem no holerite como salário, e o bônus anual muda o total. A comparação honesta é pelo líquido anual estimado — e pelo equivalente mensal, que é o anual dividido por 12.',
+  },
+  {
+    pergunta: 'Como entra a proposta PJ ou de associado?',
+    resposta:
+      'Pelos valores que você informa: o valor mensal do contrato, um eventual 13º contratado, bônus e benefícios, menos os custos mensais que você declarar (impostos da sua empresa, contabilidade e demais despesas). O comparador não presume nenhuma alíquota: o custo do PJ muda conforme o regime (MEI, Simples, presumido, sociedade de advogados), e presumir um número erraria a comparação. Sem os custos informados, ele avisa que a comparação está incompleta.',
+  },
+  {
+    pergunta: 'O FGTS entra na conta de qual proposta rende mais?',
+    resposta:
+      'Não entra no líquido anual — o FGTS não é renda disponível no mês. Ele aparece em linha separada e no "pacote anual" (líquido + FGTS), para você enxergar o efeito completo da proposta CLT sem misturar as naturezas: salário de um lado, poupança forçada do outro.',
+  },
+  {
+    pergunta: 'Bônus e PLR são a mesma coisa no imposto?',
+    resposta:
+      'Não — e é por isso que o comparador NÃO calcula imposto sobre eles. A PLR tem regime próprio de tributação (Lei 10.101/2000), com tabela exclusiva; o bônus salarial comum tributa como salário, no mês do pagamento. Como cada um tem um líquido diferente, o campo pede o valor líquido anual que você efetivamente recebe de PLR/bônus — é esse valor, informado por você, que entra na comparação.',
+  },
+  {
+    pergunta: 'A proposta PJ pode valer mais e ainda assim ser pior negócio?',
+    resposta:
+      'Pode: o comparador mede dinheiro estimado no ano, não direitos. A CLT embute proteções que não viram número aqui — seguro-desemprego, multa de 40% do FGTS na dispensa, estabilidade em alguns casos, férias garantidas por lei. Use o resultado como a perna financeira da decisão, não como a decisão inteira.',
+  },
+];
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({
+    '@type': 'Question',
+    name: f.pergunta,
+    acceptedAnswer: { '@type': 'Answer', text: f.resposta },
+  })),
+};
+
+const linkWhats = `https://wa.me/?text=${encodeURIComponent(`${servico.nome} — compare duas propostas de trabalho no portal A Hora da Lei: https://www.ahoradodireito.com.br/servicos/${servico.slug}/`)}`;
+---
+<Base titulo={`${servico.nome} — A Hora da Lei`} descricao={servico.descricao}>
+  <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+  <style is:global>
+    @media print{
+      header,footer,.nao-imprimir{display:none !important}
+      .calc-resultado{display:block !important}
+    }
+  </style>
+  <article class="calc">
+    <div class="calc-hero">
+      <span class="marca-agua" aria-hidden="true">
+        <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+      </span>
+      <div class="calc-hero-topo">
+        <span class="quad" style={`background:linear-gradient(165deg,color-mix(in srgb,${visual.cor} 74%,#fff) 0%,${visual.cor} 52%,color-mix(in srgb,${visual.cor} 64%,#000) 100%)`} aria-hidden="true">
+          <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+        </span>
+        <div>
+          <p class="rotulo">Serviço do portal</p>
+          <h1>{servico.pergunta}</h1>
+        </div>
+      </div>
+      <p class="linha-fina">{servico.descricao}</p>
+      <div class="calc-selos" aria-label="Características do serviço">
+        <span class="calc-selo">Grátis</span>
+        <span class="calc-selo">Sem cadastro</span>
+        <span class="calc-selo">Resultado na hora</span>
+        <span class="calc-selo">CLT × CLT ou CLT × PJ</span>
+      </div>
+      <p class="calc-precisa"><strong>Tenha em mãos:</strong> os valores das duas propostas (salário ou valor do contrato, benefícios, bônus). Para PJ, informe também os seus custos mensais estimados — o comparador não presume imposto por você. O cálculo roda no seu aparelho — nada é enviado nem guardado.</p>
+    </div>
+
+    <form id="form-comparador" class="calc-form nao-imprimir">
+      <section class="calc-passo" aria-labelledby="passo1-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">1</span>
+          <h2 class="calc-passo-titulo" id="passo1-titulo" style="margin:0">Proposta A</h2>
+          <span class="calc-passo-pos">Passo 1 de 3</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="a-rotulo">Nome da proposta (para você identificar)</label>
+            <input id="a-rotulo" type="text" value="Proposta A" maxlength="40" />
+          </div>
+          <div>
+            <label for="a-tipo">Tipo de contratação</label>
+            <select id="a-tipo">
+              <option value="clt" selected>CLT (carteira assinada)</option>
+              <option value="pj">PJ / associado (contrato)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grupo-clt" id="a-clt">
+          <div class="duas">
+            <div>
+              <label for="a-salario">Salário bruto mensal (R$)</label>
+              <input id="a-salario" type="text" inputmode="decimal" placeholder="Ex.: 5.000,00" />
+            </div>
+            <div>
+              <label for="a-media">Média mensal de variáveis (R$, se houver)</label>
+              <input id="a-media" type="text" inputmode="decimal" placeholder="Ex.: 300,00" />
+            </div>
+          </div>
+          <div class="duas">
+            <div>
+              <label for="a-dependentes">Dependentes para o imposto de renda</label>
+              <input id="a-dependentes" type="number" min="0" max="20" step="1" value="0" />
+            </div>
+            <div>
+              <label for="a-vt">Custo mensal do vale-transporte (R$, se usar)</label>
+              <input id="a-vt" type="text" inputmode="decimal" placeholder="Ex.: 440,00" />
+              <p class="ajuda">Entra o custo do transporte nos 11 meses de uso (o mês de férias fica fora); o desconto de até 6% do salário aparece uma única vez, no salário líquido.</p>
+            </div>
+          </div>
+          <div class="duas">
+            <div>
+              <label for="a-plano">Desconto mensal do plano de saúde (R$, se houver)</label>
+              <input id="a-plano" type="text" inputmode="decimal" placeholder="Ex.: 150,00" />
+            </div>
+            <div>
+              <label for="a-bonus">PLR/bônus — quanto você recebe líquido por ano (R$, se houver)</label>
+              <input id="a-bonus" type="text" inputmode="decimal" placeholder="Ex.: 5.600,00" />
+              <p class="ajuda">Informe o valor já líquido, o que você efetivamente recebe no ano: a PLR tem tributação própria (Lei 10.101/2000) e o bônus tributa como salário — a ferramenta não calcula esse imposto.</p>
+            </div>
+          </div>
+          <div>
+            <label for="a-plano-empresa">Parcela do plano de saúde paga pela empresa (R$/mês, se você souber)</label>
+            <input id="a-plano-empresa" type="text" inputmode="decimal" placeholder="Ex.: 450,00" />
+            <p class="ajuda">É a parte do plano que a empresa paga por você — diferente do desconto no seu holerite. Entra no ano como benefício.</p>
+          </div>
+          <div>
+            <label for="a-beneficios">Benefícios mensais pagos pela empresa — VR/VA e outros somados (R$)</label>
+            <input id="a-beneficios" type="text" inputmode="decimal" placeholder="Ex.: 800,00" />
+          </div>
+        </div>
+        <div class="grupo-pj" id="a-pj" hidden>
+          <div class="duas">
+            <div>
+              <label for="a-valor">Valor mensal do contrato (R$)</label>
+              <input id="a-valor" type="text" inputmode="decimal" placeholder="Ex.: 7.000,00" />
+            </div>
+            <div>
+              <label for="a-custos">Custos mensais estimados (R$)</label>
+              <input id="a-custos" type="text" inputmode="decimal" placeholder="Ex.: 950,00" />
+              <p class="ajuda">Impostos da sua empresa, contabilidade e demais despesas do contrato — só o que você informar entra na conta.</p>
+            </div>
+          </div>
+          <div class="duas">
+            <div>
+              <label for="a-decimo">13º contratado no ano (R$, se o contrato prever)</label>
+              <input id="a-decimo" type="text" inputmode="decimal" placeholder="Ex.: 7.000,00" />
+            </div>
+            <div>
+              <label for="a-bonus-pj">PLR/bônus do contrato — líquido anual que você recebe (R$, se houver)</label>
+              <input id="a-bonus-pj" type="text" inputmode="decimal" placeholder="Ex.: 5.000,00" />
+            </div>
+          </div>
+          <div>
+            <label for="a-beneficios-pj">Benefícios mensais do contrato — VR/VA e outros somados (R$)</label>
+            <input id="a-beneficios-pj" type="text" inputmode="decimal" placeholder="Ex.: 500,00" />
+          </div>
+          <div>
+            <label for="a-plano-empresa-pj">Plano de saúde pago pelo contratante (R$/mês, se houver)</label>
+            <input id="a-plano-empresa-pj" type="text" inputmode="decimal" placeholder="Ex.: 450,00" />
+            <p class="ajuda">A parcela do plano que o contratante paga por você, quando o contrato prevê — entra no ano como benefício.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo2-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">2</span>
+          <h2 class="calc-passo-titulo" id="passo2-titulo" style="margin:0">Proposta B</h2>
+          <span class="calc-passo-pos">Passo 2 de 3</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="b-rotulo">Nome da proposta (para você identificar)</label>
+            <input id="b-rotulo" type="text" value="Proposta B" maxlength="40" />
+          </div>
+          <div>
+            <label for="b-tipo">Tipo de contratação</label>
+            <select id="b-tipo">
+              <option value="clt" selected>CLT (carteira assinada)</option>
+              <option value="pj">PJ / associado (contrato)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grupo-clt" id="b-clt">
+          <div class="duas">
+            <div>
+              <label for="b-salario">Salário bruto mensal (R$)</label>
+              <input id="b-salario" type="text" inputmode="decimal" placeholder="Ex.: 5.500,00" />
+            </div>
+            <div>
+              <label for="b-media">Média mensal de variáveis (R$, se houver)</label>
+              <input id="b-media" type="text" inputmode="decimal" placeholder="Ex.: 300,00" />
+            </div>
+          </div>
+          <div class="duas">
+            <div>
+              <label for="b-dependentes">Dependentes para o imposto de renda</label>
+              <input id="b-dependentes" type="number" min="0" max="20" step="1" value="0" />
+            </div>
+            <div>
+              <label for="b-vt">Custo mensal do vale-transporte (R$, se usar)</label>
+              <input id="b-vt" type="text" inputmode="decimal" placeholder="Ex.: 440,00" />
+              <p class="ajuda">Entra o custo do transporte nos 11 meses de uso (o mês de férias fica fora); o desconto de até 6% do salário aparece uma única vez, no salário líquido.</p>
+            </div>
+          </div>
+          <div class="duas">
+            <div>
+              <label for="b-plano">Desconto mensal do plano de saúde (R$, se houver)</label>
+              <input id="b-plano" type="text" inputmode="decimal" placeholder="Ex.: 150,00" />
+            </div>
+            <div>
+              <label for="b-bonus">PLR/bônus — quanto você recebe líquido por ano (R$, se houver)</label>
+              <input id="b-bonus" type="text" inputmode="decimal" placeholder="Ex.: 5.600,00" />
+              <p class="ajuda">Informe o valor já líquido, o que você efetivamente recebe no ano: a PLR tem tributação própria (Lei 10.101/2000) e o bônus tributa como salário — a ferramenta não calcula esse imposto.</p>
+            </div>
+          </div>
+          <div>
+            <label for="b-plano-empresa">Parcela do plano de saúde paga pela empresa (R$/mês, se você souber)</label>
+            <input id="b-plano-empresa" type="text" inputmode="decimal" placeholder="Ex.: 450,00" />
+            <p class="ajuda">É a parte do plano que a empresa paga por você — diferente do desconto no seu holerite. Entra no ano como benefício.</p>
+          </div>
+          <div>
+            <label for="b-beneficios">Benefícios mensais pagos pela empresa — VR/VA e outros somados (R$)</label>
+            <input id="b-beneficios" type="text" inputmode="decimal" placeholder="Ex.: 800,00" />
+          </div>
+        </div>
+        <div class="grupo-pj" id="b-pj" hidden>
+          <div class="duas">
+            <div>
+              <label for="b-valor">Valor mensal do contrato (R$)</label>
+              <input id="b-valor" type="text" inputmode="decimal" placeholder="Ex.: 7.000,00" />
+            </div>
+            <div>
+              <label for="b-custos">Custos mensais estimados (R$)</label>
+              <input id="b-custos" type="text" inputmode="decimal" placeholder="Ex.: 950,00" />
+              <p class="ajuda">Impostos da sua empresa, contabilidade e demais despesas do contrato — só o que você informar entra na conta.</p>
+            </div>
+          </div>
+          <div class="duas">
+            <div>
+              <label for="b-decimo">13º contratado no ano (R$, se o contrato prever)</label>
+              <input id="b-decimo" type="text" inputmode="decimal" placeholder="Ex.: 7.000,00" />
+            </div>
+            <div>
+              <label for="b-bonus-pj">PLR/bônus do contrato — líquido anual que você recebe (R$, se houver)</label>
+              <input id="b-bonus-pj" type="text" inputmode="decimal" placeholder="Ex.: 5.000,00" />
+            </div>
+          </div>
+          <div>
+            <label for="b-beneficios-pj">Benefícios mensais do contrato — VR/VA e outros somados (R$)</label>
+            <input id="b-beneficios-pj" type="text" inputmode="decimal" placeholder="Ex.: 500,00" />
+          </div>
+          <div>
+            <label for="b-plano-empresa-pj">Plano de saúde pago pelo contratante (R$/mês, se houver)</label>
+            <input id="b-plano-empresa-pj" type="text" inputmode="decimal" placeholder="Ex.: 450,00" />
+            <p class="ajuda">A parcela do plano que o contratante paga por você, quando o contrato prevê — entra no ano como benefício.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo3-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">3</span>
+          <h2 class="calc-passo-titulo" id="passo3-titulo" style="margin:0">Ano de referência</h2>
+          <span class="calc-passo-pos">Passo 3 de 3</span>
+        </div>
+        <div>
+          <label for="ano">Ano das tabelas (INSS e imposto de renda)</label>
+          <input id="ano" type="number" min="2026" max="2026" step="1" value="2026" />
+          <p class="ajuda">A comparação usa as tabelas oficiais de 2026 para as duas propostas, nas mesmas condições.</p>
+        </div>
+      </section>
+
+      <p class="aviso-simulacao"><strong>Simulação informativa.</strong> Os valores são estimativas com as tabelas de 2026 e as premissas declaradas no demonstrativo — servem para comparar as propostas, não substituem a leitura dos contratos nem a orientação de um profissional.</p>
+      <p class="aviso-simulacao"><strong>Atenção ao formato PJ:</strong> Ser contratado como PJ com chefe, horário e salário fixos pode configurar vínculo de emprego (CLT, art. 3º). O tema está em julgamento no STF (Tema 1.389). Esta ferramenta compara valores, não a legalidade da contratação.</p>
+      <button class="calc-botao" type="submit">Comparar as propostas</button>
+      <div class="erro" id="c-erro" role="alert"></div>
+    </form>
+
+    <div class="calc-resultado" id="c-resultado" aria-live="polite">
+      <div class="calc-painel">
+        <div>
+          <span class="rotulo-liquido" id="c-rotulo-resultado">Resultado da comparação</span><span class="selo-estimativa">Estimativa</span>
+          <div class="valor-liquido" id="c-destaque"></div>
+          <div class="bruto-linha" id="c-resumo"></div>
+          <div class="quando" id="c-quando"></div>
+        </div>
+      </div>
+
+      <h3>Comparativo item a item (valores do ano)</h3>
+      <table class="tabela-empilhavel" id="c-tabela"></table>
+      <div class="sinais" id="c-sinais"></div>
+      <div class="calc-acoes nao-imprimir">
+        <button class="principal" type="button" id="c-imprimir">Imprimir o resultado</button>
+        <a href={linkWhats} target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+        <button type="button" id="btn-copiar-link">Copiar o link desta ferramenta</button>
+        <button type="button" id="c-ajustar">Ajustar os dados</button>
+      </div>
+    </div>
+
+    <h2>O que o serviço entrega</h2>
+    <ul class="lista">{servico.entrega.map((e) => <li>{e}</li>)}</ul>
+
+    <h2>Documentos para comparar com segurança</h2>
+    <ul class="lista">
+      <li>A proposta ou o contrato de cada oferta, com todos os valores por escrito</li>
+      <li>A política de bônus/PLR de cada empresa (metas, periodicidade e histórico de pagamento)</li>
+      <li>Para PJ: a estimativa de custos com o seu contador (impostos do regime, contabilidade, taxas)</li>
+      <li>O detalhamento dos benefícios (valores de VR/VA, coparticipação do plano de saúde, regras do VT)</li>
+    </ul>
+
+    <h2>Perguntas frequentes</h2>
+    {faq.map((f) => (
+      <>
+        <h3 style="color:var(--marinho);font-size:1.1rem;margin:1.1rem 0 .4rem">{f.pergunta}</h3>
+        <p>{f.resposta}</p>
+      </>
+    ))}
+
+    {relacionados.length > 0 && (
+      <>
+        <h2>Conteúdos relacionados</h2>
+        <div class="grade-relacionados">
+          {relacionados.map((item) => <CardConteudo item={item} />)}
+        </div>
+      </>
+    )}
+
+    <NewsletterBox />
+  </article>
+
+  <script>
+    import { compararPropostas, type PropostaEmprego } from '../../lib/calculadoras/comparadorPropostas';
+
+    const fmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
+    const reduzMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const p2 = (n: number) => String(n).padStart(2, '0');
+
+    function lerDinheiro(id: string): number {
+      const bruto = $(id).value.trim().replace(/\./g, '').replace(',', '.');
+      const v = Number(bruto);
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    }
+
+    // Alterna os campos CLT × PJ de cada proposta.
+    for (const p of ['a', 'b']) {
+      const tipo = $(`${p}-tipo`) as unknown as HTMLSelectElement;
+      const alternar = () => {
+        const ehPj = tipo.value === 'pj';
+        ($(`${p}-clt`) as unknown as HTMLDivElement).hidden = ehPj;
+        ($(`${p}-pj`) as unknown as HTMLDivElement).hidden = !ehPj;
+      };
+      tipo.addEventListener('change', alternar);
+      alternar();
+    }
+
+    function lerProposta(p: 'a' | 'b', ano: number): PropostaEmprego {
+      const tipo = ($( `${p}-tipo`) as unknown as HTMLSelectElement).value as 'clt' | 'pj';
+      const rotulo = $(`${p}-rotulo`).value.trim() || (p === 'a' ? 'Proposta A' : 'Proposta B');
+      if (tipo === 'pj') {
+        const beneficios = lerDinheiro(`${p}-beneficios-pj`);
+        return {
+          rotulo,
+          tipo,
+          valorMensal: lerDinheiro(`${p}-valor`),
+          custosMensais: lerDinheiro(`${p}-custos`),
+          decimoTerceiroAnual: lerDinheiro(`${p}-decimo`),
+          bonusAnualLiquido: lerDinheiro(`${p}-bonus-pj`),
+          beneficiosMensais: beneficios > 0 ? [{ nome: 'Benefícios do contrato (VR/VA e outros)', valor: beneficios }] : [],
+          planoSaudeEmpresa: lerDinheiro(`${p}-plano-empresa-pj`) > 0 ? lerDinheiro(`${p}-plano-empresa-pj`) : undefined,
+          anoReferencia: ano,
+        };
+      }
+      const beneficios = lerDinheiro(`${p}-beneficios`);
+      return {
+        rotulo,
+        tipo,
+        salarioBruto: lerDinheiro(`${p}-salario`),
+        mediaVariaveis: lerDinheiro(`${p}-media`),
+        dependentes: Number($(`${p}-dependentes`).value) || 0,
+        valeTransporteCusto: lerDinheiro(`${p}-vt`),
+        descontoPlanoSaude: lerDinheiro(`${p}-plano`),
+        bonusAnualLiquido: lerDinheiro(`${p}-bonus`),
+        beneficiosMensais: beneficios > 0 ? [{ nome: 'Benefícios mensais (VR/VA e outros)', valor: beneficios }] : [],
+        planoSaudeEmpresa: lerDinheiro(`${p}-plano-empresa`) > 0 ? lerDinheiro(`${p}-plano-empresa`) : undefined,
+        anoReferencia: ano,
+      };
+    }
+
+    function animarValor(el: HTMLElement, valor: number) {
+      if (reduzMovimento || !Number.isFinite(valor)) {
+        el.textContent = fmt.format(valor);
+        return;
+      }
+      const dur = 900;
+      const ini = performance.now();
+      const passo = (agora: number) => {
+        const t = Math.min(1, (agora - ini) / dur);
+        const ease = 1 - Math.pow(1 - t, 3);
+        el.textContent = fmt.format(Math.round(valor * ease * 100) / 100);
+        if (t < 1) requestAnimationFrame(passo);
+        else el.textContent = fmt.format(valor);
+      };
+      requestAnimationFrame(passo);
+    }
+
+    document.getElementById('form-comparador')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const erro = $('c-erro') as unknown as HTMLDivElement;
+      erro.style.display = 'none';
+      const ano = Number($('ano').value) || 2026;
+      const pa = lerProposta('a', ano);
+      const pb = lerProposta('b', ano);
+      const baseA = pa.tipo === 'pj' ? (pa.valorMensal ?? 0) : (pa.salarioBruto ?? 0);
+      const baseB = pb.tipo === 'pj' ? (pb.valorMensal ?? 0) : (pb.salarioBruto ?? 0);
+      if (baseA <= 0 || baseB <= 0) {
+        erro.textContent = 'Informe o salário (CLT) ou o valor mensal do contrato (PJ) das duas propostas.';
+        erro.style.display = 'block';
+        return;
+      }
+      const r = compararPropostas(pa, pb);
+      const [ra, rb] = r.propostas;
+
+      // Painel: a diferença é a manchete; os dois anuais, o resumo.
+      // Sem os custos do PJ, NÃO há veredito: mostram-se os valores,
+      // sem declarar qual proposta "rende mais".
+      if (r.vereditoBloqueado) {
+        const pj = ra.tipo === 'pj' ? ra : rb;
+        $('c-rotulo-resultado').textContent = 'Comparação sem veredito — faltam os custos do PJ';
+        $('c-destaque').textContent = fmt.format(pj.liquidoAnual);
+      } else if (r.melhorIndice === -1) {
+        $('c-rotulo-resultado').textContent = 'Empate no líquido anual estimado';
+        $('c-destaque').textContent = fmt.format(ra.liquidoAnual);
+      } else {
+        const melhor = r.propostas[r.melhorIndice];
+        $('c-rotulo-resultado').textContent = `${melhor.rotulo} rende mais por ano`;
+        animarValor($('c-destaque'), melhor.liquidoAnual);
+      }
+      $('c-resumo').innerHTML =
+        `${ra.rotulo}: <strong>${fmt.format(ra.liquidoAnual)}</strong> no ano (${fmt.format(ra.equivalenteMensal)}/mês) · ` +
+        `${rb.rotulo}: <strong>${fmt.format(rb.liquidoAnual)}</strong> no ano (${fmt.format(rb.equivalenteMensal)}/mês) · ` +
+        `Diferença: <strong>${fmt.format(r.diferencaAbs)}</strong> (${r.diferencaPct.toFixed(2).replace('.', ',')}%)` +
+        (r.vereditoBloqueado
+          ? `. <strong>Sem veredito:</strong> ${r.motivoVereditoBloqueado ?? 'informe os custos do PJ para concluir qual proposta rende mais.'}`
+          : '.');
+      const agora = new Date();
+      $('c-quando').textContent = `Calculado em ${p2(agora.getDate())}/${p2(agora.getMonth() + 1)}/${agora.getFullYear()} às ${p2(agora.getHours())}h${p2(agora.getMinutes())}, com as tabelas de ${ano}.`;
+
+      // Tabela comparativa: une as linhas das duas propostas pelo nome.
+      const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const nomes: string[] = [];
+      for (const l of [...ra.linhas, ...rb.linhas]) if (!nomes.includes(l.nome)) nomes.push(l.nome);
+      const celula = (p: typeof ra, nome: string) => {
+        const l = p.linhas.find((x) => x.nome === nome);
+        if (!l) return '—';
+        return l.naoInformado ? 'valor não informado' : fmt.format(l.valor);
+      };
+      const detalheDe = (nome: string) => ra.linhas.find((x) => x.nome === nome)?.detalhe ?? rb.linhas.find((x) => x.nome === nome)?.detalhe ?? '';
+      const baseDe = (nome: string) => ra.linhas.find((x) => x.nome === nome)?.baseLegal ?? rb.linhas.find((x) => x.nome === nome)?.baseLegal ?? '';
+      let html = `<tr><th scope="col">Item</th><th scope="col">${esc(ra.rotulo)}</th><th scope="col">${esc(rb.rotulo)}</th></tr>`;
+      for (const nome of nomes) {
+        if (nome.startsWith('Líquido anual estimado')) continue;
+        const det = detalheDe(nome);
+        const base = baseDe(nome);
+        html += `<tr><td>${esc(nome)}${det ? `<span class="detalhe">${esc(det)}</span>` : ''}${base ? `<span class="base-legal">Base legal: ${esc(base)}</span>` : ''}</td><td class="valor">${celula(ra, nome)}</td><td class="valor">${celula(rb, nome)}</td></tr>`;
+      }
+      html += `<tr class="total"><td>Líquido anual estimado</td><td class="valor">${fmt.format(ra.liquidoAnual)}</td><td class="valor">${fmt.format(rb.liquidoAnual)}</td></tr>`;
+      html += `<tr><td>Equivalente mensal (anual ÷ 12)</td><td class="valor">${fmt.format(ra.equivalenteMensal)}</td><td class="valor">${fmt.format(rb.equivalenteMensal)}</td></tr>`;
+      html += `<tr><td>Pacote anual (líquido + FGTS, quando há)</td><td class="valor">${fmt.format(ra.pacoteAnual)}</td><td class="valor">${fmt.format(rb.pacoteAnual)}</td></tr>`;
+      $('c-tabela').innerHTML = html;
+
+      const sinais = [
+        ...ra.sinais.map((s) => `<p><strong>${esc(ra.rotulo)}:</strong> ${esc(s)}</p>`),
+        ...rb.sinais.map((s) => `<p><strong>${esc(rb.rotulo)}:</strong> ${esc(s)}</p>`),
+      ];
+      $('c-sinais').innerHTML = sinais.join('');
+      const res = $('c-resultado') as unknown as HTMLDivElement;
+      res.style.display = 'block';
+      res.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+
+    document.getElementById('c-imprimir')?.addEventListener('click', () => window.print());
+    document.getElementById('c-ajustar')?.addEventListener('click', () => {
+      document.getElementById('form-comparador')?.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+    document.getElementById('btn-copiar-link')?.addEventListener('click', async (ev) => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        (ev.currentTarget as HTMLButtonElement).textContent = 'Link copiado!';
+      } catch {
+        (ev.currentTarget as HTMLButtonElement).textContent = window.location.href;
+      }
+    });
+  </script>
+</Base>

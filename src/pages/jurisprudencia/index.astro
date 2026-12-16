@@ -1,0 +1,283 @@
+---
+// Busca de jurisprudência (Projeto 29) — Pagefind sobre a coleção.
+// A busca só devolve registros coletados de fontes oficiais e verificados
+// (plano, seção 8.2): não existe resultado gerado. Filtros por tribunal,
+// tipo e situação via metadados do Pagefind (data-pagefind-filter nas
+// páginas de item). Abaixo da busca, a lista completa do núcleo auditável.
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+
+const itens = (await getCollection('jurisprudencia')).sort(
+  (a, b) => (b.data.numeroEnunciado ?? 0) - (a.data.numeroEnunciado ?? 0)
+);
+const algumLiberado = itens.some((i) => i.data.liberado);
+
+// Rótulo de exibição da situação (mesma regra da página do item — correções
+// da dupla, Claude, 13/12/2026): "RE Pendente" nunca é "vigente" sozinho e
+// "Revisado" sai com o selo da redação vigente. O campo da fonte não muda.
+const rotuloSituacao = (fonte: string) => {
+  if (fonte === 'Acórdão Publicado - RE Pendente') return 'vigente — recurso extraordinário pendente no STF';
+  if (fonte === 'Revisado') return 'tese revisada — esta é a redação vigente';
+  return fonte;
+};
+
+const dataBR = (iso?: string) => {
+  if (!iso) return '';
+  const [a, m, dia] = iso.slice(0, 10).split('-');
+  return a && m && dia ? `${dia}/${m}/${a}` : iso;
+};
+const LICENCA_NOME = 'Creative Commons Atribuição';
+
+// Mapa de dados por item, embutido na página para duas correções do teste
+// de usabilidade (13/12/2026): (A1) o botão "Copiar para petição" no card
+// do resultado e na lista — com o payload do Adendo 5 composto EXATAMENTE
+// como na página do item ([id].astro): cabeçalho + tese literal + citação
+// completa, com o marcador {CONSULTADO} preenchido no navegador, no
+// clique; (A4) metadados do card (órgão, relator, data de julgamento) e o
+// tema (questão) legível no título do card.
+const mapaCopia: Record<string, {
+  textoPeca: string; citacao: string; titulo: string; orgao: string;
+  relator?: string; julgamento?: string; questao?: string;
+}> = {};
+for (const item of itens) {
+  const d = item.data;
+  const situacaoExibida = d.teseSuperada
+    ? 'tese superada pelo STF (Tema 1102)'
+    : rotuloSituacao(d.situacaoFonte);
+  // Alerta de situação dentro da cópia (A5) — mesma regra da página do item.
+  const alertaSituacao =
+    d.numeroEnunciado === 999
+      ? 'ATENÇÃO: tese superada pelo STF (Tema 1102, trânsito em julgado em 15/05/2026) — não usar como vigente.'
+      : d.situacaoFonte === 'Revisado'
+        ? 'ATENÇÃO: tese revisada — esta é a redação vigente.'
+        : d.situacaoFonte === 'Acórdão Publicado - RE Pendente'
+          ? 'ATENÇÃO: vigente com recurso extraordinário pendente no STF — confira a situação antes de protocolar.'
+          : '';
+  const cabecalho = [
+    `SUPERIOR TRIBUNAL DE JUSTIÇA — ${d.orgaoNome}`,
+    `Tema Repetitivo nº ${d.numeroEnunciado}`,
+    d.processoParadigma ? `Processo paradigma: ${d.processoParadigma}${d.tribunalOrigem ? ` (${d.tribunalOrigem})` : ''}` : '',
+    d.relator ? `Relator(a): Min. ${d.relator}` : '',
+  ].filter(Boolean).join('\n');
+  const partesParadigma = (d.processoParadigma || '').split(' ').filter(Boolean);
+  const paradigmaFmt = partesParadigma.length > 1
+    ? `${partesParadigma[0]} nº ${partesParadigma.slice(1).join(' ')}`
+    : (d.processoParadigma || '');
+  const citacao = [
+    `STJ, Tema Repetitivo nº ${d.numeroEnunciado}, ${d.orgaoNome}` +
+      (paradigmaFmt ? `, ${paradigmaFmt}` : '') +
+      (d.relator ? `, Rel. Min. ${d.relator}` : '') +
+      (d.dataJulgamento ? `, j. ${dataBR(d.dataJulgamento)}` : '') +
+      (d.dataPublicacao ? `, DJe ${dataBR(d.dataPublicacao)}` : '') +
+      `, situação: ${situacaoExibida}.`,
+    ...(alertaSituacao ? [alertaSituacao] : []),
+    `Consultado em {CONSULTADO} em ahoradalei.com.br — confira a situação atual no site do STJ antes de protocolar.`,
+    `Fonte: ${d.fonteNome} — ${d.fonteUrl} — Licença: ${LICENCA_NOME}.`,
+  ].join('\n');
+  mapaCopia[item.id] = {
+    textoPeca: `${cabecalho}\n\nTESE FIRMADA:\n${item.body.trim()}\n\n${citacao}`,
+    citacao,
+    titulo: d.titulo,
+    orgao: `${d.tribunal} — ${d.orgaoNome} (${d.orgaoJulgador})`,
+    relator: d.relator,
+    julgamento: d.dataJulgamento ? dataBR(d.dataJulgamento) : undefined,
+    questao: d.questao,
+  };
+}
+const mapaCopiaJson = JSON.stringify(mapaCopia).replace(/</g, '\\u003c');
+---
+<Base
+  titulo="Jurisprudência — A Hora da Lei"
+  descricao="Pesquise súmulas, orientações jurisprudenciais e temas de precedentes dos tribunais — texto literal da fonte oficial, com copiar para a peça em 1 clique, grátis."
+  noindex={!algumLiberado}
+>
+  <style>
+    .jur{max-width:960px;margin:0 auto;font-family:Arial,Helvetica,sans-serif}
+    .jur h1{color:var(--marinho);font-size:2rem}
+    .jur .abertura{font-size:1.05rem;line-height:1.6;color:var(--texto-suave)}
+    .selo-auditoria{background:#fdf3d7;border:1px solid #d8b93b;color:#6b5510;padding:.8rem 1rem;border-radius:10px;font-size:.95rem}
+    .busca-box{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.2rem 0 .6rem}
+    .busca-box input[type="search"]{flex:1 1 260px;font-size:1rem;padding:.65rem .9rem;border:1px solid #c9c2a8;border-radius:999px;font-family:inherit}
+    .busca-box select{font-size:.95rem;padding:.6rem .7rem;border:1px solid #c9c2a8;border-radius:999px;font-family:inherit;background:#fff}
+    .busca-box button{font-size:.95rem;font-weight:700;padding:.6rem 1.3rem;border:0;border-radius:999px;background:var(--marinho);color:#fff;cursor:pointer;font-family:inherit}
+    #resultados{margin:1rem 0}
+    .resultado{border:1px solid #e3ddcb;border-radius:12px;padding:1rem 1.2rem;margin-bottom:.8rem;background:#fff}
+    .resultado a{color:var(--marinho);font-weight:700;text-decoration:none;font-size:1.05rem}
+    .resultado p{margin:.4rem 0 0;line-height:1.55;color:var(--texto-suave);font-size:.95rem}
+    .resultado .tema{font-weight:600;color:var(--marinho);font-size:.98rem}
+    .resultado .meta{font-size:.88rem}
+    .acoes-card{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin-top:.7rem}
+    .acoes-card button{font-size:.9rem;font-weight:700;padding:.5rem 1.05rem;border:0;border-radius:999px;background:var(--marinho);color:#fff;cursor:pointer;font-family:inherit}
+    .feedback-copia{font-size:.9rem;color:#1c6b32;font-weight:700}
+    .lista{list-style:none;padding:0;margin:1rem 0}
+    .lista li{border:1px solid #e3ddcb;border-radius:12px;padding:.9rem 1.1rem;margin-bottom:.6rem;background:#fff}
+    .lista a{color:var(--marinho);font-weight:700;text-decoration:none}
+    .lista .meta{font-size:.88rem;color:var(--texto-suave);margin-top:.25rem;line-height:1.5}
+    .situacao{display:inline-block;font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:.15rem .55rem;border-radius:999px;background:#eef3ea;color:#2c5a1e}
+    .situacao.alterado{background:#fdf3d7;color:#6b5510}
+    .situacao.superada{background:#fdeeec;color:#8a1f1f}
+  </style>
+
+  <section class="jur">
+    <h1>Jurisprudência</h1>
+    <p class="abertura">
+      Súmulas, orientações e temas de precedentes com o <strong>texto literal da fonte oficial</strong>,
+      proveniência exibida e verificação de fidelidade — e o botão de copiar o texto já formatado
+      para a peça, <strong>grátis e sem cadastro</strong>. <a href="/jurisprudencia/metodologia/">Como coletamos e verificamos</a>.
+    </p>
+
+    {!algumLiberado && (
+      <p class="selo-auditoria"><strong>Serviço em auditoria.</strong> O núcleo inicial está coletado e verificado tecnicamente, aguardando a auditoria da dupla jurídica e a aprovação final de publicação.</p>
+    )}
+
+    <form class="busca-box" id="form-busca" role="search">
+      <input type="search" id="campo-busca" placeholder="Digite a palavra ou o tema — ex.: benefício previdenciário, prescrição, FGTS…" aria-label="Buscar na jurisprudência">
+      <select id="filtro-tipo" aria-label="Tipo">
+        <option value="">Todos os tipos</option>
+        <option value="tema-repetitivo">Temas repetitivos</option>
+      </select>
+      <select id="filtro-situacao" aria-label="Situação">
+        <option value="">Qualquer situação</option>
+        <option value="vigente">Vigente</option>
+        <option value="alterado">Alterado</option>
+      </select>
+      <button type="submit">Buscar</button>
+    </form>
+    <div id="resultados" aria-live="polite"></div>
+
+    <h2 style="color:var(--marinho)">Núcleo disponível — Temas repetitivos do STJ — previdenciário, contribuições sobre a folha e FGTS ({itens.length} itens)</h2>
+    <ul class="lista">
+      {itens.map((item) => (
+        <li>
+          <a href={`/jurisprudencia/${item.id}/`}>{item.data.titulo}</a>
+          <span class={`situacao ${item.data.situacao}${item.data.teseSuperada ? ' superada' : ''}`}>{item.data.teseSuperada ? 'tese superada pelo STF (Tema 1102)' : rotuloSituacao(item.data.situacaoFonte)}</span>
+          <p class="meta">
+            {item.data.orgaoNome} · Paradigma {item.data.processoParadigma} · Rel. Min. {item.data.relator}
+            {item.data.dataJulgamento ? <> · Julgado em {dataBR(item.data.dataJulgamento)}</> : null}
+            {item.data.assuntosFonte ? <> · {item.data.assuntosFonte}</> : null}
+          </p>
+          <div class="acoes-card">
+            <button type="button" data-copiar-item={item.id}>Copiar para petição</button>
+            <span class="feedback-copia" role="status" aria-live="polite"></span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <script type="application/json" id="dados-copia-indice" set:html={mapaCopiaJson}></script>
+  <script is:inline>
+    (function () {
+      var form = document.getElementById('form-busca');
+      var campo = document.getElementById('campo-busca');
+      var saida = document.getElementById('resultados');
+      var pagefind = null;
+
+      var MAPA = {};
+      try { MAPA = JSON.parse(document.getElementById('dados-copia-indice').textContent); } catch (e) {}
+
+      function esc(s) {
+        return String(s || '').replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+
+      function idDaUrl(url) {
+        var partes = String(url || '').split('/').filter(Boolean);
+        return partes.length ? partes[partes.length - 1] : '';
+      }
+
+      function truncar(s, n) {
+        s = String(s || '');
+        if (s.length <= n) return s;
+        var corte = s.slice(0, n);
+        var esp = corte.lastIndexOf(' ');
+        return (esp > 40 ? corte.slice(0, esp) : corte) + '…';
+      }
+
+      // Mesma cópia da página do item: a linha "Consultado em" leva a
+      // data da cópia e o feedback é o mesmo texto ("… ✓").
+      function comDataConsulta(texto) {
+        var hoje = new Date();
+        var dd = String(hoje.getDate()).padStart(2, '0');
+        var mm = String(hoje.getMonth() + 1).padStart(2, '0');
+        return texto.split('{CONSULTADO}').join(dd + '/' + mm + '/' + hoje.getFullYear());
+      }
+      function copiar(texto, fb) {
+        function ok() { if (fb) fb.textContent = 'Texto copiado — cabeçalho, tese e citação ✓'; }
+        function falhou() { if (fb) fb.textContent = 'Não foi possível copiar automaticamente.'; }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(texto).then(ok, function () { legado(); });
+        } else { legado(); }
+        function legado() {
+          var ta = document.createElement('textarea');
+          ta.value = texto; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); ok(); } catch (e) { falhou(); }
+          document.body.removeChild(ta);
+        }
+      }
+      document.addEventListener('click', function (ev) {
+        var alvo = ev.target;
+        var btn = alvo && alvo.closest ? alvo.closest('[data-copiar-item]') : null;
+        if (!btn) return;
+        var reg = MAPA[btn.getAttribute('data-copiar-item')];
+        if (!reg) return;
+        var fb = btn.parentElement ? btn.parentElement.querySelector('.feedback-copia') : null;
+        copiar(comDataConsulta(reg.textoPeca), fb);
+      });
+
+      async function buscar(termo) {
+        saida.innerHTML = '<p>Buscando…</p>';
+        try {
+          if (!pagefind) {
+            pagefind = await import('/pagefind/pagefind.js');
+            await pagefind.init();
+          }
+          var filtros = {};
+          var tipo = document.getElementById('filtro-tipo').value;
+          var situacao = document.getElementById('filtro-situacao').value;
+          filtros.tribunal = 'STJ';
+          if (tipo) filtros.tipo = tipo;
+          if (situacao) filtros.situacao = situacao;
+          var busca = await pagefind.search(termo, { filters: filtros });
+          if (!busca.results.length) {
+            saida.innerHTML = '<p>Nenhum registro coletado corresponde à busca. Tente outra palavra — a busca só devolve documentos reais da base verificada.</p>';
+            return;
+          }
+          var html = '';
+          for (var r of busca.results.slice(0, 30)) {
+            var dado = await r.data();
+            var id = idDaUrl(dado.url);
+            var reg = MAPA[id];
+            var titulo = (reg && reg.titulo) || (dado.meta && dado.meta.title) || 'Jurisprudência';
+            html += '<div class="resultado"><a href="' + esc(dado.url) + '">' + esc(titulo) + '</a>';
+            if (reg) {
+              if (reg.questao) html += '<p class="tema">' + esc(truncar(reg.questao, 220)) + '</p>';
+              var meta = [];
+              if (reg.orgao) meta.push(reg.orgao);
+              if (reg.relator) meta.push('Rel. Min. ' + reg.relator);
+              if (reg.julgamento) meta.push('Julgado em ' + reg.julgamento);
+              if (meta.length) html += '<p class="meta">' + esc(meta.join(' · ')) + '</p>';
+            }
+            html += '<p>' + dado.excerpt + '</p>';
+            if (reg) {
+              html += '<div class="acoes-card"><button type="button" data-copiar-item="' + esc(id) + '">Copiar para petição</button><span class="feedback-copia" role="status" aria-live="polite"></span></div>';
+            }
+            html += '</div>';
+          }
+          saida.innerHTML = html;
+        } catch (e) {
+          saida.innerHTML = '<p>A busca não carregou. A lista completa do núcleo está logo abaixo.</p>';
+        }
+      }
+
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var termo = campo.value.trim();
+        if (termo) buscar(termo);
+        else saida.innerHTML = '';
+      });
+    })();
+  </script>
+</Base>

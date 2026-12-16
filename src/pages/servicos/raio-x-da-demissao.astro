@@ -1,0 +1,560 @@
+---
+// Raio-X da Demissão — página própria do serviço (Lote 2, item 22).
+// Motor fino em src/lib/calculadoras/raioX.ts: NÃO recalcula nada —
+// roda o motor da rescisão (calcularRescisao) e confronta, linha a
+// linha, o esperado com os valores que o leitor copiou do TRCT dele.
+// Nenhuma regra nova de cálculo: toda explicação vem da base legal
+// que o próprio motor da rescisão devolve para a verba.
+//
+// ⚠️ SINALIZAÇÃO: o motor da rescisão ainda vai receber um pacote de
+// ajustes da dupla; a suíte do raio-X (~/workspace/portal/
+// regressao-raio-x/) precisa ser RE-RODADA depois desse pacote.
+// ⚠️ A página só pode ser PUBLICADA (deploy) depois da validação
+// final das regras pela dupla jurídica do portal.
+import Base from '../../layouts/Base.astro';
+import NewsletterBox from '../../components/NewsletterBox.astro';
+import CardConteudo from '../../components/CardConteudo.astro';
+import { servicoPorSlug, visualDoServico } from '../../lib/servicos';
+import { todosConteudos, slugificar } from '../../lib/portal';
+import '../../styles/calculadora-premium.css';
+
+const servico = servicoPorSlug('raio-x-da-demissao')!;
+const visual = visualDoServico(servico.slug);
+
+const temas = new Set(servico.temas);
+const relacionados = (await todosConteudos())
+  .filter((i) => (i.tags ?? []).some((t) => temas.has(slugificar(t))) || i.editoria === servico.editorias[0])
+  .slice(0, 3);
+
+const faq = [
+  {
+    pergunta: 'Como o Raio-X da demissão faz a conferência?',
+    resposta:
+      'Você informa os dados do contrato (os mesmos da calculadora de rescisão) e, ao lado, os valores que constam do seu TRCT, verba a verba. A ferramenta roda o motor da rescisão do portal e monta a tabela de confronto: para cada verba, o esperado, o que você recebeu, a diferença e a explicação com a base legal. Diferença de até R$ 0,02 é tratada como arredondamento e a linha "confere". O cálculo roda no seu aparelho: nenhum dado é enviado nem guardado pelo portal.',
+  },
+  {
+    pergunta: 'E se uma verba não aparece no meu TRCT?',
+    resposta:
+      'Deixe o campo em branco. Se o motor da rescisão espera a verba e ela não foi informada, a linha sai marcada como "não informado no seu TRCT — confira", com o valor esperado, para você perguntar à empresa. Campo em branco não é tratado como zero.',
+  },
+  {
+    pergunta: 'O Raio-X substitui a conferência do acerto por um profissional?',
+    resposta:
+      'Não. É uma estimativa de conferência, feita com as mesmas regras e tabelas de 2026 da calculadora de rescisão. A multa do FGTS aparece em linha própria porque ela é depositada na conta do fundo e não entra no líquido do TRCT. Divergências devem ser tratadas com a empresa, o sindicato ou um advogado.',
+  },
+];
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({
+    '@type': 'Question',
+    name: f.pergunta,
+    acceptedAnswer: { '@type': 'Answer', text: f.resposta },
+  })),
+};
+
+const linkWhats = `https://wa.me/?text=${encodeURIComponent(`${servico.nome} — confira o seu TRCT linha a linha no portal A Hora da Lei: https://www.ahoradodireito.com.br/servicos/${servico.slug}/`)}`;
+---
+<Base titulo={`${servico.nome} — A Hora da Lei`} descricao={servico.descricao}>
+  <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+  <style is:global>
+    @media print{
+      header,footer,.nao-imprimir{display:none !important}
+      .calc-resultado{display:block !important}
+    }
+    /* célula da verba: nome, explicação e base legal separados
+       visualmente (desktop e celular) */
+    #r-tabela-confronto .verba-nome{display:block;font-weight:700;color:var(--marinho);font-size:1.04rem;line-height:1.35}
+    #r-tabela-confronto .detalhe{margin-top:.25rem}
+    #r-tabela-confronto .base-legal{margin-top:.4rem;padding-top:.35rem;border-top:1px dashed #ddd5ba}
+    /* celular: o confronto de 5 colunas vira cartões por verba —
+       esperado × recebido × diferença × resultado empilhados e
+       rotulados (correção da conferência visual de 13/12/2026) */
+    @media (max-width:640px){
+      #r-tabela-confronto,#r-tabela-confronto tbody,#r-tabela-confronto tr,#r-tabela-confronto td{display:block;width:auto}
+      #r-tabela-confronto tr:first-child{display:none}
+      #r-tabela-confronto tr{border:1px solid #ddd5ba;border-radius:12px;padding:.7rem .85rem;margin-bottom:.7rem;background:#fff}
+      #r-tabela-confronto td{border-bottom:0;padding:.28rem 0}
+      #r-tabela-confronto td.valor,#r-tabela-confronto td.resultado{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;text-align:right}
+      #r-tabela-confronto td.valor::before,#r-tabela-confronto td.resultado::before{content:attr(data-col);font-family:Arial,Helvetica,sans-serif;font-size:.78rem;font-weight:700;color:var(--texto-suave);text-align:left;white-space:nowrap}
+    }
+  </style>
+  <article class="calc">
+    <div class="calc-hero">
+      <span class="marca-agua" aria-hidden="true">
+        <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+      </span>
+      <div class="calc-hero-topo">
+        <span class="quad" style={`background:linear-gradient(165deg,color-mix(in srgb,${visual.cor} 74%,#fff) 0%,${visual.cor} 52%,color-mix(in srgb,${visual.cor} 64%,#000) 100%)`} aria-hidden="true">
+          <svg viewBox="0 0 24 24" set:html={visual.icone}></svg>
+        </span>
+        <div>
+          <p class="rotulo">Serviço do portal</p>
+          <h1>{servico.pergunta}</h1>
+        </div>
+      </div>
+      <p class="linha-fina">{servico.descricao}</p>
+      <div class="calc-selos" aria-label="Características do serviço">
+        <span class="calc-selo">Grátis</span>
+        <span class="calc-selo">Sem cadastro</span>
+        <span class="calc-selo">Resultado na hora</span>
+        <span class="calc-selo">Tabelas de 2026</span>
+      </div>
+      <p class="calc-precisa"><strong>Tenha em mãos:</strong> o seu TRCT (o termo de rescisão), as datas de admissão e de desligamento, o salário bruto e, se tiver, o extrato do FGTS. O cálculo roda no seu aparelho — nada é enviado nem guardado.</p>
+    </div>
+
+    <form id="form-raiox" class="calc-form nao-imprimir">
+      <section class="calc-passo" aria-labelledby="passo1-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">1</span>
+          <h2 class="calc-passo-titulo" id="passo1-titulo" style="margin:0">Dados do contrato</h2>
+          <span class="calc-passo-pos">Passo 1 de 4</span>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="r-admissao">Data de admissão</label>
+            <input id="r-admissao" type="date" required />
+          </div>
+          <div>
+            <label for="r-desligamento">Data do desligamento</label>
+            <input id="r-desligamento" type="date" required />
+          </div>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="r-salario">Salário bruto mensal (R$)</label>
+            <input id="r-salario" type="text" inputmode="decimal" placeholder="Ex.: 3.000,00" required />
+          </div>
+          <div>
+            <label for="r-media">Média mensal de comissões/adicionais (R$, se houver)</label>
+            <input id="r-media" type="text" inputmode="decimal" placeholder="Ex.: 250,00" />
+          </div>
+        </div>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo2-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">2</span>
+          <h2 class="calc-passo-titulo" id="passo2-titulo" style="margin:0">Tipo de desligamento</h2>
+          <span class="calc-passo-pos">Passo 2 de 4</span>
+        </div>
+        <label for="r-tipo">Tipo de desligamento</label>
+        <select id="r-tipo">
+          <option value="sem-justa-causa">Dispensa sem justa causa</option>
+          <option value="pedido-demissao">Pedido de demissão</option>
+          <option value="acordo">Acordo entre empregado e empresa (art. 484-A)</option>
+          <option value="justa-causa">Dispensa por justa causa</option>
+          <option value="fim-contrato-prazo">Fim de contrato por prazo determinado</option>
+          <option value="rescisao-indireta">Rescisão indireta (falta grave da empresa)</option>
+        </select>
+        <label for="r-aviso">Aviso-prévio</label>
+        <select id="r-aviso"></select>
+        <p class="ajuda" id="r-aviso-ajuda"></p>
+      </section>
+
+      <section class="calc-passo" aria-labelledby="passo3-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">3</span>
+          <h2 class="calc-passo-titulo" id="passo3-titulo" style="margin:0">Férias e adicionais</h2>
+          <span class="calc-passo-pos">Passo 3 de 4</span>
+        </div>
+        <div id="r-periodos"></div>
+        <p class="ajuda" id="r-periodos-ajuda" hidden>Responda por cada período completo de férias: se você não gozou, elas entram no acerto — em dobro, se o prazo de concessão também já venceu.</p>
+        <div class="duas">
+          <div>
+            <label for="r-dependentes">Dependentes para o imposto de renda</label>
+            <input id="r-dependentes" type="number" min="0" max="20" step="1" value="0" />
+          </div>
+          <div>
+            <label for="r-fgts">Saldo do FGTS no extrato (R$, se souber)</label>
+            <input id="r-fgts" type="text" inputmode="decimal" placeholder="Opcional" />
+          </div>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="r-pensao-tipo">Pensão alimentícia (se houver desconto)</label>
+            <select id="r-pensao-tipo">
+              <option value="">Não tenho desconto de pensão</option>
+              <option value="percentual">Percentual sobre o líquido</option>
+              <option value="valor">Valor fixo em reais</option>
+            </select>
+          </div>
+          <div>
+            <label for="r-pensao-valor">Valor da pensão (% ou R$)</label>
+            <input id="r-pensao-valor" type="text" inputmode="decimal" placeholder="Ex.: 20 ou 500,00" />
+          </div>
+        </div>
+      </section>
+
+
+      <section class="calc-passo" aria-labelledby="passo4-titulo">
+        <div class="calc-passo-cabeca">
+          <span class="calc-passo-num" aria-hidden="true">4</span>
+          <h2 class="calc-passo-titulo" id="passo4-titulo" style="margin:0">Valores do seu TRCT</h2>
+          <span class="calc-passo-pos">Passo 4 de 4</span>
+        </div>
+        <p class="ajuda">Copie cada valor exatamente como está no seu termo de rescisão. O que não estiver no documento, deixe em branco — a linha será marcada para você conferir, e não tratada como zero. Some todas as linhas de férias do termo (vencidas, do período completado e proporcionais, já com o 1/3) em um campo só.</p>
+        <div class="duas">
+          <div>
+            <label for="t-saldo">Saldo de salário recebido (R$)</label>
+            <input id="t-saldo" type="text" inputmode="decimal" placeholder="Opcional" />
+          </div>
+          <div>
+            <label for="t-aviso">Aviso-prévio recebido (R$)</label>
+            <input id="t-aviso" type="text" inputmode="decimal" placeholder="Opcional" />
+          </div>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="t-decimo">13º salário recebido (R$)</label>
+            <input id="t-decimo" type="text" inputmode="decimal" placeholder="Opcional" />
+          </div>
+          <div>
+            <label for="t-ferias">Férias recebidas — todas as linhas somadas (R$)</label>
+            <input id="t-ferias" type="text" inputmode="decimal" placeholder="Opcional" />
+          </div>
+        </div>
+        <div class="duas">
+          <div>
+            <label for="t-multa">Multa do FGTS recebida (R$)</label>
+            <input id="t-multa" type="text" inputmode="decimal" placeholder="Opcional" />
+          </div>
+          <div>
+            <label for="t-descontos">Total de descontos do TRCT (R$)</label>
+            <input id="t-descontos" type="text" inputmode="decimal" placeholder="Opcional" />
+          </div>
+        </div>
+        <div>
+          <label for="t-liquido">Total líquido recebido (R$)</label>
+          <input id="t-liquido" type="text" inputmode="decimal" placeholder="Opcional" />
+        </div>
+      </section>
+
+      <p class="aviso-simulacao"><strong>Simulação informativa.</strong> O resultado é uma estimativa com as tabelas de 2026 — serve para você conferir o seu acerto, mas não substitui o TRCT, o extrato oficial do FGTS nem a orientação de um profissional.</p>
+      <button class="calc-botao" type="submit">Conferir o meu TRCT, linha a linha</button>
+      <div class="erro" id="r-erro" role="alert"></div>
+    </form>
+
+    <div class="calc-resultado" id="r-resultado" aria-live="polite">
+      <div class="calc-painel">
+        <div class="calc-painel-grade">
+          <div>
+            <span class="rotulo-liquido">Diferença no líquido (recebido − esperado)</span><span class="selo-estimativa">Estimativa</span>
+            <div class="valor-liquido" id="r-liquido"></div>
+            <div class="bruto-linha" id="r-bruto-linha"></div>
+            <div class="quando" id="r-quando"></div>
+          </div>
+          <div class="calc-grafico">
+            <ul class="calc-legenda" id="r-resumo-linhas"></ul>
+          </div>
+        </div>
+        <div class="calc-linha-tempo" id="r-linha-tempo" hidden>
+          <p class="calc-lt-titulo">Linha do tempo do contrato</p>
+          <div class="calc-lt-trilho" id="r-lt-trilho"></div>
+          <p class="calc-lt-nota" id="r-lt-nota"></p>
+        </div>
+      </div>
+
+      <h3>Confronto linha a linha — esperado × o seu TRCT</h3>
+      <p class="nota-fgts">Diferença de até <strong>R$ 0,02</strong> é arredondamento e a linha <strong>confere</strong>. A multa do FGTS é depositada na conta do fundo e <strong>não</strong> entra no líquido do TRCT — por isso ela é conferida em linha própria.</p>
+      <table id="r-tabela-confronto"></table>
+      <div class="sinais" id="r-sinais"></div>
+      <div class="calc-acoes nao-imprimir">
+        <button class="principal" type="button" id="r-imprimir">Imprimir o resultado</button>
+        <a href={linkWhats} target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+        <button type="button" id="btn-copiar-link">Copiar o link desta ferramenta</button>
+        <button type="button" id="r-ajustar">Ajustar os dados</button>
+      </div>
+    </div>
+
+    <h2>O que o serviço entrega</h2>
+    <ul class="lista">{servico.entrega.map((e) => <li>{e}</li>)}</ul>
+
+    <h2>Como ler o confronto</h2>
+    <ul class="lista">
+      <li><strong>Confere</strong> — a diferença ficou dentro de R$ 0,02, que é arredondamento.</li>
+      <li><strong>Recebido a menor / a maior</strong> — a linha traz a diferença em reais e a explicação da verba, com a base legal que o motor da rescisão usa.</li>
+      <li><strong>Não informado</strong> — você deixou o campo em branco e o motor espera a verba: confira se ela consta do seu TRCT.</li>
+    </ul>
+
+    <h2>Documentos para conferir o acerto</h2>
+    <ul class="lista">
+      <li>Termo de rescisão do contrato de trabalho (TRCT), com cada verba em uma linha</li>
+      <li>Extrato do FGTS da Caixa, para conferir os depósitos e a multa</li>
+      <li>Guias do seguro-desemprego, quando o tipo de saída dá direito ao benefício</li>
+      <li>Últimos holerites, se o salário teve comissões ou adicionais habituais</li>
+    </ul>
+
+    <h2>Perguntas frequentes</h2>
+    {faq.map((f) => (
+      <>
+        <h3 style="color:var(--marinho);font-size:1.1rem;margin:1.1rem 0 .4rem">{f.pergunta}</h3>
+        <p>{f.resposta}</p>
+      </>
+    ))}
+
+    {relacionados.length > 0 && (
+      <>
+        <h2>Conteúdos relacionados</h2>
+        <div class="grade-relacionados">
+          {relacionados.map((item) => <CardConteudo item={item} />)}
+        </div>
+      </>
+    )}
+
+    <NewsletterBox />
+  </article>
+
+  <script>
+    import { confrontarRescisao } from '../../lib/calculadoras/raioX';
+
+    const fmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
+
+    function lerDinheiro(id: string): number {
+      const bruto = $(id).value.trim().replace(/\./g, '').replace(',', '.');
+      const v = Number(bruto);
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    }
+
+    const OPCOES_AVISO: Record<string, { valor: string; rotulo: string; ajuda: string }[]> = {
+      'sem-justa-causa': [
+        { valor: 'indenizado', rotulo: 'Indenizado (a empresa paga e dispensa o trabalho)', ajuda: 'No aviso indenizado, o período é projetado: conta como tempo de serviço para o 13º e as férias.' },
+        { valor: 'dispensado', rotulo: 'Dispensado pela empresa (sem indenização separada)', ajuda: 'Quando a empresa dispensa o cumprimento, o tratamento é o do aviso indenizado.' },
+        { valor: 'trabalhado', rotulo: 'Trabalhado (cumpri o aviso trabalhando)', ajuda: 'No aviso trabalhado, o salário do período já foi pago no mês — não entra de novo na rescisão.' },
+      ],
+      'rescisao-indireta': [
+        { valor: 'indenizado', rotulo: 'Indenizado (a empresa paga e dispensa o trabalho)', ajuda: 'No aviso indenizado, o período é projetado: conta como tempo de serviço para o 13º e as férias.' },
+        { valor: 'dispensado', rotulo: 'Dispensado pela empresa', ajuda: 'Quando a empresa dispensa o cumprimento, o tratamento é o do aviso indenizado.' },
+        { valor: 'trabalhado', rotulo: 'Trabalhado (cumpri o aviso trabalhando)', ajuda: 'No aviso trabalhado, o salário do período já foi pago no mês — não entra de novo na rescisão.' },
+      ],
+      'acordo': [
+        { valor: 'indenizado', rotulo: 'Indenizado (pago pela metade no acordo)', ajuda: 'No acordo do art. 484-A da CLT, o aviso-prévio indenizado é pago pela metade.' },
+        { valor: 'trabalhado', rotulo: 'Trabalhado (cumpri o aviso trabalhando)', ajuda: 'No aviso trabalhado, o salário do período já foi pago no mês — não entra de novo na rescisão.' },
+      ],
+      'pedido-demissao': [
+        { valor: 'trabalhado', rotulo: 'Trabalhado (cumpri o aviso trabalhando)', ajuda: 'Quem pede demissão deve cumprir o aviso de 30 dias ou indenizar a empresa.' },
+        { valor: 'nao-cumprido', rotulo: 'Não cumpri o aviso (a empresa pode descontar)', ajuda: 'Se o aviso não é cumprido, a empresa pode descontar o valor correspondente do acerto (CLT, art. 487, § 2º).' },
+      ],
+      'justa-causa': [],
+      'fim-contrato-prazo': [],
+    };
+
+    const tipoEl = $('r-tipo') as unknown as HTMLSelectElement;
+    const avisoEl = $('r-aviso') as unknown as HTMLSelectElement;
+    function atualizarAviso() {
+      const opcoes = OPCOES_AVISO[tipoEl.value] ?? [];
+      avisoEl.innerHTML = '';
+      for (const o of opcoes) {
+        const opt = document.createElement('option');
+        opt.value = o.valor;
+        opt.textContent = o.rotulo;
+        avisoEl.appendChild(opt);
+      }
+      avisoEl.disabled = opcoes.length === 0;
+      if (opcoes.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = 'trabalhado';
+        opt.textContent = 'Não se aplica neste tipo de saída';
+        avisoEl.appendChild(opt);
+      }
+      $('r-aviso-ajuda').textContent = opcoes[0]?.ajuda ?? 'Neste tipo de saída não há aviso-prévio.';
+    }
+    tipoEl.addEventListener('change', atualizarAviso);
+    atualizarAviso();
+
+    // ----- férias por período aquisitivo completado -----
+    // Uma pergunta obrigatória por período completo: sem saber se cada
+    // período foi gozado, a conta subestima (período completado e não
+    // gozado = férias integrais + 1/3; em dobro se o prazo de concessão
+    // também venceu — o motor decide a dobra pelas datas).
+    function parseDataUTC(iso: string): Date {
+      const [a, m, d] = iso.split('-').map(Number);
+      return new Date(Date.UTC(a, m - 1, d));
+    }
+    function formatarBR(dt: Date): string {
+      const p = (n: number) => String(n).padStart(2, '0');
+      return `${p(dt.getUTCDate())}/${p(dt.getUTCMonth() + 1)}/${dt.getUTCFullYear()}`;
+    }
+    function anosCompletosJS(inicio: Date, fim: Date): number {
+      let anos = fim.getUTCFullYear() - inicio.getUTCFullYear();
+      const aniv = new Date(Date.UTC(inicio.getUTCFullYear() + anos, inicio.getUTCMonth(), inicio.getUTCDate()));
+      if (aniv > fim) anos -= 1;
+      return Math.max(0, anos);
+    }
+    function somarAnosJS(dt: Date, anos: number): Date {
+      return new Date(Date.UTC(dt.getUTCFullYear() + anos, dt.getUTCMonth(), dt.getUTCDate()));
+    }
+    const periodosEl = $('r-periodos') as unknown as HTMLDivElement;
+    const periodosAjuda = $('r-periodos-ajuda') as unknown as HTMLParagraphElement;
+    function atualizarPeriodos() {
+      const admIso = $('r-admissao').value;
+      const deslIso = $('r-desligamento').value;
+      periodosEl.innerHTML = '';
+      if (!admIso || !deslIso || deslIso < admIso) {
+        periodosAjuda.hidden = true;
+        return;
+      }
+      const adm = parseDataUTC(admIso);
+      const desl = parseDataUTC(deslIso);
+      const n = anosCompletosJS(adm, desl);
+      for (let i = 0; i < n; i++) {
+        const ini = somarAnosJS(adm, i);
+        const fim = new Date(somarAnosJS(adm, i + 1).getTime() - 86400000);
+        const div = document.createElement('div');
+        div.className = 'periodo-ferias';
+        const lab = document.createElement('label');
+        lab.htmlFor = `r-periodo-${i}`;
+        lab.textContent = `Férias do ${i + 1}º período (${formatarBR(ini)} a ${formatarBR(fim)}) — você gozou essas férias?`;
+        const sel = document.createElement('select');
+        sel.id = `r-periodo-${i}`;
+        sel.innerHTML = '<option value="">Selecione…</option><option value="sim">Sim, gozei</option><option value="nao">Não gozei</option>';
+        div.appendChild(lab);
+        div.appendChild(sel);
+        periodosEl.appendChild(div);
+      }
+      periodosAjuda.hidden = n === 0;
+    }
+    $('r-admissao').addEventListener('change', atualizarPeriodos);
+    $('r-desligamento').addEventListener('change', atualizarPeriodos);
+
+    const STATUS_TEXTO: Record<string, string> = {
+      'confere': 'Confere',
+      'recebido-menor': 'Recebido a menor',
+      'recebido-maior': 'Recebido a maior',
+      'nao-informado': 'Não informado no seu TRCT — confira',
+    };
+    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    function linhaConfrontoHtml(l: { verba: string; esperado: number; recebido: number | null; diferenca: number | null; status: string; baseLegal: string; explicacao: string }): string {
+      const rec = l.recebido === null ? '—' : fmt.format(l.recebido);
+      const dif = l.diferenca === null ? '—' : fmt.format(l.diferenca);
+      return `<tr><td><span class="verba-nome">${esc(l.verba)}</span><span class="detalhe">${esc(l.explicacao)}</span><span class="base-legal">Base legal: ${esc(l.baseLegal)}</span></td><td class="valor" data-col="Esperado (motor)">${fmt.format(l.esperado)}</td><td class="valor" data-col="Recebido (seu TRCT)">${rec}</td><td class="valor" data-col="Diferença">${dif}</td><td class="resultado" data-col="Resultado">${STATUS_TEXTO[l.status] ?? l.status}</td></tr>`;
+    }
+
+    const reduzMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    document.getElementById('form-raiox')?.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const erro = $('r-erro') as unknown as HTMLDivElement;
+      erro.style.display = 'none';
+      const admissao = $('r-admissao').value;
+      const desligamento = $('r-desligamento').value;
+      const salario = lerDinheiro('r-salario');
+      if (!admissao || !desligamento || desligamento < admissao) {
+        erro.textContent = 'Confira as datas: o desligamento precisa ser depois da admissão.';
+        erro.style.display = 'block';
+        return;
+      }
+      if (salario <= 0) {
+        erro.textContent = 'Informe o salário bruto mensal para fazer a conta.';
+        erro.style.display = 'block';
+        return;
+      }
+      const admD = parseDataUTC(admissao);
+      const deslD = parseDataUTC(desligamento);
+      const nPeriodos = anosCompletosJS(admD, deslD);
+      const feriasPeriodos: { gozadas: boolean }[] = [];
+      for (let i = 0; i < nPeriodos; i++) {
+        const sel = document.getElementById(`r-periodo-${i}`) as HTMLSelectElement | null;
+        if (!sel || !sel.value) {
+          erro.textContent = 'Responda, em cada período de férias, se você gozou ou não gozou — sem isso a conta fica incompleta.';
+          erro.style.display = 'block';
+          return;
+        }
+        feriasPeriodos.push({ gozadas: sel.value === 'sim' });
+      }
+      const pensaoTipo = ($('r-pensao-tipo') as unknown as HTMLSelectElement).value;
+      let pensaoAlimenticia: { tipo: 'percentual' | 'valor'; valor: number } | undefined;
+      if (pensaoTipo) {
+        const brutoValor = $('r-pensao-valor').value.trim();
+        const valorPensao =
+          pensaoTipo === 'percentual'
+            ? Number(brutoValor.replace(/\./g, '').replace(',', '.'))
+            : lerDinheiro('r-pensao-valor');
+        if (!Number.isFinite(valorPensao) || valorPensao <= 0) {
+          erro.textContent = 'Informe o valor da pensão (percentual ou reais), ou escolha "Não tenho desconto de pensão".';
+          erro.style.display = 'block';
+          return;
+        }
+        pensaoAlimenticia = { tipo: pensaoTipo as 'percentual' | 'valor', valor: valorPensao };
+      }
+      const lerOpcional = (id: string): number | undefined => {
+        const bruto = $(id).value.trim();
+        if (!bruto) return undefined;
+        const v = Number(bruto.replace(/\./g, '').replace(',', '.'));
+        return Number.isFinite(v) ? v : undefined;
+      };
+      const rx = confrontarRescisao({
+        admissao,
+        desligamento,
+        salarioBruto: salario,
+        mediaVariaveis: lerDinheiro('r-media'),
+        tipo: tipoEl.value as never,
+        aviso: (avisoEl.value || 'trabalhado') as never,
+        feriasPeriodos,
+        saldoFgtsInformado: lerDinheiro('r-fgts'),
+        dependentes: Number($('r-dependentes').value) || 0,
+        pensaoAlimenticia,
+      }, {
+        saldoSalario: lerOpcional('t-saldo'),
+        aviso: lerOpcional('t-aviso'),
+        decimoTerceiro: lerOpcional('t-decimo'),
+        ferias: lerOpcional('t-ferias'),
+        multaFgts: lerOpcional('t-multa'),
+        totalDescontos: lerOpcional('t-descontos'),
+        totalLiquido: lerOpcional('t-liquido'),
+      });
+      const r = rx.rescisao;
+      const linhaLiquido = rx.linhas.find((l) => l.chave === 'totalLiquido');
+      const difLiquido = linhaLiquido?.diferenca;
+      $('r-liquido').textContent = difLiquido === null || difLiquido === undefined
+        ? 'Líquido não informado'
+        : (difLiquido > 0 ? '+' : '') + fmt.format(difLiquido);
+      $('r-bruto-linha').innerHTML =
+        `Líquido esperado (motor): <strong>${fmt.format(r.totalLiquido)}</strong>` +
+        (linhaLiquido?.recebido !== null && linhaLiquido?.recebido !== undefined
+          ? ` · Líquido no seu TRCT: <strong>${fmt.format(linhaLiquido.recebido)}</strong>` : '') +
+        `<br>${rx.qtdConfere} linha(s) conferem · ${rx.qtdDivergem} com diferença · ${rx.qtdNaoInformados} não informada(s)`;
+      const agora = new Date();
+      const p2 = (n: number) => String(n).padStart(2, '0');
+      $('r-quando').textContent = `Conferido em ${p2(agora.getDate())}/${p2(agora.getMonth() + 1)}/${agora.getFullYear()} às ${p2(agora.getHours())}h${p2(agora.getMinutes())}, com as tabelas de 2026.`;
+      ($('r-resumo-linhas') as unknown as HTMLUListElement).innerHTML = rx.linhas
+        .map((l) => `<li><span class="nome">${esc(l.verba)}</span><span class="val">${STATUS_TEXTO[l.status] ?? l.status}</span></li>`)
+        .join('');
+      // linha do tempo (mesma leitura da calculadora de rescisão)
+      const blocoTempo = $('r-linha-tempo') as unknown as HTMLDivElement;
+      const deslBR = formatarBR(deslD);
+      const temProjecao = r.dataProjetadaFim && r.dataProjetadaFim !== deslBR;
+      const item = (dataTxt: string, rotulo: string, destaque = false) =>
+        `<div class="calc-lt-item${destaque ? ' destaque' : ''}"><span class="calc-lt-ponto"></span><span class="calc-lt-data">${dataTxt}</span><span class="calc-lt-rotulo">${rotulo}</span></div>`;
+      ($('r-lt-trilho') as unknown as HTMLDivElement).innerHTML =
+        item(formatarBR(admD), 'Admissão') + item(deslBR, 'Desligamento') +
+        (temProjecao ? item(r.dataProjetadaFim, 'Fim projetado do aviso-prévio', true) : '');
+      ($('r-lt-nota') as unknown as HTMLParagraphElement).textContent = temProjecao
+        ? `O aviso-prévio de ${r.diasAvisoDevidos} dias projeta o fim do contrato para ${r.dataProjetadaFim} — esse período conta como tempo de serviço para o 13º e as férias.`
+        : '';
+      blocoTempo.hidden = false;
+      $('r-tabela-confronto').innerHTML =
+        `<tr><th>Verba</th><th class="valor">Esperado (motor)</th><th class="valor">Recebido (seu TRCT)</th><th class="valor">Diferença</th><th>Resultado</th></tr>` +
+        rx.linhas.map(linhaConfrontoHtml).join('');
+      $('r-sinais').innerHTML = r.sinais.map((s) => `<p>${esc(s)}</p>`).join('');
+      const res = $('r-resultado') as unknown as HTMLDivElement;
+      res.style.display = 'block';
+      res.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+
+    document.getElementById('r-imprimir')?.addEventListener('click', () => window.print());
+    document.getElementById('r-ajustar')?.addEventListener('click', () => {
+      document.getElementById('form-raiox')?.scrollIntoView({ behavior: reduzMovimento ? 'auto' : 'smooth', block: 'start' });
+    });
+    document.getElementById('btn-copiar-link')?.addEventListener('click', async (ev) => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        (ev.currentTarget as HTMLButtonElement).textContent = 'Link copiado!';
+      } catch {
+        (ev.currentTarget as HTMLButtonElement).textContent = window.location.href;
+      }
+    });
+  </script>
+</Base>
