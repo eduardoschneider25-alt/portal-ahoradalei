@@ -218,7 +218,6 @@ export const PERFIS_AUTORES: Record<string, PerfilAutor> = {
     nome: 'Edu Schneider',
     slug: 'edu-schneider',
     cargo: 'Advogado trabalhista e apresentador do programa A Hora da Lei',
-    credencial: 'OAB/SP 307.082',
     bio: [
       'Edu Schneider é advogado em São Paulo, com pós-graduação em Direito e Processo do Trabalho pela Universidade Presbiteriana Mackenzie, e apresentador do programa A Hora da Lei.',
       'No portal, assina artigos, colunas, vídeos, podcasts e áudios que explicam direitos de trabalhadores, consumidores e empresas em linguagem clara, sempre a partir da lei e das decisões dos tribunais.',
